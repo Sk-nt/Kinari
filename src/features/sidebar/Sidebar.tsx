@@ -104,7 +104,7 @@ function AllTasksLink({ onNavigate }: SidebarProps) {
         icon={<ListTodo />}
         onNavigate={onNavigate}
         count={count}
-        countLabel="未仕分け"
+        countLabel="未分類"
       >
         すべてのタスク
       </SidebarLink>

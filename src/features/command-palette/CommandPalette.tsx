@@ -108,8 +108,8 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       {
         id: 'triage',
         section: '操作',
-        label: '未仕分けのタスクを仕分ける',
-        keywords: 'inbox いんぼっくす 仕分け しわけ 未仕分け みしわけ',
+        label: '未分類のタスクを仕分ける',
+        keywords: 'inbox いんぼっくす 仕分け しわけ 未分類 みぶんるい 未仕分け みしわけ',
         icon: <Inbox />,
         run: () => {
           setTriageOpen(true);

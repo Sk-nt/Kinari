@@ -16,7 +16,7 @@ function timeOn(task: Task, day: DateOnly): TimeOfDay | null {
 
 /**
  * その日にかかるタスク（開始日〜期日にその日を含む）を、時刻のあるもの（早い順）→ 終日の順に並べる。
- * ゴミ箱のタスクと Inbox（未仕分け）のタスクは出さない
+ * ゴミ箱のタスクと Inbox（未分類）のタスクは出さない
  */
 export function dayAgenda(tasks: readonly Task[], day: DateOnly): DayAgendaItem[] {
   return tasks

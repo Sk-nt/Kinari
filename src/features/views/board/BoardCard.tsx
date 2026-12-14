@@ -52,7 +52,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
               aria-hidden="true"
               className="rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai"
             >
-              未仕分け
+              未分類
             </span>
           )}
           {task.dueDate !== null && (
@@ -62,7 +62,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
                 overdue ? 'font-medium text-red-700' : 'text-ink-muted',
               )}
             >
-              <CalendarDays aria-hidden="true" className="size-4.5" />
+              <CalendarDays aria-hidden="true" className="size-4" />
               {formatDue(task.dueDate, task.dueTime, now)}
               {overdue && <span className="sr-only">（期限切れ）</span>}
             </span>

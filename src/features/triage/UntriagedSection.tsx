@@ -132,7 +132,7 @@ function TriageCard({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="text-xs text-ink-muted">{`未仕分け ${String(remaining)} 件`}</p>
+          <p className="text-xs text-ink-muted">{`未分類 ${String(remaining)} 件`}</p>
           <h3
             id="triage-task-title"
             title="ダブルクリックで詳細を開く"
@@ -259,9 +259,9 @@ function TriageCard({
 }
 
 /**
- * 「すべてのタスク」のいちばん上に置く、未仕分けのタスクの欄。
+ * 「すべてのタスク」のいちばん上に置く、未分類のタスクの欄。
  * 優先度を決めずに追加したタスク（inbox）の件数を出し、「仕分ける」で開くと、
- * 質問に答えて 1 件ずつ仕分けられる（未仕分けがなければ何も出さない）
+ * 質問に答えて 1 件ずつ仕分けられる（未分類がなければ何も出さない）
  */
 export function UntriagedSection() {
   const tasks = useTasks();
@@ -300,7 +300,7 @@ export function UntriagedSection() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 id="untriaged-heading" className="text-sm font-semibold text-ink">
-            {`未仕分け ${String(inbox.length)} 件`}
+            {`未分類 ${String(inbox.length)} 件`}
           </h2>
           <p className="text-xs text-ink-muted">
             優先度を決めずに追加したタスクです。質問に答えて仕分けます。
@@ -350,12 +350,12 @@ export function UntriagedSection() {
 
           <section aria-labelledby="inbox-list-heading" className="mt-8">
             <h3 id="inbox-list-heading" className="mb-2 text-sm font-medium text-ink-muted">
-              未仕分けのタスク
+              未分類のタスク
             </h3>
             <p className="mb-2 text-xs text-ink-muted">
               タスクを選ぶと、そのタスクから仕分けられます。
             </p>
-            <ul aria-label="未仕分けのタスク" className="divide-y divide-line border-y border-line">
+            <ul aria-label="未分類のタスク" className="divide-y divide-line border-y border-line">
               {inbox.map((task) => (
                 <TaskContextMenu key={task.id} task={task}>
                   <li className="flex items-center gap-2 py-1.5">
