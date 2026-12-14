@@ -231,7 +231,7 @@ test('未仕分けのタスクを完了にすると、印と欄が消える', as
   const row = page.getByRole('row').filter({ has: title });
   await expect(row.getByText('未仕分け', { exact: true })).toBeVisible();
 
-  await page.getByRole('checkbox', { name: '「先に終わった」を完了にする' }).check();
+  await page.getByRole('checkbox', { name: '「先に終わった」を完了にする' }).click();
   await expect(row.getByText('未仕分け', { exact: true })).toHaveCount(0);
   await expectNoUntriaged(page);
 });
