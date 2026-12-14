@@ -103,43 +103,43 @@ function MenuItems({ task }: { task: Task }) {
       {/* サブタスクには期日の操作を出さない（親の段取りの一部として扱う） */}
       {task.parentId === null && (
         <>
-      <ContextMenu.Separator className="my-1 h-px bg-line" />
-      <ContextMenu.Label className="px-2 py-1 text-xs text-ink-muted">期日</ContextMenu.Label>
-      <Item
-        icon={<CalendarCheck />}
-        disabled={task.dueDate === today}
-        onSelect={() => {
-          setDue(today);
-        }}
-      >
-        今日にする
-      </Item>
-      <Item
-        icon={<CalendarClock />}
-        disabled={task.dueDate === tomorrow}
-        onSelect={() => {
-          setDue(tomorrow);
-        }}
-      >
-        明日にする
-      </Item>
-      <Item
-        icon={<CalendarPlus />}
-        onSelect={() => {
-          postponeTask(repositories, task, now);
-        }}
-      >
-        1 日延ばす（+1）
-      </Item>
-      <Item
-        icon={<CalendarX />}
-        disabled={task.dueDate === null}
-        onSelect={() => {
-          setDue(null);
-        }}
-      >
-        期日をなくす
-      </Item>
+          <ContextMenu.Separator className="my-1 h-px bg-line" />
+          <ContextMenu.Label className="px-2 py-1 text-xs text-ink-muted">期日</ContextMenu.Label>
+          <Item
+            icon={<CalendarCheck />}
+            disabled={task.dueDate === today}
+            onSelect={() => {
+              setDue(today);
+            }}
+          >
+            今日にする
+          </Item>
+          <Item
+            icon={<CalendarClock />}
+            disabled={task.dueDate === tomorrow}
+            onSelect={() => {
+              setDue(tomorrow);
+            }}
+          >
+            明日にする
+          </Item>
+          <Item
+            icon={<CalendarPlus />}
+            onSelect={() => {
+              postponeTask(repositories, task, now);
+            }}
+          >
+            1 日延ばす（+1）
+          </Item>
+          <Item
+            icon={<CalendarX />}
+            disabled={task.dueDate === null}
+            onSelect={() => {
+              setDue(null);
+            }}
+          >
+            期日をなくす
+          </Item>
         </>
       )}
       <ContextMenu.Separator className="my-1 h-px bg-line" />
