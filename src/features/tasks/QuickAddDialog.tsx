@@ -209,12 +209,7 @@ function QuickAddForm() {
       {draft === null || statuses.status !== 'ready' || tags.status !== 'ready' ? (
         <LoadingState />
       ) : (
-        <TaskProperties
-          task={draft}
-          statuses={statuses.data}
-          tags={tags.data}
-          onChange={change}
-        />
+        <TaskProperties task={draft} statuses={statuses.data} tags={tags.data} onChange={change} />
       )}
 
       <div className="space-y-1.5">

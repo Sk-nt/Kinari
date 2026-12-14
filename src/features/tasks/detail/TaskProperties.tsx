@@ -205,18 +205,18 @@ export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertie
       </div>
 
       {!draft && (
-      <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 pt-3 text-xs text-ink-muted">
-        <dt>作成</dt>
-        <dd>{formatTimestamp(task.createdAt)}</dd>
-        <dt>更新</dt>
-        <dd>{formatTimestamp(task.updatedAt)}</dd>
-        {task.completedAt !== null && (
-          <>
-            <dt>完了</dt>
-            <dd>{formatTimestamp(task.completedAt)}</dd>
-          </>
-        )}
-      </dl>
+        <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 pt-3 text-xs text-ink-muted">
+          <dt>作成</dt>
+          <dd>{formatTimestamp(task.createdAt)}</dd>
+          <dt>更新</dt>
+          <dd>{formatTimestamp(task.updatedAt)}</dd>
+          {task.completedAt !== null && (
+            <>
+              <dt>完了</dt>
+              <dd>{formatTimestamp(task.completedAt)}</dd>
+            </>
+          )}
+        </dl>
       )}
     </div>
   );
