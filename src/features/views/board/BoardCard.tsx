@@ -161,30 +161,30 @@ function SubtaskList({
               // サブタスクの行は、親のカードとは別に自分の右クリックメニューを持つ
               // （内側のメニューが先に開くので、親のメニューは開かない）
               <TaskContextMenu key={task.id} task={task}>
-              <li className="flex items-center gap-2 px-1 py-0.5">
-                <input
-                  type="checkbox"
-                  checked={taskDone}
-                  onChange={() => {
-                    toggleDone(task);
-                  }}
-                  aria-label={taskDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
-                  className="size-4 shrink-0 cursor-pointer accent-ai"
-                />
-                <button
-                  type="button"
-                  data-task-opener={task.id}
-                  onClick={() => {
-                    onOpen(task.id);
-                  }}
-                  className={cx(
-                    'min-h-7 min-w-0 flex-1 truncate rounded text-left text-xs hover:underline hover:underline-offset-4',
-                    taskDone ? 'text-ink-muted line-through' : 'text-ink',
-                  )}
-                >
-                  {name}
-                </button>
-              </li>
+                <li className="flex items-center gap-2 px-1 py-0.5">
+                  <input
+                    type="checkbox"
+                    checked={taskDone}
+                    onChange={() => {
+                      toggleDone(task);
+                    }}
+                    aria-label={taskDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
+                    className="size-4 shrink-0 cursor-pointer accent-ai"
+                  />
+                  <button
+                    type="button"
+                    data-task-opener={task.id}
+                    onClick={() => {
+                      onOpen(task.id);
+                    }}
+                    className={cx(
+                      'min-h-7 min-w-0 flex-1 truncate rounded text-left text-xs hover:underline hover:underline-offset-4',
+                      taskDone ? 'text-ink-muted line-through' : 'text-ink',
+                    )}
+                  >
+                    {name}
+                  </button>
+                </li>
               </TaskContextMenu>
             );
           })}
