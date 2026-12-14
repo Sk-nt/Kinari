@@ -33,7 +33,10 @@ test.beforeEach(async ({ page }) => {
   await addTask(page, 'いつかやる', null);
 });
 
-test('サイドバーには「期限切れ」だけが件数付きで出て、「今日」「今週」はない', async ({ page }) => {
+test('サイドバーには「未完了」「期限切れ」が件数付きで出て、「今日」「今週」はない', async ({
+  page,
+}) => {
+  await expect(nav(page).getByRole('link', { name: /^未完了\s*（\s*3\s*件）$/ })).toBeVisible();
   await expect(
     nav(page).getByRole('link', { name: /^期限切れ\s*（未完了\s*1\s*件）$/ }),
   ).toBeVisible();
@@ -54,4 +57,16 @@ test('「期限切れ」で完了にすると一覧と件数から消える', as
   await page.getByRole('checkbox', { name: '「去年の宿題」を完了にする' }).click();
   await expect(page.getByText('期限切れのタスクはありません')).toBeVisible();
   await expect(nav(page).getByRole('link', { name: '期限切れ', exact: true })).toBeVisible();
+});
+
+test('「未完了」には完了していないタスクだけが出る', async ({ page }) => {
+  await page.getByRole('checkbox', { name: '「いつかやる」を完了にする' }).click();
+  await nav(page)
+    .getByRole('link', { name: /^未完了/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1, name: '未完了' })).toBeVisible();
+  await expect(page.getByLabel('「去年の宿題」のタイトル', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('「今日の買い物」のタイトル', { exact: true })).toBeVisible();
+  await expect(page.getByLabel('「いつかやる」のタイトル', { exact: true })).toHaveCount(0);
+  await expect(nav(page).getByRole('link', { name: /^未完了\s*（\s*2\s*件）$/ })).toBeVisible();
 });

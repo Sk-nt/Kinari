@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  CircleIcon as Circle,
   WarningOctagonIcon as AlertCircle,
   CalendarPlusIcon as CalendarPlus,
   FileTextIcon as FileText,
@@ -123,6 +124,14 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         keywords: 'all',
         icon: <ListTodo />,
         run: go('/'),
+      },
+      {
+        id: 'go-open',
+        section: '移動',
+        label: '未完了',
+        keywords: 'open みかんりょう',
+        icon: <Circle />,
+        run: go('/open'),
       },
       {
         id: 'go-overdue',

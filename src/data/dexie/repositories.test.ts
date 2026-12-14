@@ -213,6 +213,26 @@ describe('サブタスク', () => {
     );
   });
 
+  it('親を完了にすると、まだ終わっていないサブタスク（孫も）が完了になる', async () => {
+    const done = await statusByName('完了');
+    const doing = await statusByName('進行中');
+    const parent = await repos.tasks.create({ title: '親' });
+    const child = await repos.tasks.create({ title: '子', parentId: parent.id });
+    const grandchild = await repos.tasks.create({ title: '孫', parentId: child.id });
+    const other = await repos.tasks.create({ title: '関係ない' });
+    await repos.tasks.update(child.id, { statusId: doing.id });
+
+    await repos.tasks.update(parent.id, { statusId: done.id });
+    expect((await repos.tasks.get(child.id))?.statusId).toBe(done.id);
+    expect((await repos.tasks.get(child.id))?.completedAt).not.toBeNull();
+    expect((await repos.tasks.get(grandchild.id))?.statusId).toBe(done.id);
+    expect((await repos.tasks.get(other.id))?.statusId).not.toBe(done.id);
+
+    // 親の完了を取り消しても、サブタスクは完了のまま
+    await repos.tasks.update(parent.id, { statusId: doing.id });
+    expect((await repos.tasks.get(child.id))?.statusId).toBe(done.id);
+  });
+
   it('ゴミ箱にある親の下には作れない', async () => {
     const parent = await repos.tasks.create({ title: '親' });
     await repos.tasks.softDelete(parent.id);

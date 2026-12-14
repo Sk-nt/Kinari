@@ -89,6 +89,22 @@ export function createTaskRepository(db: KinariDB, deps: RepositoryDeps): TaskRe
     return { ...undone, recurrence: following.recurrence };
   }
 
+  /**
+   * 親を完了にしたとき：まだ終わっていないサブタスク（孫以下も）を、親と同じ完了のステータスにする。
+   * 完了を取り消しても、サブタスクは完了のまま残す（どれを戻すか決められないため）
+   */
+  async function completeDescendants(parent: Task, statuses: readonly StatusDef[]): Promise<void> {
+    const tasks = await db.tasks.toArray();
+    const byId = new Map(tasks.map((task) => [task.id, task]));
+    const now = timestamp(deps);
+    for (const childId of descendantIds(parent.id, tasks)) {
+      const child = byId.get(childId);
+      if (child === undefined || child.deletedAt !== null || isTaskDone(child, statuses)) continue;
+      const done = applyTaskPatch(child, { statusId: parent.statusId }, statuses, now);
+      await db.tasks.put(await createNextOccurrence(done, statuses));
+    }
+  }
+
   return {
     list: listActive,
 
@@ -128,6 +144,7 @@ export function createTaskRepository(db: KinariDB, deps: RepositoryDeps): TaskRe
         const isDone = isTaskDone(next, statuses);
         if (!wasDone && isDone) {
           next = await createNextOccurrence(next, statuses);
+          await completeDescendants(next, statuses);
         } else if (wasDone && !isDone) {
           next = await withdrawNextOccurrence(next, statuses);
         }

@@ -12,10 +12,16 @@ import { useDisplayPrefs } from '../../state/displayPrefs';
 import { PageContainer } from './PageContainer';
 
 const DESCRIPTIONS: Record<SmartViewId, string> = {
+  open: 'まだ完了していないタスク',
   overdue: '期日を過ぎた、まだ終わっていないタスク',
 };
 
 const EMPTY: Record<SmartViewId, { icon: ReactNode; title: string; description: string }> = {
+  open: {
+    icon: <PartyPopper />,
+    title: '未完了のタスクはありません',
+    description: 'すべて片付いています。',
+  },
   overdue: {
     icon: <PartyPopper />,
     title: '期限切れのタスクはありません',
