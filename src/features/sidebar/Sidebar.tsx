@@ -1,7 +1,6 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
   WarningOctagonIcon as AlertCircle,
-  TrayIcon as Inbox,
   ListChecksIcon as ListTodo,
   PlusIcon as Plus,
   GearSixIcon as Settings,
@@ -89,8 +88,8 @@ const SMART_VIEW_ICONS: Partial<Record<SmartViewId, ReactNode>> = {
   overdue: <AlertCircle />,
 };
 
-/** Inbox。まだ仕分けていない件数を添える */
-function InboxLink({ onNavigate }: SidebarProps) {
+/** すべてのタスク。まだ仕分けていない（優先度を決めずに追加した）件数を添える */
+function AllTasksLink({ onNavigate }: SidebarProps) {
   const tasks = useTasks();
   const statuses = useStatuses();
   const count =
@@ -100,13 +99,14 @@ function InboxLink({ onNavigate }: SidebarProps) {
   return (
     <li>
       <SidebarLink
-        to="/inbox"
-        icon={<Inbox />}
+        to="/"
+        end
+        icon={<ListTodo />}
         onNavigate={onNavigate}
         count={count}
         countLabel="未仕分け"
       >
-        Inbox
+        すべてのタスク
       </SidebarLink>
     </li>
   );
@@ -322,12 +322,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
 
       <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">
         <ul className="space-y-0.5">
-          <InboxLink onNavigate={onNavigate} />
-          <li>
-            <SidebarLink to="/" end icon={<ListTodo />} onNavigate={onNavigate}>
-              すべてのタスク
-            </SidebarLink>
-          </li>
+          <AllTasksLink onNavigate={onNavigate} />
           <SmartViewLinks onNavigate={onNavigate} />
         </ul>
 

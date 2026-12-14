@@ -14,6 +14,7 @@ import {
   CalendarPlusIcon as PhCalendarPlus,
   CalendarXIcon as PhCalendarX,
   CardsIcon as PhCards,
+  CaretDownIcon as PhCaretDown,
   CaretLeftIcon as PhCaretLeft,
   CaretRightIcon as PhCaretRight,
   CheckIcon as PhCheck,
@@ -115,6 +116,7 @@ export const CalendarDotsIcon = PhCalendarDots;
 export const CalendarPlusIcon = PhCalendarPlus;
 export const CalendarXIcon = PhCalendarX;
 export const CardsIcon = aligned(PhCards, -8, -8, 'CardsIcon');
+export const CaretDownIcon = PhCaretDown;
 export const CaretLeftIcon = aligned(PhCaretLeft, -8, -8, 'CaretLeftIcon');
 export const CaretRightIcon = aligned(PhCaretRight, -8, -8, 'CaretRightIcon');
 export const CheckIcon = aligned(PhCheck, -8, 0, 'CheckIcon');

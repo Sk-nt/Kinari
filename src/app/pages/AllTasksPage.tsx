@@ -1,5 +1,6 @@
 import { PageHeader } from '../../components/PageHeader';
 import { AddTaskButton } from '../../features/tasks/AddTaskButton';
+import { UntriagedSection } from '../../features/triage/UntriagedSection';
 import { TaskCollection } from '../../features/views/TaskCollection';
 import { ViewToolbar } from '../../features/views/ViewToolbar';
 import type { ViewSettings } from '../../features/views/viewSettings';
@@ -27,6 +28,7 @@ export function AllTasksPage() {
   return (
     <PageContainer>
       <PageHeader title={LABEL} actions={<AddTaskButton />} />
+      <UntriagedSection />
       <ViewToolbar settings={settings} onChange={update} />
       <TaskCollection settings={settings} label={LABEL} />
     </PageContainer>

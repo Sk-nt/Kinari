@@ -79,7 +79,7 @@ function showsTaskCollection(pathname: string): boolean {
 
 /**
  * 表示形式（ボード・カレンダー・タイムライン・リスト）のタブと、検索窓。画面上部に固定し、どの画面でも使える。
- * 一覧のない画面（Inbox・設定など）で選ぶと、その形式で「すべてのタスク」を開く
+ * 一覧のない画面（設定など）で選ぶと、その形式で「すべてのタスク」を開く
  */
 function LayoutBar() {
   const prefs = useDisplayPrefs();

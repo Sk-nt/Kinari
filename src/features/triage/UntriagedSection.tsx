@@ -1,15 +1,13 @@
 import {
   ArchiveIcon as Archive,
   CheckIcon as Check,
-  TrayIcon as Inbox,
+  CaretDownIcon as ChevronDown,
   SidebarSimpleIcon as PanelRightOpen,
   TrashIcon as Trash2,
   ArrowUUpLeftIcon as Undo2,
 } from '../../components/icons';
 import { useId, useMemo, useState } from 'react';
-import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/Button';
-import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import {
   TRIAGE_OUTCOME_LABELS,
   TRIAGE_QUESTIONS,
@@ -20,15 +18,14 @@ import {
   type TriageQuestionId,
 } from '../../domain/triage';
 import type { Task } from '../../domain/types';
-import { AddTaskButton } from '../../features/tasks/AddTaskButton';
-import { applyTriage, type TriageDecision } from '../../features/tasks/taskActions';
+import { applyTriage, type TriageDecision } from '../tasks/taskActions';
 import { useNow } from '../../state/clock';
+import { setTriageOpen, useTriageOpen } from '../../state/triageStore';
 import { useStatuses, useTasks } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { useTaskPanel } from '../../state/taskPanel';
 import { cx } from '../../lib/cx';
-import { PageContainer } from './PageContainer';
-import { TaskContextMenu } from '../../features/tasks/TaskContextMenu';
+import { TaskContextMenu } from '../tasks/TaskContextMenu';
 
 function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -136,7 +133,7 @@ function TriageCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-xs text-ink-muted">{`未仕分け ${String(remaining)} 件`}</p>
-          <h2
+          <h3
             id="triage-task-title"
             title="ダブルクリックで詳細を開く"
             onDoubleClick={() => {
@@ -145,7 +142,7 @@ function TriageCard({
             className="mt-1 cursor-pointer text-lg font-medium break-words text-ink select-none"
           >
             {title}
-          </h2>
+          </h3>
         </div>
         <Button
           variant="ghost"
@@ -261,12 +258,17 @@ function TriageCard({
   );
 }
 
-/** Inbox：優先度を決めずに追加したタスクを、質問に答えて仕分ける */
-export function InboxPage() {
+/**
+ * 「すべてのタスク」のいちばん上に置く、未仕分けのタスクの欄。
+ * 優先度を決めずに追加したタスク（inbox）の件数を出し、「仕分ける」で開くと、
+ * 質問に答えて 1 件ずつ仕分けられる（未仕分けがなければ何も出さない）
+ */
+export function UntriagedSection() {
   const tasks = useTasks();
   const statuses = useStatuses();
   const { openTask } = useTaskPanel();
-  // 後回しにしたタスク（この画面を開いている間だけ覚えておく）
+  const open = useTriageOpen();
+  // 後回しにしたタスク（画面を開いている間だけ覚えておく）
   const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set());
   // 一覧から選んだ、いま仕分けるタスク（選んでいなければ、追加した順の先頭）
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -275,34 +277,10 @@ export function InboxPage() {
     () =>
       tasks.status === 'ready' && statuses.status === 'ready'
         ? inboxTasks(tasks.data, statuses.data)
-        : null,
+        : [],
     [tasks, statuses],
   );
-
-  const header = (
-    <PageHeader
-      title="Inbox"
-      description="優先度を決めずに追加したタスクを、質問に答えて仕分けます。"
-      actions={<AddTaskButton />}
-    />
-  );
-
-  if (tasks.status === 'error' || statuses.status === 'error') {
-    return (
-      <PageContainer>
-        {header}
-        <ErrorState title="Inbox を読み込めませんでした" />
-      </PageContainer>
-    );
-  }
-  if (inbox === null) {
-    return (
-      <PageContainer>
-        {header}
-        <LoadingState />
-      </PageContainer>
-    );
-  }
+  if (inbox.length === 0) return null;
 
   const queue = inbox.filter((task) => !skipped.has(task.id));
   const current = queue.find((task) => task.id === selectedId) ?? queue[0];
@@ -315,47 +293,65 @@ export function InboxPage() {
   }
 
   return (
-    <PageContainer>
-      {header}
-      <div className="mx-auto max-w-2xl">
-        {inbox.length === 0 ? (
-          <EmptyState
-            icon={<Inbox />}
-            title="Inbox は空です"
-            description="優先度を決めずに追加したタスクがここに入ります。"
-            action={<AddTaskButton />}
+    <section
+      aria-labelledby="untriaged-heading"
+      className="mb-5 rounded-lg border border-line bg-paper-sunken/60 p-4"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 id="untriaged-heading" className="text-sm font-semibold text-ink">
+            {`未仕分け ${String(inbox.length)} 件`}
+          </h2>
+          <p className="text-xs text-ink-muted">
+            優先度を決めずに追加したタスクです。質問に答えて仕分けます。
+          </p>
+        </div>
+        <Button
+          variant={open ? 'ghost' : 'primary'}
+          aria-expanded={open}
+          aria-controls="untriaged-body"
+          onClick={() => {
+            setTriageOpen(!open);
+          }}
+        >
+          {open ? '閉じる' : '仕分ける'}
+          <ChevronDown
+            aria-hidden="true"
+            className={cx('size-4 transition-transform', open && 'rotate-180')}
           />
-        ) : current === undefined ? (
-          <EmptyState
-            icon={<Inbox />}
-            title={`後回しにしたタスクが ${String(inbox.length)} 件あります`}
-            action={
+        </Button>
+      </div>
+
+      {open && (
+        <div id="untriaged-body" className="mx-auto mt-4 max-w-2xl">
+          {current === undefined ? (
+            <div className="rounded-lg border border-line bg-paper-raised p-5 text-center">
+              <p className="text-sm text-ink">{`後回しにしたタスクが ${String(inbox.length)} 件あります`}</p>
               <Button
+                className="mt-3"
                 onClick={() => {
                   setSkipped(new Set());
                 }}
               >
                 もう一度仕分ける
               </Button>
-            }
-          />
-        ) : (
-          <TriageCard
-            key={current.id}
-            task={current}
-            remaining={inbox.length}
-            onSkip={() => {
-              setSkipped(new Set([...skipped, current.id]));
-              setSelectedId(null);
-            }}
-          />
-        )}
+            </div>
+          ) : (
+            <TriageCard
+              key={current.id}
+              task={current}
+              remaining={inbox.length}
+              onSkip={() => {
+                setSkipped(new Set([...skipped, current.id]));
+                setSelectedId(null);
+              }}
+            />
+          )}
 
-        {inbox.length > 0 && (
           <section aria-labelledby="inbox-list-heading" className="mt-8">
-            <h2 id="inbox-list-heading" className="mb-2 text-sm font-medium text-ink-muted">
+            <h3 id="inbox-list-heading" className="mb-2 text-sm font-medium text-ink-muted">
               未仕分けのタスク
-            </h2>
+            </h3>
             <p className="mb-2 text-xs text-ink-muted">
               タスクを選ぶと、そのタスクから仕分けられます。
             </p>
@@ -403,8 +399,8 @@ export function InboxPage() {
               ))}
             </ul>
           </section>
-        )}
-      </div>
-    </PageContainer>
+        </div>
+      )}
+    </section>
   );
 }

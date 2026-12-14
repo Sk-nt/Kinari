@@ -6,7 +6,6 @@ import { AppErrorBoundary } from './AppErrorBoundary';
 import { AppLayout } from './AppLayout';
 import { getAppServices } from './bootstrap';
 import { AllTasksPage } from './pages/AllTasksPage';
-import { InboxPage } from './pages/InboxPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ProjectPage } from './pages/ProjectPage';
@@ -25,7 +24,8 @@ function AppRoutes() {
         <Routes>
           <Route element={<AppLayout />}>
             <Route index element={<AllTasksPage />} />
-            <Route path="inbox" element={<InboxPage />} />
+            {/* Inbox は「すべてのタスク」の未仕分けの欄にまとめた */}
+            <Route path="inbox" element={<Navigate to="/" replace />} />
             {/* 「今日」「今週」はカレンダーの 1 日・週に移したので、前のアドレスは「すべてのタスク」へ */}
             <Route path="today" element={<Navigate to="/" replace />} />
             <Route path="week" element={<Navigate to="/" replace />} />

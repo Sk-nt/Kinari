@@ -31,6 +31,7 @@ import { useNow } from '../../state/clock';
 import { useProjects, useStatuses, useTasks } from '../../state/liveData';
 import { initialPaletteQuery, setPaletteOpen, usePaletteOpen } from '../../state/paletteStore';
 import { openShortcuts } from '../shortcuts/openShortcuts';
+import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
 
@@ -105,12 +106,15 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         },
       },
       {
-        id: 'go-inbox',
-        section: '移動',
-        label: 'Inbox',
-        keywords: 'inbox いんぼっくす 仕分け しわけ',
+        id: 'triage',
+        section: '操作',
+        label: '未仕分けのタスクを仕分ける',
+        keywords: 'inbox いんぼっくす 仕分け しわけ 未仕分け みしわけ',
         icon: <Inbox />,
-        run: go('/inbox'),
+        run: () => {
+          setTriageOpen(true);
+          void navigate('/');
+        },
       },
       {
         id: 'go-all',

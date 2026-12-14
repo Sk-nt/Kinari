@@ -147,7 +147,7 @@ test.describe('PC', () => {
     await expect(table(page)).toBeVisible();
   });
 
-  test('表示形式のタブは画面上部にあり、Inbox や設定からでも選べる', async ({ page }) => {
+  test('表示形式のタブは画面上部にあり、設定からでも選べる', async ({ page }) => {
     await addTask(page, 'どこからでも');
     const nav = page.getByRole('navigation', { name: 'メインメニュー' });
     await page.getByRole('link', { name: '設定' }).click();
@@ -160,7 +160,7 @@ test.describe('PC', () => {
     );
     await expect(table(page)).toBeHidden();
 
-    await nav.getByRole('link', { name: /^Inbox/ }).click();
+    await nav.getByRole('link', { name: '設定' }).click();
     await page.getByRole('button', { name: 'リスト', exact: true }).click();
     await expect(table(page)).toBeVisible();
   });

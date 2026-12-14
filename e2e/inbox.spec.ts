@@ -29,15 +29,20 @@ async function addTask(
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'メインメニュー' });
 
+/** 「すべてのタスク」の上の未仕分けの欄を開く */
 async function openInbox(page: Page) {
-  await nav(page)
-    .getByRole('link', { name: /^Inbox/ })
-    .click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Inbox' })).toBeVisible();
+  await nav(page).getByRole('link', { name: /^すべてのタスク/ }).click();
+  await page.getByRole('button', { name: '仕分ける', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 3, name: '未仕分けのタスク' })).toBeVisible();
+}
+
+/** 未仕分けがなくなると、欄ごと消える */
+async function expectNoUntriaged(page: Page) {
+  await expect(page.getByRole('heading', { level: 3, name: /^未仕分け \d+ 件$/ })).toHaveCount(0);
 }
 
 async function openAllTasks(page: Page) {
-  await nav(page).getByRole('link', { name: 'すべてのタスク' }).click();
+  await nav(page).getByRole('link', { name: /^すべてのタスク/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 }
 
@@ -61,23 +66,23 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('優先度を決めずに追加すると Inbox に入り、2 分で終わるものは「今すぐ実行」になる', async ({
+test('優先度を決めずに追加すると未仕分けになり、2 分で終わるものは「今すぐ実行」になる', async ({
   page,
 }) => {
   await addTask(page, 'すぐ終わる');
   await addTask(page, '決めてあること', { priority: '中' });
   await expect(
-    nav(page).getByRole('link', { name: /^Inbox\s*（未仕分け\s*1\s*件）$/ }),
+    nav(page).getByRole('link', { name: /^すべてのタスク\s*（未仕分け\s*1\s*件）$/ }),
   ).toBeVisible();
 
   await openInbox(page);
-  await expect(page.getByRole('heading', { level: 2, name: 'すぐ終わる' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'すぐ終わる' })).toBeVisible();
   await reply(page, G1, true);
   await reply(page, G2, true);
   await expect(page.getByRole('group', { name: '今すぐ実行' })).toBeVisible();
   await page.getByRole('button', { name: 'この内容で仕分ける' }).click();
   await expect(page.getByText('「すぐ終わる」を「今すぐ実行」に仕分けました')).toBeVisible();
-  await expect(page.getByText('Inbox は空です')).toBeVisible();
+  await expectNoUntriaged(page);
 
   await openAllTasks(page);
   await expect(selectedOption(page, '「すぐ終わる」の優先度')).toHaveText('高');
@@ -136,19 +141,19 @@ test('期日があれば緊急度は自動で判定し、緊急だが重要で�
   );
 });
 
-test('実行しないものはメモとして残せ、「元に戻す」で Inbox に戻る', async ({ page }) => {
+test('実行しないものはメモとして残せ、「元に戻す」で未仕分けに戻る', async ({ page }) => {
   await addTask(page, '参考のリンク');
   await openInbox(page);
   await reply(page, G1, false);
   await page.getByRole('button', { name: 'メモとして残す' }).click();
-  await expect(page.getByText('Inbox は空です')).toBeVisible();
+  await expectNoUntriaged(page);
 
   await page
     .getByRole('listitem')
     .filter({ hasText: '「参考のリンク」を「メモとして残す」に仕分けました' })
     .getByRole('button', { name: '元に戻す' })
     .click();
-  await expect(page.getByRole('heading', { level: 2, name: '参考のリンク' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: '参考のリンク' })).toBeVisible();
 
   await reply(page, G1, false);
   await page.getByRole('button', { name: 'メモとして残す' }).click();
@@ -172,17 +177,17 @@ test('「1 つ戻る」で答えをやり直せ、「後回し」で次へ進め
   await page.getByRole('button', { name: '後回し' }).click();
   await expect(page.getByText('後回しにしたタスクが 1 件あります')).toBeVisible();
   await page.getByRole('button', { name: 'もう一度仕分ける' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: '迷うタスク' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: '迷うタスク' })).toBeVisible();
 });
 
 test('一覧から選んだタスクを先に仕分けられる', async ({ page }) => {
   await addTask(page, '先に追加');
   await addTask(page, 'あとで追加');
   await openInbox(page);
-  await expect(page.getByRole('heading', { level: 2, name: '先に追加' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: '先に追加' })).toBeVisible();
 
   await page.getByRole('button', { name: '「あとで追加」を仕分ける' }).click();
-  await expect(page.getByRole('heading', { level: 2, name: 'あとで追加' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: 'あとで追加' })).toBeVisible();
   await expect(page.getByRole('button', { name: '「あとで追加」を仕分ける' })).toHaveAttribute(
     'aria-current',
     'true',
@@ -193,7 +198,7 @@ test('一覧から選んだタスクを先に仕分けられる', async ({ page 
   await expect(page.getByText('「あとで追加」を「今すぐ実行」に仕分けました')).toBeVisible();
 
   // 残ったタスクに戻る。一覧から詳細も開ける
-  await expect(page.getByRole('heading', { level: 2, name: '先に追加' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 3, name: '先に追加' })).toBeVisible();
   await page
     .getByRole('list', { name: '未仕分けのタスク' })
     .getByRole('button', { name: '「先に追加」の詳細を開く' })
@@ -206,7 +211,7 @@ test('一覧から選んだタスクを先に仕分けられる', async ({ page 
 test('仕分け中のタスクや一覧のタスクをダブルクリックすると詳細が開く', async ({ page }) => {
   await addTask(page, 'ダブルクリック');
   await openInbox(page);
-  await page.getByRole('heading', { level: 2, name: 'ダブルクリック' }).dblclick();
+  await page.getByRole('heading', { level: 3, name: 'ダブルクリック' }).dblclick();
   const panel = page.getByRole('dialog');
   await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('ダブルクリック');
   await page.keyboard.press('Escape');

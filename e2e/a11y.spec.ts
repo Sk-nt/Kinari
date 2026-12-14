@@ -97,12 +97,12 @@ test.describe('PC', () => {
     await expectAccessible(page, 'タスク詳細パネル');
   });
 
-  test('Inbox と設定', async ({ page }) => {
+  test('未仕分けの欄と設定', async ({ page }) => {
     await seed(page);
     await addTask(page, '仕分けるタスク');
-    await page.getByRole('link', { name: /^Inbox/ }).click();
-    await expect(page.getByRole('heading', { level: 2, name: '仕分けるタスク' })).toBeVisible();
-    await expectAccessible(page, 'Inbox');
+    await page.getByRole('button', { name: '仕分ける', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 3, name: '仕分けるタスク' })).toBeVisible();
+    await expectAccessible(page, '未仕分けの欄');
 
     await page.getByRole('link', { name: '設定' }).click();
     await expect(page.getByRole('list', { name: 'ゴミ箱' })).toBeVisible();

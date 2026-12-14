@@ -86,6 +86,11 @@ export function TitleCell({
           done && draft === null && 'text-ink-muted line-through',
         )}
       />
+      {task.inbox && (
+        <span className="shrink-0 rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai">
+          未仕分け
+        </span>
+      )}
       <button
         type="button"
         data-task-opener={task.id}
