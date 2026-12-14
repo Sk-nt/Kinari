@@ -79,9 +79,12 @@ function MobileHeader() {
 
 /** タスクの一覧を表示する画面か（すべてのタスク・期限切れ・プロジェクト） */
 function showsTaskCollection(pathname: string): boolean {
-  return pathname === '/' ||
+  return (
+    pathname === '/' ||
     pathname === '/open' ||
-    pathname === '/overdue' || pathname.startsWith('/projects/');
+    pathname === '/overdue' ||
+    pathname.startsWith('/projects/')
+  );
 }
 
 /**
