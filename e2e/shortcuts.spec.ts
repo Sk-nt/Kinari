@@ -39,7 +39,11 @@ test('入力欄の中で ? を打っても移らない', async ({ page }) => {
 
 test('コマンドパレットからも開ける', async ({ page }) => {
   await page.keyboard.press('Control+k');
-  await page.getByRole('combobox').fill('しょーとかっと');
+  // 一覧の「グループ」の選択欄も combobox なので、パレットの中に絞る
+  await page
+    .getByRole('dialog', { name: 'コマンドパレット' })
+    .getByRole('combobox')
+    .fill('しょーとかっと');
   await page.keyboard.press('Enter');
   await expect(
     page.getByRole('heading', { level: 2, name: 'キーボードショートカット' }),
