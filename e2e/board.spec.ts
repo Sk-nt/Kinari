@@ -177,7 +177,9 @@ test('列は横にスクロールしなくても、すべて画面に収まる',
   }
 });
 
-test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({ page }) => {
+test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({
+  page,
+}) => {
   await addTask(page, '引っ越し');
   await page.getByRole('button', { name: '「引っ越し」を開く' }).click();
   const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
