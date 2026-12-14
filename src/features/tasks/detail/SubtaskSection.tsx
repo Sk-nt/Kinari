@@ -43,8 +43,8 @@ export function SubtaskSection({
     }
   }
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
+  /** 入力した名前でサブタスクを作る（空なら何もしない） */
+  function add() {
     const trimmed = title.trim();
     if (trimmed === '' || adding) return;
     setAdding(true);
@@ -59,6 +59,11 @@ export function SubtaskSection({
       .finally(() => {
         setAdding(false);
       });
+  }
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    add();
   }
 
   return (
@@ -135,8 +140,22 @@ export function SubtaskSection({
           onChange={(event) => {
             setTitle(event.target.value);
           }}
+          // Enter を押さずに欄の外へ出ても（パネルを閉じても）、入力したものは追加する
+          onBlur={add}
           className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-ink-muted hover:border-line focus:border-line focus:bg-paper-raised"
         />
+        {title.trim() !== '' && (
+          <button
+            type="submit"
+            // 押す前に欄から出て二重に追加しないよう、フォーカスを移さない
+            onMouseDown={(event) => {
+              event.preventDefault();
+            }}
+            className="min-h-8 shrink-0 rounded-md bg-ai px-3 text-xs font-medium text-on-ai hover:bg-ai/90"
+          >
+            追加
+          </button>
+        )}
       </form>
     </section>
   );

@@ -88,3 +88,25 @@ test('親を削除するとサブタスクも一緒に消える', async ({ page 
   await expect(page.getByText('（サブタスク 2 件も含む）', { exact: false })).toBeVisible();
   await expect(table).toHaveCount(0);
 });
+
+test('Enter を押さずに欄の外へ出ても、入力したサブタスクは追加される', async ({ page }) => {
+  const input = panel(page).getByRole('textbox', { name: 'サブタスクを追加' });
+  await input.fill('荷物をまとめる');
+  await panel(page).getByRole('heading', { name: 'サブタスク' }).click();
+  await expect(input).toHaveValue('');
+  await expect(
+    panel(page)
+      .getByRole('list', { name: 'サブタスク' })
+      .getByRole('button', { name: '荷物をまとめる', exact: true }),
+  ).toBeVisible();
+
+  // 「追加」ボタンでも追加できる
+  await input.fill('鍵を預ける');
+  await panel(page).getByRole('button', { name: '追加', exact: true }).click();
+  await expect(
+    panel(page)
+      .getByRole('list', { name: 'サブタスク' })
+      .getByRole('button', { name: '鍵を預ける', exact: true }),
+  ).toBeVisible();
+  await expect(panel(page)).toContainText('0/4');
+});
