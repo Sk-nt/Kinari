@@ -180,6 +180,12 @@ export function TaskDetailPanel() {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           aria-describedby={undefined}
+          // パネルの中で削除したあと、通知の「元に戻す」を押してもパネルは閉じない
+          onPointerDownOutside={(event) => {
+            if (event.target instanceof Element && event.target.closest('[data-toaster]')) {
+              event.preventDefault();
+            }
+          }}
           onCloseAutoFocus={(event) => {
             // 開いたボタンへフォーカスを戻す（キーボードで続けて操作できるように）
             if (restorePanelFocus()) event.preventDefault();

@@ -119,11 +119,13 @@ test('詳細パネルからサブタスクを削除でき、「元に戻す」�
   // 親は残っている
   await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
 
+  // パネルを開いている間、通知は読み上げの対象外になるので、閉じてから「元に戻す」を押す
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeHidden();
   await page
     .getByRole('listitem')
     .filter({ hasText: '「宿を取る」を削除しました' })
     .getByRole('button', { name: '元に戻す' })
     .click();
-  await expect(section.getByRole('button', { name: '宿を取る', exact: true })).toBeVisible();
-  await expect(panel(page)).toContainText('0/2');
+  await expect(list(page)).toContainText('0/2');
 });
