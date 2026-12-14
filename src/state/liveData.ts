@@ -33,7 +33,7 @@ function sourceFor<T>(owner: object, key: string, start: Subscribe<T>): SharedSo
   let source = byKey.get(key) as SharedSource<T> | undefined;
   if (source === undefined) {
     source = { state: LOADING, listeners: new Set(), start, stop: null };
-    byKey.set(key, source as SharedSource<unknown>);
+    byKey.set(key, source);
   }
   return source;
 }

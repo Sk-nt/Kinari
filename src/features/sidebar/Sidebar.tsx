@@ -57,8 +57,9 @@ function SidebarLink({
       className={({ isActive }) =>
         cx(
           'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
+          // 選択中はクイックカレンダーで選んだ日と同じ、細い枠の付いた明るい面にする
           isActive
-            ? 'bg-ai-soft font-medium text-ai'
+            ? 'bg-paper font-medium text-ink ring-1 ring-line'
             : 'text-ink-muted hover:bg-paper hover:text-ink',
         )
       }
@@ -132,7 +133,8 @@ function SmartViewLinks({ onNavigate }: SidebarProps) {
             icon={SMART_VIEW_ICONS[id]}
             onNavigate={onNavigate}
             count={counts?.get(id)}
-            alert={id === 'overdue'}
+            // いまのスマートビューは「期限切れ」だけなので、件数は赤で出す
+            alert
           >
             {SMART_VIEW_LABELS[id]}
           </SidebarLink>
@@ -313,7 +315,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
             onNavigate?.();
             openQuickAdd();
           }}
-          className="mb-2 flex min-h-9 w-full items-center gap-2.5 rounded-md bg-[#9fc5e8] px-3 text-sm font-medium text-[#1e3a5f] transition-colors hover:bg-[#8dbae3]"
+          className="mb-2 flex min-h-9 w-full items-center gap-2.5 rounded-md bg-[#c2e7ff] px-3 text-sm font-medium text-black transition-colors hover:bg-[#b0dcf9]"
         >
           <Plus aria-hidden="true" className="size-4 shrink-0" />
           <span>新しいタスク</span>
