@@ -4,8 +4,8 @@
 
 - 利用者は 1 人。ログイン・共有機能なし
 - サーバーなし。データはブラウザ内（IndexedDB）に保存
-- GitHub Pages で動く静的サイト（`https://sklabx.github.io/Kinari/`。Vite の `base` は `/Kinari/`。大文字・小文字を区別するので注意）
-- リポジトリ：https://github.com/SKlabx/Kinari
+- GitHub Pages で動く静的サイト（`https://sk-nt.github.io/Kinari/`。Vite の `base` は `/Kinari/`。大文字・小文字を区別するので注意）
+- リポジトリ：https://github.com/Sk-nt/Kinari
 - UI の文言はすべて日本語
 
 ## 1. 見た目の方針
