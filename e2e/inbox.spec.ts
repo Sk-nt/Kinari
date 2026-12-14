@@ -31,7 +31,9 @@ const nav = (page: Page) => page.getByRole('navigation', { name: 'メインメ�
 
 /** 「すべてのタスク」の上の未仕分けの欄を開く */
 async function openInbox(page: Page) {
-  await nav(page).getByRole('link', { name: /^すべてのタスク/ }).click();
+  await nav(page)
+    .getByRole('link', { name: /^すべてのタスク/ })
+    .click();
   await page.getByRole('button', { name: '仕分ける', exact: true }).click();
   await expect(page.getByRole('heading', { level: 3, name: '未仕分けのタスク' })).toBeVisible();
 }
@@ -42,7 +44,9 @@ async function expectNoUntriaged(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await nav(page).getByRole('link', { name: /^すべてのタスク/ }).click();
+  await nav(page)
+    .getByRole('link', { name: /^すべてのタスク/ })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 }
 

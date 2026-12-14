@@ -41,10 +41,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
       >
         {displayTitle(task)}
       </p>
-      {(task.inbox ||
-        task.dueDate !== null ||
-        task.priority !== null ||
-        assigned.length > 0) && (
+      {(task.inbox || task.dueDate !== null || task.priority !== null || assigned.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
           {task.inbox && (
             <span className="rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai">未仕分け</span>
