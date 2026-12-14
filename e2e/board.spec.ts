@@ -207,3 +207,28 @@ test('サブタスクは別のカードにならず、親のカードの中で�
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
   await expect(todo.getByRole('checkbox', { name: /見積もりを取る/ })).toHaveCount(0);
 });
+
+test('ボードのサブタスクを右クリックすると、そのサブタスクのメニューが開き、親は残る', async ({
+  page,
+}) => {
+  await addTask(page, '大掃除');
+  await page.getByRole('button', { name: '「大掃除」を開く' }).click();
+  const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
+  await input.fill('窓を拭く');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.getByRole('button', { name: 'ボード', exact: true }).click();
+  const todo = column(page, '未着手');
+  await todo.getByRole('button', { name: '窓を拭く', exact: true }).click({ button: 'right' });
+  await page
+    .getByRole('menu', { name: '「窓を拭く」の操作' })
+    .getByRole('menuitem', { name: '削除' })
+    .click();
+
+  await expect(todo.getByRole('button', { name: '大掃除', exact: true })).toBeVisible();
+  await expect(todo.getByRole('button', { name: '窓を拭く', exact: true })).toHaveCount(0);
+  await expect(todo.getByRole('button', { name: '「大掃除」のサブタスク' })).toHaveCount(0);
+});

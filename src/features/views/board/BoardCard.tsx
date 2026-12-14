@@ -158,7 +158,10 @@ function SubtaskList({
             const taskDone = isTaskDone(task, statuses);
             const name = displayTitle(task);
             return (
-              <li key={task.id} className="flex items-center gap-2 px-1 py-0.5">
+              // サブタスクの行は、親のカードとは別に自分の右クリックメニューを持つ
+              // （内側のメニューが先に開くので、親のメニューは開かない）
+              <TaskContextMenu key={task.id} task={task}>
+              <li className="flex items-center gap-2 px-1 py-0.5">
                 <input
                   type="checkbox"
                   checked={taskDone}
@@ -182,6 +185,7 @@ function SubtaskList({
                   {name}
                 </button>
               </li>
+              </TaskContextMenu>
             );
           })}
         </ul>
