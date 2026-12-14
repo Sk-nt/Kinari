@@ -52,7 +52,8 @@ import {
   type Icon,
   type IconProps,
 } from '@phosphor-icons/react';
-import { forwardRef } from 'react';
+// JSX を使わない .ts にして、部品以外も書き出せるようにしている（Fast Refresh の lint のため）
+import { createElement, forwardRef } from 'react';
 
 /**
  * アプリで使うアイコン（Phosphor Icons）。
@@ -63,9 +64,9 @@ import { forwardRef } from 'react';
  * 中間色のピクセルがいちばん少なくなる向きを測って決めた（32px では 1px ずれるだけで、くっきりのまま）
  */
 function aligned(Base: Icon, x: number, y: number, name: string): Icon {
-  const Shifted = forwardRef<SVGSVGElement, IconProps>((props, ref) => (
-    <Base ref={ref} viewBox={`${String(x)} ${String(y)} 256 256`} {...props} />
-  ));
+  const Shifted = forwardRef<SVGSVGElement, IconProps>((props, ref) =>
+    createElement(Base, { ref, viewBox: `${String(x)} ${String(y)} 256 256`, ...props }),
+  );
   Shifted.displayName = name;
   return Shifted;
 }
