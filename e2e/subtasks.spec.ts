@@ -110,3 +110,20 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
   ).toBeVisible();
   await expect(panel(page)).toContainText('0/4');
 });
+
+test('詳細パネルからサブタスクを削除でき、「元に戻す」で戻せる', async ({ page }) => {
+  const section = panel(page).getByRole('list', { name: 'サブタスク' });
+  await section.getByRole('button', { name: '「宿を取る」を削除' }).click();
+  await expect(section.getByRole('button', { name: '宿を取る', exact: true })).toHaveCount(0);
+  await expect(panel(page)).toContainText('0/1');
+  // 親は残っている
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
+
+  await page
+    .getByRole('listitem')
+    .filter({ hasText: '「宿を取る」を削除しました' })
+    .getByRole('button', { name: '元に戻す' })
+    .click();
+  await expect(section.getByRole('button', { name: '宿を取る', exact: true })).toBeVisible();
+  await expect(panel(page)).toContainText('0/2');
+});

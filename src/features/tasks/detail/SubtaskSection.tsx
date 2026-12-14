@@ -1,4 +1,8 @@
-import { ArrowElbowLeftUpIcon as CornerLeftUp, PlusIcon as Plus } from '../../../components/icons';
+import {
+  ArrowElbowLeftUpIcon as CornerLeftUp,
+  PlusIcon as Plus,
+  TrashIcon as Trash2,
+} from '../../../components/icons';
 import { useId, useState, type SubmitEvent } from 'react';
 import { statusIdForCompletion } from '../../../domain/completion';
 import { sortByOrder } from '../../../domain/order';
@@ -8,7 +12,7 @@ import { cx } from '../../../lib/cx';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { useTaskPanel } from '../../../state/taskPanel';
 import { ProgressBadge } from '../../views/tree/TreeControls';
-import { reportActionError, saveTaskPatch } from '../taskActions';
+import { deleteTaskWithUndo, reportActionError, saveTaskPatch } from '../taskActions';
 
 function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -92,7 +96,7 @@ export function SubtaskSection({
             const childDone = isTaskDone(child, statuses);
             const name = displayTitle(child);
             return (
-              <li key={child.id} className="flex items-center gap-2.5 py-1.5">
+              <li key={child.id} className="group/subtask flex items-center gap-2.5 py-1.5">
                 <input
                   type="checkbox"
                   checked={childDone}
@@ -125,6 +129,17 @@ export function SubtaskSection({
                     };
                   })()}
                 />
+                <button
+                  type="button"
+                  aria-label={`「${name}」を削除`}
+                  title="削除（「元に戻す」で戻せます）"
+                  onClick={() => {
+                    void deleteTaskWithUndo(repositories, child);
+                  }}
+                  className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-muted opacity-0 group-hover/subtask:opacity-100 hover:bg-paper-sunken hover:text-red-700 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                </button>
               </li>
             );
           })}
