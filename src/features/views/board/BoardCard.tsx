@@ -45,7 +45,10 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
         <div className="flex flex-wrap items-center gap-1.5">
           {task.inbox && (
             // カードの名前（読み上げ・テスト）はタイトルのままにしたいので、印は見た目だけにする
-            <span aria-hidden="true" className="rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai">
+            <span
+              aria-hidden="true"
+              className="rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai"
+            >
               未仕分け
             </span>
           )}
