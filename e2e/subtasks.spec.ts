@@ -108,9 +108,7 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
   await input.fill('鍵を預ける');
   await panel(page).getByRole('button', { name: '追加', exact: true }).click();
   await expect(
-    panel(page)
-      .getByRole('list', { name: 'サブタスク' })
-      .getByText('鍵を預ける', { exact: true }),
+    panel(page).getByRole('list', { name: 'サブタスク' }).getByText('鍵を預ける', { exact: true }),
   ).toBeVisible();
   await expect(panel(page)).toContainText('0/4');
 });

@@ -136,7 +136,7 @@ export function SubtaskSection({
                   <button
                     type="button"
                     aria-label={`「${name}」へ移動`}
-                  data-task-opener={child.id}
+                    data-task-opener={child.id}
                     title="このサブタスクの詳細へ移動（右クリックで削除など）"
                     onClick={() => {
                       openTask(child.id);
