@@ -120,10 +120,19 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
 
   await section.getByText('宿を取る', { exact: true }).click({ button: 'right' });
-  await page
-    .getByRole('menu', { name: '「宿を取る」の操作' })
-    .getByRole('menuitem', { name: '削除' })
-    .click();
+  const menu = page.getByRole('menu', { name: '「宿を取る」の操作' });
+  await expect(menu).toBeVisible();
+  // メニューがパネルの下に隠れていないこと（重なり順がパネルより上）
+  const layers = await menu.evaluate((element) => {
+    const wrapper = element.closest('[data-radix-popper-content-wrapper]') ?? element;
+    const dialog = document.querySelector('[role="dialog"]');
+    return {
+      menu: Number(getComputedStyle(wrapper).zIndex),
+      panel: dialog ? Number(getComputedStyle(dialog).zIndex) : 0,
+    };
+  });
+  expect(layers.menu).toBeGreaterThan(layers.panel);
+  await menu.getByRole('menuitem', { name: '削除' }).click();
   await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
   // 親は残っている

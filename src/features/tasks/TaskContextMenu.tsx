@@ -168,7 +168,8 @@ export function TaskContextMenu({ task, children }: { task: Task; children: Reac
         <ContextMenu.Content
           aria-label={`「${title}」の操作`}
           collisionPadding={8}
-          className="z-40 min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line"
+          // 詳細パネル（z-50）の中で開いても、パネルの下に隠れないようにする
+          className="z-[60] min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line"
         >
           <MenuItems task={task} />
         </ContextMenu.Content>
