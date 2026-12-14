@@ -109,19 +109,20 @@ export function SubtaskSection({
                     aria-label={childDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
                     className="size-4 shrink-0 cursor-pointer accent-ai"
                   />
-                  <button
-                    type="button"
-                    data-task-opener={child.id}
-                    onClick={() => {
+                  {/* 1 回押しただけでは移動しない（右クリックや選び間違いで画面が変わらないように）。
+                      移動はダブルクリックか、右の矢印ボタンで */}
+                  <span
+                    title="ダブルクリックで詳細へ・右クリックで削除など"
+                    onDoubleClick={() => {
                       openTask(child.id);
                     }}
                     className={cx(
-                      'min-w-0 flex-1 truncate rounded text-left text-sm hover:underline hover:underline-offset-4',
+                      'min-w-0 flex-1 cursor-default truncate text-sm select-none',
                       childDone ? 'text-ink-muted line-through' : 'text-ink',
                     )}
                   >
                     {name}
-                  </button>
+                  </span>
                   <ProgressBadge
                     progress={(() => {
                       const grandchildren = allTasks.filter((t) => t.parentId === child.id);
@@ -135,6 +136,7 @@ export function SubtaskSection({
                   <button
                     type="button"
                     aria-label={`「${name}」へ移動`}
+                  data-task-opener={child.id}
                     title="このサブタスクの詳細へ移動（右クリックで削除など）"
                     onClick={() => {
                       openTask(child.id);

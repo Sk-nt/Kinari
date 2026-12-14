@@ -36,7 +36,7 @@ test.beforeEach(async ({ page }) => {
 
 test('詳細パネルでサブタスクを追加し、完了にすると進み具合が変わる', async ({ page }) => {
   const section = panel(page).getByRole('list', { name: 'サブタスク' });
-  await expect(section.getByRole('button', { name: '宿を取る', exact: true })).toBeVisible();
+  await expect(section.getByText('宿を取る', { exact: true })).toBeVisible();
   await expect(panel(page)).toContainText('0/2');
 
   // 保存してから表示が変わる（名前も「未完了に戻す」になる）ので、click() で押して結果を見る
@@ -45,7 +45,11 @@ test('詳細パネルでサブタスクを追加し、完了にすると進み�
   await expect(panel(page)).toContainText('1/2');
 
   // 子を開くと親へのリンクが出る
-  await section.getByRole('button', { name: '切符を買う', exact: true }).click();
+  // 1 回押しただけでは移動せず、ダブルクリックで移動する
+  const ticket = section.getByText('切符を買う', { exact: true });
+  await ticket.click();
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
+  await ticket.dblclick();
   await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
   await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
@@ -97,7 +101,7 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
   await expect(
     panel(page)
       .getByRole('list', { name: 'サブタスク' })
-      .getByRole('button', { name: '荷物をまとめる', exact: true }),
+      .getByText('荷物をまとめる', { exact: true }),
   ).toBeVisible();
 
   // 「追加」ボタンでも追加できる
@@ -106,7 +110,7 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
   await expect(
     panel(page)
       .getByRole('list', { name: 'サブタスク' })
-      .getByRole('button', { name: '鍵を預ける', exact: true }),
+      .getByText('鍵を預ける', { exact: true }),
   ).toBeVisible();
   await expect(panel(page)).toContainText('0/4');
 });
@@ -117,12 +121,12 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
   await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
 
-  await section.getByRole('button', { name: '宿を取る', exact: true }).click({ button: 'right' });
+  await section.getByText('宿を取る', { exact: true }).click({ button: 'right' });
   await page
     .getByRole('menu', { name: '「宿を取る」の操作' })
     .getByRole('menuitem', { name: '削除' })
     .click();
-  await expect(section.getByRole('button', { name: '宿を取る', exact: true })).toHaveCount(0);
+  await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
   // 親は残っている
   await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
