@@ -224,3 +224,14 @@ test('仕分け中のタスクや一覧のタスクをダブルクリックす�
   await page.getByRole('button', { name: '「ダブルクリック」を仕分ける' }).dblclick();
   await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('ダブルクリック');
 });
+
+test('未仕分けのタスクを完了にすると、印と欄が消える', async ({ page }) => {
+  await addTask(page, '先に終わった');
+  const title = page.getByLabel('「先に終わった」のタイトル', { exact: true });
+  const row = page.getByRole('row').filter({ has: title });
+  await expect(row.getByText('未仕分け', { exact: true })).toBeVisible();
+
+  await page.getByRole('checkbox', { name: '「先に終わった」を完了にする' }).check();
+  await expect(row.getByText('未仕分け', { exact: true })).toHaveCount(0);
+  await expectNoUntriaged(page);
+});

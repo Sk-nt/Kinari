@@ -41,9 +41,9 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
       >
         {displayTitle(task)}
       </p>
-      {(task.inbox || task.dueDate !== null || task.priority !== null || assigned.length > 0) && (
+      {((task.inbox && !done) || task.dueDate !== null || task.priority !== null || assigned.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {task.inbox && (
+          {task.inbox && !done && (
             // カードの名前（読み上げ・テスト）はタイトルのままにしたいので、印は見た目だけにする
             <span
               aria-hidden="true"
