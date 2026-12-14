@@ -99,51 +99,51 @@ export function SubtaskSection({
             return (
               // 右クリックで、このサブタスクの操作（削除など）を出す
               <TaskContextMenu key={child.id} task={child}>
-              <li className="flex items-center gap-2.5 py-1.5">
-                <input
-                  type="checkbox"
-                  checked={childDone}
-                  onChange={() => {
-                    toggle(child);
-                  }}
-                  aria-label={childDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
-                  className="size-4 shrink-0 cursor-pointer accent-ai"
-                />
-                <button
-                  type="button"
-                  data-task-opener={child.id}
-                  onClick={() => {
-                    openTask(child.id);
-                  }}
-                  className={cx(
-                    'min-w-0 flex-1 truncate rounded text-left text-sm hover:underline hover:underline-offset-4',
-                    childDone ? 'text-ink-muted line-through' : 'text-ink',
-                  )}
-                >
-                  {name}
-                </button>
-                <ProgressBadge
-                  progress={(() => {
-                    const grandchildren = allTasks.filter((t) => t.parentId === child.id);
-                    if (grandchildren.length === 0) return null;
-                    return {
-                      done: grandchildren.filter((t) => isTaskDone(t, statuses)).length,
-                      total: grandchildren.length,
-                    };
-                  })()}
-                />
-                <button
-                  type="button"
-                  aria-label={`「${name}」へ移動`}
-                  title="このサブタスクの詳細へ移動（右クリックで削除など）"
-                  onClick={() => {
-                    openTask(child.id);
-                  }}
-                  className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-paper-sunken hover:text-ink"
-                >
-                  <ArrowRight aria-hidden="true" className="size-4" />
-                </button>
-              </li>
+                <li className="flex items-center gap-2.5 py-1.5">
+                  <input
+                    type="checkbox"
+                    checked={childDone}
+                    onChange={() => {
+                      toggle(child);
+                    }}
+                    aria-label={childDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
+                    className="size-4 shrink-0 cursor-pointer accent-ai"
+                  />
+                  <button
+                    type="button"
+                    data-task-opener={child.id}
+                    onClick={() => {
+                      openTask(child.id);
+                    }}
+                    className={cx(
+                      'min-w-0 flex-1 truncate rounded text-left text-sm hover:underline hover:underline-offset-4',
+                      childDone ? 'text-ink-muted line-through' : 'text-ink',
+                    )}
+                  >
+                    {name}
+                  </button>
+                  <ProgressBadge
+                    progress={(() => {
+                      const grandchildren = allTasks.filter((t) => t.parentId === child.id);
+                      if (grandchildren.length === 0) return null;
+                      return {
+                        done: grandchildren.filter((t) => isTaskDone(t, statuses)).length,
+                        total: grandchildren.length,
+                      };
+                    })()}
+                  />
+                  <button
+                    type="button"
+                    aria-label={`「${name}」へ移動`}
+                    title="このサブタスクの詳細へ移動（右クリックで削除など）"
+                    onClick={() => {
+                      openTask(child.id);
+                    }}
+                    className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                  >
+                    <ArrowRight aria-hidden="true" className="size-4" />
+                  </button>
+                </li>
               </TaskContextMenu>
             );
           })}
