@@ -149,7 +149,6 @@ test.describe('PC', () => {
 
   test('表示形式のタブは画面上部にあり、設定からでも選べる', async ({ page }) => {
     await addTask(page, 'どこからでも');
-    const nav = page.getByRole('navigation', { name: 'メインメニュー' });
     await page.getByRole('link', { name: '設定' }).click();
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
     await page.getByRole('button', { name: 'ボード', exact: true }).click();
@@ -160,7 +159,8 @@ test.describe('PC', () => {
     );
     await expect(table(page)).toBeHidden();
 
-    await nav.getByRole('link', { name: '設定' }).click();
+    await page.getByRole('link', { name: '設定' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
     await page.getByRole('button', { name: 'リスト', exact: true }).click();
     await expect(table(page)).toBeVisible();
   });
