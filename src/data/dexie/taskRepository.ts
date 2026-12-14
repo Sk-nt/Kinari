@@ -99,7 +99,7 @@ export function createTaskRepository(db: KinariDB, deps: RepositoryDeps): TaskRe
     const now = timestamp(deps);
     for (const childId of descendantIds(parent.id, tasks)) {
       const child = byId.get(childId);
-      if (child === undefined || child.deletedAt !== null || isTaskDone(child, statuses)) continue;
+      if (child?.deletedAt !== null || isTaskDone(child, statuses)) continue;
       const done = applyTaskPatch(child, { statusId: parent.statusId }, statuses, now);
       await db.tasks.put(await createNextOccurrence(done, statuses));
     }
