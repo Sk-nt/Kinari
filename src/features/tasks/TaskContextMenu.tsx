@@ -100,6 +100,9 @@ function MenuItems({ task }: { task: Task }) {
       >
         {done ? '未完了に戻す' : '完了にする'}
       </Item>
+      {/* サブタスクには期日の操作を出さない（親の段取りの一部として扱う） */}
+      {task.parentId === null && (
+        <>
       <ContextMenu.Separator className="my-1 h-px bg-line" />
       <ContextMenu.Label className="px-2 py-1 text-xs text-ink-muted">期日</ContextMenu.Label>
       <Item
@@ -137,6 +140,8 @@ function MenuItems({ task }: { task: Task }) {
       >
         期日をなくす
       </Item>
+        </>
+      )}
       <ContextMenu.Separator className="my-1 h-px bg-line" />
       <Item
         icon={<Trash2 />}

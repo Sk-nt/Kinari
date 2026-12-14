@@ -132,6 +132,9 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
     };
   });
   expect(layers.menu).toBeGreaterThan(layers.panel);
+  // サブタスクのメニューには期日の操作を出さない
+  await expect(menu.getByRole('menuitem', { name: '今日にする' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: '完了にする' })).toBeVisible();
   await menu.getByRole('menuitem', { name: '削除' }).click();
   await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
