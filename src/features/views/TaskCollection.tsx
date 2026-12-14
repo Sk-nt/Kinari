@@ -88,11 +88,7 @@ export function TaskCollection({
   if (settings.layout === 'calendar') {
     return (
       <Suspense fallback={<LoadingState />}>
-        <TaskCalendarView
-          tasks={result.tasks}
-          statuses={statuses.data}
-          label={label}
-        />
+        <TaskCalendarView tasks={result.tasks} statuses={statuses.data} label={label} />
       </Suspense>
     );
   }
