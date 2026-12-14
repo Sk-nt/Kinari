@@ -176,3 +176,32 @@ test('列は横にスクロールしなくても、すべて画面に収まる',
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport?.width ?? 0);
   }
 });
+
+test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({ page }) => {
+  await addTask(page, '引っ越し');
+  await page.getByRole('button', { name: '「引っ越し」を開く' }).click();
+  const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
+  await input.fill('見積もりを取る');
+  await input.press('Enter');
+  await expect(input).toHaveValue('');
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+
+  await page.getByRole('button', { name: 'ボード', exact: true }).click();
+  const todo = column(page, '未着手');
+  await expect(todo.getByRole('button', { name: '引っ越し', exact: true })).toBeVisible();
+  // サブタスクのカードは並ばない
+  await expect(todo.getByRole('button', { name: '見積もりを取る', exact: true })).toHaveCount(1);
+  await expect(todo.locator(':scope > li')).toHaveCount(1);
+
+  const toggle = todo.getByRole('button', { name: '「引っ越し」のサブタスク' });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  await expect(toggle).toContainText('0/1');
+
+  await todo.getByRole('checkbox', { name: '「見積もりを取る」を完了にする' }).click();
+  await expect(toggle).toContainText('1/1');
+
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(todo.getByRole('checkbox', { name: /見積もりを取る/ })).toHaveCount(0);
+});

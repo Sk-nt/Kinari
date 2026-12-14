@@ -27,6 +27,7 @@ import {
   type CardMoveResult,
 } from '../../../domain/board';
 import type { StatusDef, Tag, Task } from '../../../domain/types';
+import { sortByOrder } from '../../../domain/order';
 import { cx } from '../../../lib/cx';
 import { useNow } from '../../../state/clock';
 import { useRepositories } from '../../../state/repositoriesContext';
@@ -35,6 +36,7 @@ import { saveTaskPatch } from '../../tasks/taskActions';
 import { BoardCard, CardOverlay } from './BoardCard';
 
 const COLUMN_PREFIX = 'column:';
+const NO_SUBTASKS: readonly Task[] = [];
 
 interface TaskBoardViewProps {
   tasks: readonly Task[];
@@ -70,12 +72,14 @@ function BoardColumnView({
   tags,
   statuses,
   now,
+  subtasksOf,
   onOpen,
 }: {
   column: Column;
   tags: readonly Tag[];
   statuses: readonly StatusDef[];
   now: Date;
+  subtasksOf: ReadonlyMap<string, readonly Task[]>;
   onOpen: (id: string) => void;
 }) {
   const { setNodeRef, isOver } = useDroppable({
@@ -109,6 +113,7 @@ function BoardColumnView({
               statuses={statuses}
               tags={tags}
               now={now}
+              subtasks={subtasksOf.get(task.id) ?? NO_SUBTASKS}
               onOpen={onOpen}
             />
           ))}
@@ -150,9 +155,26 @@ export function TaskBoardView({
         : tasks,
     [tasks, pending],
   );
+  // サブタスクは別のカードにせず、親のカードの中にまとめる（親がこのボードにないときだけ、カードとして出す）
+  const { cards, subtasksOf } = useMemo(() => {
+    const shownIds = new Set(shownTasks.map((t) => t.id));
+    const children = new Map<string, Task[]>();
+    const top: Task[] = [];
+    for (const task of shownTasks) {
+      if (task.parentId !== null && shownIds.has(task.parentId)) {
+        const list = children.get(task.parentId) ?? [];
+        list.push(task);
+        children.set(task.parentId, list);
+      } else {
+        top.push(task);
+      }
+    }
+    for (const [id, list] of children) children.set(id, sortByOrder(list));
+    return { cards: top, subtasksOf: children };
+  }, [shownTasks]);
   const columns = useMemo(
-    () => groupTasksByStatus(shownTasks, statuses, sorted),
-    [shownTasks, statuses, sorted],
+    () => groupTasksByStatus(cards, statuses, sorted),
+    [cards, statuses, sorted],
   );
 
   const sensors = useSensors(
@@ -240,6 +262,7 @@ export function TaskBoardView({
             tags={tags}
             statuses={statuses}
             now={now}
+            subtasksOf={subtasksOf}
             onOpen={openTask}
           />
         ))}

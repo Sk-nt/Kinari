@@ -1,15 +1,22 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { CalendarDotsIcon as CalendarDays } from '../../../components/icons';
+import {
+  CalendarDotsIcon as CalendarDays,
+  CaretRightIcon as ChevronRight,
+} from '../../../components/icons';
 import { ColorBadge } from '../../../components/ColorBadge';
-import { isOverdue } from '../../../domain/completion';
+import { isOverdue, statusIdForCompletion } from '../../../domain/completion';
 import { isTaskDone } from '../../../domain/task';
 import type { StatusDef, Tag, Task } from '../../../domain/types';
 import { COLOR_STYLES } from '../../../lib/colors';
 import { cx } from '../../../lib/cx';
 import { formatDue } from '../../../lib/date';
 import { PRIORITY_COLORS, PRIORITY_LABELS } from '../../tasks/labels';
+import { reportActionError, saveTaskPatch } from '../../tasks/taskActions';
 import { TaskContextMenu } from '../../tasks/TaskContextMenu';
+import { useRepositories } from '../../../state/repositoriesContext';
+import { toggleCollapsed, useCollapsedIds } from '../../../state/collapsedTasks';
+import { ProgressBadge } from '../tree/TreeControls';
 
 interface CardContentProps {
   task: Task;
@@ -92,6 +99,98 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
 const cardClass = 'flex rounded-lg bg-paper-raised p-2.5 shadow-sm ring-1 ring-line/80';
 
 /**
+ * カードの下に付く、サブタスクの一覧。ボードではサブタスクを別のカードにせず、親のカードの中にまとめる。
+ * 開いているか（折りたたみ）はリスト表示と共通で、この端末に保存する
+ */
+function SubtaskList({
+  parent,
+  subtasks,
+  statuses,
+  onOpen,
+}: {
+  parent: Task;
+  subtasks: readonly Task[];
+  statuses: readonly StatusDef[];
+  onOpen: (id: string) => void;
+}) {
+  const repositories = useRepositories();
+  const collapsed = useCollapsedIds().includes(parent.id);
+  const done = subtasks.filter((task) => isTaskDone(task, statuses)).length;
+  const listId = `board-subtasks-${parent.id}`;
+
+  function toggleDone(task: Task) {
+    try {
+      const statusId = statusIdForCompletion(statuses, !isTaskDone(task, statuses));
+      saveTaskPatch(repositories, task.id, { statusId });
+    } catch (error: unknown) {
+      reportActionError(error, '更新できませんでした。もう一度お試しください');
+    }
+  }
+
+  return (
+    // カードのドラッグや Enter（詳細を開く）が、ここでの操作に反応しないようにする
+    <div
+      className="border-t border-line/70 px-1.5 pt-1 pb-1.5"
+      onKeyDown={(event) => {
+        event.stopPropagation();
+      }}
+    >
+      <button
+        type="button"
+        aria-expanded={!collapsed}
+        aria-controls={listId}
+        aria-label={`「${displayTitle(parent)}」のサブタスク`}
+        onClick={() => {
+          toggleCollapsed(parent.id);
+        }}
+        className="flex min-h-7 w-full items-center gap-1 rounded px-1 text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+      >
+        <ChevronRight
+          aria-hidden="true"
+          className={cx('size-4 shrink-0 transition-transform', !collapsed && 'rotate-90')}
+        />
+        <span>サブタスク</span>
+        <ProgressBadge progress={{ done, total: subtasks.length }} />
+      </button>
+      {!collapsed && (
+        <ul id={listId} aria-label={`「${displayTitle(parent)}」のサブタスク`} className="mt-0.5">
+          {subtasks.map((task) => {
+            const taskDone = isTaskDone(task, statuses);
+            const name = displayTitle(task);
+            return (
+              <li key={task.id} className="flex items-center gap-2 px-1 py-0.5">
+                <input
+                  type="checkbox"
+                  checked={taskDone}
+                  onChange={() => {
+                    toggleDone(task);
+                  }}
+                  aria-label={taskDone ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
+                  className="size-4 shrink-0 cursor-pointer accent-ai"
+                />
+                <button
+                  type="button"
+                  data-task-opener={task.id}
+                  onClick={() => {
+                    onOpen(task.id);
+                  }}
+                  className={cx(
+                    'min-h-7 min-w-0 flex-1 truncate rounded text-left text-xs hover:underline hover:underline-offset-4',
+                    taskDone ? 'text-ink-muted line-through' : 'text-ink',
+                  )}
+                >
+                  {name}
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+/**
  * ボードのカード。クリック（Enter）で詳細を開き、つかんで動かすと移動する。
  * キーボードでは Space で持ち上げ、矢印キーで動かし、もう一度 Space で置く
  */
@@ -100,8 +199,9 @@ export function BoardCard({
   statuses,
   tags,
   now,
+  subtasks,
   onOpen,
-}: CardContentProps & { onOpen: (id: string) => void }) {
+}: CardContentProps & { subtasks: readonly Task[]; onOpen: (id: string) => void }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: task.id,
     data: { type: 'card', statusId: task.statusId },
@@ -123,18 +223,25 @@ export function BoardCard({
         }}
       >
         <div
-          {...attributes}
-          {...listeners}
-          data-task-opener={task.id}
-          onClick={() => {
-            onOpen(task.id);
-          }}
           className={cx(
-            cardClass,
-            'cursor-grab text-left transition-shadow hover:shadow-md hover:ring-line active:cursor-grabbing',
+            'overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
+            'hover:shadow-md hover:ring-line',
           )}
         >
-          <CardBody task={task} statuses={statuses} tags={tags} now={now} />
+          <div
+            {...attributes}
+            {...listeners}
+            data-task-opener={task.id}
+            onClick={() => {
+              onOpen(task.id);
+            }}
+            className="flex cursor-grab p-2.5 text-left active:cursor-grabbing"
+          >
+            <CardBody task={task} statuses={statuses} tags={tags} now={now} />
+          </div>
+          {subtasks.length > 0 && (
+            <SubtaskList parent={task} subtasks={subtasks} statuses={statuses} onOpen={onOpen} />
+          )}
         </div>
       </li>
     </TaskContextMenu>
