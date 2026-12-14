@@ -6,6 +6,8 @@ const section = (page: Page) => page.getByRole('region', { name: 'キーボー�
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
+  // 画面ができてから（キー操作を受け付けるようになってから）始める
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 });
 
 test('ショートカット一覧は設定画面の中にあり、専用の画面やサイドバーの項目はない', async ({
