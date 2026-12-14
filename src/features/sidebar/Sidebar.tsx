@@ -20,7 +20,7 @@ import { useProjects, useStatuses, useTasks } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showToast } from '../../state/toastStore';
 import { ProjectDialog } from '../projects/ProjectDialog';
-import { openQuickAdd } from '../../state/quickAddStore';
+import { AddTaskButton } from '../tasks/AddTaskButton';
 
 interface SidebarProps {
   /** リンクを選んだとき（スマホではドロワーを閉じるのに使う） */
@@ -309,17 +309,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </p>
 
       <div className="space-y-0.5">
-        <button
-          type="button"
-          onClick={() => {
-            onNavigate?.();
-            openQuickAdd();
-          }}
-          className="mb-2 flex min-h-9 w-full items-center gap-2.5 rounded-md bg-[#c2e7ff] px-3 text-sm font-medium text-black transition-colors hover:bg-[#b0dcf9]"
-        >
-          <Plus aria-hidden="true" className="size-4 shrink-0" />
-          <span>新しいタスク</span>
-        </button>
+        <AddTaskButton className="mb-2 w-full" onBeforeOpen={onNavigate} />
       </div>
 
       <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">
