@@ -30,7 +30,6 @@ export const COLOR_TOKENS = [
 export type ColorToken = (typeof COLOR_TOKENS)[number];
 
 export const RECURRENCE_FREQUENCIES = ['daily', 'weekly', 'monthly', 'yearly'] as const;
-export type RecurrenceFrequency = (typeof RECURRENCE_FREQUENCIES)[number];
 
 /** 曜日（0 = 日曜日 … 6 = 土曜日） */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6;

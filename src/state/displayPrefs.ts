@@ -18,7 +18,6 @@ interface DisplayPrefsState extends DisplayPrefs {
 
 /**
  * 表示の好み（データではなく、この端末での見た目の設定）。localStorage に保存する。
- * 保存したビューの列は、ビュー自体（IndexedDB）に保存する。
  */
 export const displayPrefsStore = createStore<DisplayPrefsState>()(
   persist(

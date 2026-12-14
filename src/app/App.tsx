@@ -1,4 +1,4 @@
-import { Suspense, use, type ReactNode } from 'react';
+import { lazy, Suspense, use, type ReactNode } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { ErrorState, LoadingState } from '../components/ui/States';
@@ -7,10 +7,14 @@ import { AppLayout } from './AppLayout';
 import { getAppServices } from './bootstrap';
 import { AllTasksPage } from './pages/AllTasksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { SettingsPage } from './pages/SettingsPage';
 import { ProjectPage } from './pages/ProjectPage';
 import { SmartViewPage } from './pages/SmartViewPage';
 import { RepositoriesProvider } from './RepositoriesProvider';
+
+// 設定（バックアップの読み書きを含む）は開いたときに読み込む
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
 
 function FullScreen({ children }: { children: ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center px-6">{children}</div>;
@@ -31,7 +35,14 @@ function AppRoutes() {
             <Route path="week" element={<Navigate to="/" replace />} />
             <Route path="overdue" element={<SmartViewPage key="overdue" view="overdue" />} />
             <Route path="projects/:projectId" element={<ProjectPage />} />
-            <Route path="settings" element={<SettingsPage />} />
+            <Route
+              path="settings"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <SettingsPage />
+                </Suspense>
+              }
+            />
             <Route path="*" element={<NotFoundPage />} />
           </Route>
         </Routes>

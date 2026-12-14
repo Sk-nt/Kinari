@@ -284,7 +284,6 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
   );
 }
 
-/** サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示） */
 /** ロゴのマーク：濃紺の角丸の四角に、2 本の線の白いチェック（アプリのアイコンと同じ形） */
 export function LogoMark() {
   return (
@@ -298,6 +297,7 @@ export function LogoMark() {
   );
 }
 
+/** サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示） */
 export function Sidebar({ onNavigate }: SidebarProps) {
   return (
     <div className="flex h-full flex-col gap-6 px-3 py-5">

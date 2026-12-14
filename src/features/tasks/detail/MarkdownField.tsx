@@ -1,6 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState, type ComponentProps } from 'react';
-import Markdown, { type ExtraProps } from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { lazy, Suspense, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { cx } from '../../../lib/cx';
 import type { Task } from '../../../domain/types';
 import { useRepositories } from '../../../state/repositoriesContext';
@@ -11,17 +9,8 @@ const SAVE_DELAY_MS = 600;
 
 type Mode = 'edit' | 'preview';
 
-/** メモ内のリンクは別タブで開く（アプリの画面を離れないように） */
-function MarkdownLink({ href, children }: ComponentProps<'a'> & ExtraProps) {
-  return (
-    <a href={href} target="_blank" rel="noopener noreferrer">
-      {children}
-    </a>
-  );
-}
-
-const REMARK_PLUGINS = [remarkGfm];
-const COMPONENTS = { a: MarkdownLink };
+/** Markdown の表示は、プレビューを初めて出すときに読み込む */
+const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
 /** Markdown のメモ。「編集」と「プレビュー」を切り替える。入力は自動で保存する */
 export function MarkdownField({ task }: { task: Task }) {
@@ -121,9 +110,9 @@ export function MarkdownField({ task }: { task: Task }) {
         </p>
       ) : (
         <div className="markdown rounded-md px-1 py-1">
-          <Markdown remarkPlugins={REMARK_PLUGINS} components={COMPONENTS}>
-            {draft}
-          </Markdown>
+          <Suspense fallback={<p className="text-sm text-ink-muted">読み込み中…</p>}>
+            <MarkdownPreview source={draft} />
+          </Suspense>
         </div>
       )}
     </section>

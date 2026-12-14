@@ -1,20 +1,27 @@
 import { FunnelIcon as ListFilter, ListChecksIcon as ListTodo } from '../../components/icons';
-import { useMemo, type ReactNode } from 'react';
+import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { tasksInProject } from '../../domain/projects';
 import { applyQuery, type QueryContext, type QueryResult } from '../../domain/query';
-import type { CalendarMode } from '../../domain/calendar';
 import type { Task } from '../../domain/types';
 import { useNow } from '../../state/clock';
 import { DESKTOP_QUERY, useMediaQuery } from '../../state/media';
 import { useProjects, useStatuses, useTags, useTasks } from '../../state/liveData';
 import { AddTaskButton } from '../tasks/AddTaskButton';
-import { TaskBoardView } from './board/TaskBoardView';
-import { TaskCalendarView } from './calendar/TaskCalendarView';
 import { TaskListView } from './list/TaskListView';
-import { TaskTimelineView } from './timeline/TaskTimelineView';
 import { TaskTableView } from './table/TaskTableView';
 import type { ViewSettings } from './viewSettings';
+
+// ボード・カレンダー・タイムラインはドラッグの仕組みごと大きいので、選んだときに読み込む
+const TaskBoardView = lazy(() =>
+  import('./board/TaskBoardView').then((m) => ({ default: m.TaskBoardView })),
+);
+const TaskCalendarView = lazy(() =>
+  import('./calendar/TaskCalendarView').then((m) => ({ default: m.TaskCalendarView })),
+);
+const TaskTimelineView = lazy(() =>
+  import('./timeline/TaskTimelineView').then((m) => ({ default: m.TaskTimelineView })),
+);
 
 interface TaskCollectionProps {
   settings: ViewSettings;
@@ -28,8 +35,6 @@ interface TaskCollectionProps {
   emptyState?: ReactNode;
   /** このプロジェクトのタスクだけを表示する（null・省略ならすべて） */
   projectId?: string | null;
-  /** カレンダーで切り替えられる範囲（省略すると月・週・1日） */
-  calendarModes?: readonly CalendarMode[];
 }
 
 /** タスクを読み込み、ビューの設定（絞り込み・並び替え・グループ・表示形式）に従って表示する */
@@ -39,7 +44,6 @@ export function TaskCollection({
   select,
   emptyState,
   projectId = null,
-  calendarModes,
 }: TaskCollectionProps) {
   const tasks = useTasks();
   const statuses = useStatuses();
@@ -83,25 +87,28 @@ export function TaskCollection({
   // カレンダーは、タスクがなくても日付を押して追加できるよう、そのまま表示する
   if (settings.layout === 'calendar') {
     return (
-      <TaskCalendarView
-        tasks={result.tasks}
-        statuses={statuses.data}
-        label={label}
-        modes={calendarModes}
-      />
+      <Suspense fallback={<LoadingState />}>
+        <TaskCalendarView
+          tasks={result.tasks}
+          statuses={statuses.data}
+          label={label}
+        />
+      </Suspense>
     );
   }
 
   // タイムラインも、プロジェクトの行へドラッグできるよう、タスクがなくても表示する
   if (settings.layout === 'timeline') {
     return (
-      <TaskTimelineView
-        tasks={result.tasks}
-        statuses={statuses.data}
-        projects={projects.data}
-        label={label}
-        projectId={projectId}
-      />
+      <Suspense fallback={<LoadingState />}>
+        <TaskTimelineView
+          tasks={result.tasks}
+          statuses={statuses.data}
+          projects={projects.data}
+          label={label}
+          projectId={projectId}
+        />
+      </Suspense>
     );
   }
 
@@ -155,13 +162,15 @@ export function TaskCollection({
       );
     case 'board':
       return (
-        <TaskBoardView
-          tasks={result.tasks}
-          statuses={statuses.data}
-          tags={tags.data}
-          label={label}
-          sorted={select !== undefined || settings.query.sorts.length > 0}
-        />
+        <Suspense fallback={<LoadingState />}>
+          <TaskBoardView
+            tasks={result.tasks}
+            statuses={statuses.data}
+            tags={tags.data}
+            label={label}
+            sorted={select !== undefined || settings.query.sorts.length > 0}
+          />
+        </Suspense>
       );
   }
 }

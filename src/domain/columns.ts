@@ -1,4 +1,4 @@
-import { TASK_FIELDS, type TaskField } from './types';
+import type { TaskField } from './types';
 
 /** リスト（表）で使える列（並びは表示順） */
 export const TABLE_COLUMNS = [
@@ -42,10 +42,6 @@ export const REQUIRED_COLUMN: TableColumn = 'title';
 
 export function isTableColumn(value: unknown): value is TableColumn {
   return TABLE_COLUMNS.some((column) => column === value);
-}
-
-export function isTaskField(value: unknown): value is TaskField {
-  return TASK_FIELDS.some((field) => field === value);
 }
 
 /** 保存された列の指定を整える：知らない列と重複を除き、表示順にそろえ、タイトルを必ず含める */

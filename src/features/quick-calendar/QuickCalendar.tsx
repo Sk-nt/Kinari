@@ -1,17 +1,17 @@
 import { format } from 'date-fns';
-import { ja } from 'date-fns/locale';
+import { ja } from 'date-fns/locale/ja';
 import {
   CaretLeftIcon as ChevronLeft,
   CaretRightIcon as ChevronRight,
 } from '../../components/icons';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { calendarWeeks, shiftAnchor } from '../../domain/calendar';
 import { dayAgenda, daysWithTasks } from '../../domain/quickCalendar';
 import { isTaskDone } from '../../domain/task';
-import type { DateOnly } from '../../domain/types';
+import type { DateOnly, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
-import { parseDateOnly, toDateOnly } from '../../lib/date';
-import { useNow } from '../../state/clock';
+import { parseDateOnly } from '../../lib/date';
+import { useToday } from '../../state/clock';
 import { useStatuses, useTasks } from '../../state/liveData';
 import { useTaskPanel } from '../../state/taskPanel';
 
@@ -19,18 +19,21 @@ import { useTaskPanel } from '../../state/taskPanel';
  * 右のクイックカレンダー。上に 1 週間の日付（前後の週へ移れる）、下に選んだ日の予定を時刻順に出す。
  * 予定を押すと詳細パネルが開く
  */
+const EMPTY: readonly Task[] = [];
+
 export function QuickCalendar() {
-  const now = useNow();
-  const today = toDateOnly(now);
+  const today = useToday();
   const [selected, setSelected] = useState<DateOnly>(today);
   const tasks = useTasks();
   const statuses = useStatuses();
   const { openTask } = useTaskPanel();
 
-  const week = calendarWeeks(selected, 'week')[0] ?? [selected];
-  const list = tasks.status === 'ready' ? tasks.data : [];
-  const busy = daysWithTasks(list, week);
-  const agenda = dayAgenda(list, selected);
+  const list = tasks.status === 'ready' ? tasks.data : EMPTY;
+  // 週の 7 日分と選んだ日の予定は、タスクか選んだ日が変わったときだけ数え直す
+  const { week, busy, agenda } = useMemo(() => {
+    const days = calendarWeeks(selected, 'week')[0] ?? [selected];
+    return { week: days, busy: daysWithTasks(list, days), agenda: dayAgenda(list, selected) };
+  }, [list, selected]);
   const statusList = statuses.status === 'ready' ? statuses.data : [];
   const selectedDate = parseDateOnly(selected);
 

@@ -434,8 +434,3 @@ export function parseTaskQuery(value: unknown): TaskQuery {
   const groupBy = GROUP_FIELDS.find((g) => g === value.groupBy) ?? null;
   return { filters, sorts, groupBy };
 }
-
-/** 2 つの条件が同じか（未保存の変更があるかの判定に使う） */
-export function isSameQuery(a: TaskQuery, b: TaskQuery): boolean {
-  return JSON.stringify(a) === JSON.stringify(b);
-}

@@ -17,8 +17,13 @@ import { LayoutSwitcher } from '../features/views/ViewControls';
 import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
 import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
+import { useMediaQuery } from '../state/media';
+
 import { openQuickAdd } from '../state/quickAddStore';
 import { AppErrorBoundary } from './AppErrorBoundary';
+
+/** クイックカレンダーを出す横幅（一覧の幅を確保するため、広い画面だけ） */
+const QUICK_CALENDAR_QUERY = '(min-width: 1440px)';
 
 function MobileHeader() {
   const [open, setOpen] = useState(false);
@@ -115,6 +120,8 @@ export function AppLayout() {
   usePaletteShortcut();
   useShortcutsShortcut();
   useApplyTheme();
+  // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
+  const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
   return (
     <div className="min-h-dvh md:flex">
       <a
@@ -153,9 +160,11 @@ export function AppLayout() {
       </main>
 
       {/* 右のクイックカレンダー。一覧の幅を確保するため、横幅 1440px 以上のときだけ出す */}
-      <div className="sticky top-0 hidden h-dvh w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6 min-[1440px]:block">
-        <QuickCalendar />
-      </div>
+      {wide && (
+        <div className="sticky top-0 h-dvh w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6">
+          <QuickCalendar />
+        </div>
+      )}
 
       <TaskDetailPanel />
       <QuickAddDialog />

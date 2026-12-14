@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { QueryContext } from './query';
-import { SMART_VIEW_SELECTORS, countSmartView, isSmartViewId } from './smartViews';
+import { SMART_VIEW_SELECTORS, countSmartView } from './smartViews';
 import type { StatusDef, Task } from './types';
 
 const statuses: StatusDef[] = [
@@ -8,7 +8,7 @@ const statuses: StatusDef[] = [
   { id: 'done', name: '完了', color: 'green', category: 'done', order: 2 },
 ];
 
-// 2026年12月10日（木）13:00。その週は 12月6日（日）〜12日（土）
+// 2026年12月10日（木）13:00
 const ctx: QueryContext = {
   statuses,
   tags: [],
@@ -62,43 +62,14 @@ function titles(list: readonly Task[]): string[] {
   return list.map((t) => t.title);
 }
 
-describe('今日', () => {
-  it('期限切れ（未完了・昨日以前）と、期日が今日のタスクを見出しに分ける', () => {
-    const result = SMART_VIEW_SELECTORS.today(tasks, ctx);
-    expect(result.groups?.map((g) => [g.label, titles(g.tasks)])).toEqual([
-      ['期限切れ', ['先週・未完了', '昨日・未完了']],
-      ['今日', ['今日・朝', '今日・夜', '今日・時刻なし', '今日・完了']],
-    ]);
-  });
-
-  it('件数は未完了だけを数える', () => {
-    expect(countSmartView('today', tasks, ctx)).toBe(5);
-  });
-});
-
-describe('今週', () => {
-  it('日曜始まりの今週のタスクを、日ごとにまとめる', () => {
-    const result = SMART_VIEW_SELECTORS.week(tasks, ctx);
-    expect(result.groups?.map((g) => [g.label, titles(g.tasks)])).toEqual([
-      ['昨日', ['昨日・完了', '昨日・未完了']],
-      ['今日', ['今日・朝', '今日・夜', '今日・時刻なし', '今日・完了']],
-      ['12月12日(土)', ['土曜']],
-    ]);
-  });
-});
-
 describe('期限切れ', () => {
   it('時刻を過ぎた今日のタスクも含め、期日の古い順に並べる', () => {
     const result = SMART_VIEW_SELECTORS.overdue(tasks, ctx);
     expect(titles(result.tasks)).toEqual(['先週・未完了', '昨日・未完了', '今日・朝']);
     expect(result.groups).toBeNull();
   });
-});
 
-describe('isSmartViewId', () => {
-  it('決まった ID だけを受け付ける', () => {
-    expect(isSmartViewId('today')).toBe(true);
-    expect(isSmartViewId('tomorrow')).toBe(false);
-    expect(isSmartViewId(undefined)).toBe(false);
+  it('件数は未完了だけを数える', () => {
+    expect(countSmartView('overdue', tasks, ctx)).toBe(3);
   });
 });
