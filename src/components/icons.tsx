@@ -105,7 +105,12 @@ export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
 export const ListBulletsIcon = aligned(PhListBullets, 0, -8, 'ListBulletsIcon');
 export const ListChecksIcon = aligned(PhListChecks, 0, -8, 'ListChecksIcon');
 export const MagnifyingGlassIcon = aligned(PhMagnifyingGlass, 0, -8, 'MagnifyingGlassIcon');
-export const MagnifyingGlassMinusIcon = aligned(PhMagnifyingGlassMinus, 0, -8, 'MagnifyingGlassMinusIcon');
+export const MagnifyingGlassMinusIcon = aligned(
+  PhMagnifyingGlassMinus,
+  0,
+  -8,
+  'MagnifyingGlassMinusIcon',
+);
 export const MonitorIcon = aligned(PhMonitor, -8, -8, 'MonitorIcon');
 export const MoonIcon = PhMoon;
 export const PencilSimpleIcon = PhPencilSimple;

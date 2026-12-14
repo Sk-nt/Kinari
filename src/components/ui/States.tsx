@@ -1,7 +1,4 @@
-import {
-  WarningCircleIcon as AlertCircle,
-  CircleNotchIcon as LoaderCircle,
-} from '../icons';
+import { WarningCircleIcon as AlertCircle, CircleNotchIcon as LoaderCircle } from '../icons';
 import type { ReactNode } from 'react';
 
 interface LoadingStateProps {
