@@ -5,7 +5,7 @@ import {
   SidebarSimpleIcon as PanelRightOpen,
   TrashIcon as Trash2,
   ArrowUUpLeftIcon as Undo2,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useId, useMemo, useState } from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { Button } from '../../components/ui/Button';

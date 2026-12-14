@@ -1,4 +1,4 @@
-import { CaretRightIcon as ChevronRight } from '@phosphor-icons/react';
+import { CaretRightIcon as ChevronRight } from '../../../components/icons';
 import type { SubtaskProgress, TaskTreeRow } from '../../../domain/taskTree';
 import { cx } from '../../../lib/cx';
 import { toggleCollapsed } from '../../../state/collapsedTasks';

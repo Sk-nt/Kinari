@@ -5,7 +5,7 @@ import {
   SlidersHorizontalIcon as Columns3Cog,
   AlignLeftIcon as ChartGantt,
   ListBulletsIcon as List,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useId } from 'react';
 import { Button } from '../../components/ui/Button';
 import {

@@ -1,4 +1,4 @@
-import { MagnifyingGlassIcon as Search } from '@phosphor-icons/react';
+import { MagnifyingGlassIcon as Search } from '../../components/icons';
 import { useState } from 'react';
 import { openPaletteWith } from '../../state/paletteStore';
 

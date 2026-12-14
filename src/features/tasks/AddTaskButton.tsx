@@ -1,4 +1,4 @@
-import { PlusIcon as Plus } from '@phosphor-icons/react';
+import { PlusIcon as Plus } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { openQuickAdd } from '../../state/quickAddStore';
 

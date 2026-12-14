@@ -2,7 +2,7 @@ import {
   CalendarCheckIcon as CalendarCheck,
   CalendarBlankIcon as CalendarRange,
   ConfettiIcon as PartyPopper,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import type { ReactNode } from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/ui/States';

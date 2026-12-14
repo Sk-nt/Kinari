@@ -1,4 +1,4 @@
-import { RepeatIcon as Repeat } from '@phosphor-icons/react';
+import { RepeatIcon as Repeat } from '../../components/icons';
 import { describeRecurrence } from '../../domain/recurrence';
 import type { Recurrence } from '../../domain/types';
 

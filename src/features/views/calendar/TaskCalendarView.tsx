@@ -23,7 +23,7 @@ import { ja } from 'date-fns/locale/ja';
 import {
   CaretLeftIcon as ChevronLeft,
   CaretRightIcon as ChevronRight,
-} from '@phosphor-icons/react';
+} from '../../../components/icons';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Button } from '../../../components/ui/Button';
 import {

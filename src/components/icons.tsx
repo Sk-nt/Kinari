@@ -1,0 +1,122 @@
+import {
+  AlignLeftIcon as PhAlignLeft,
+  ArchiveIcon as PhArchive,
+  ArrowCounterClockwiseIcon as PhArrowCounterClockwise,
+  ArrowDownIcon as PhArrowDown,
+  ArrowElbowLeftUpIcon as PhArrowElbowLeftUp,
+  ArrowSquareOutIcon as PhArrowSquareOut,
+  ArrowUUpLeftIcon as PhArrowUUpLeft,
+  ArrowUpIcon as PhArrowUp,
+  ArrowsDownUpIcon as PhArrowsDownUp,
+  BoxArrowUpIcon as PhBoxArrowUp,
+  CalendarBlankIcon as PhCalendarBlank,
+  CalendarCheckIcon as PhCalendarCheck,
+  CalendarDotsIcon as PhCalendarDots,
+  CalendarPlusIcon as PhCalendarPlus,
+  CalendarXIcon as PhCalendarX,
+  CardsIcon as PhCards,
+  CaretLeftIcon as PhCaretLeft,
+  CaretRightIcon as PhCaretRight,
+  CheckIcon as PhCheck,
+  CheckCircleIcon as PhCheckCircle,
+  CircleIcon as PhCircle,
+  CircleNotchIcon as PhCircleNotch,
+  ClockIcon as PhClock,
+  CompassIcon as PhCompass,
+  ConfettiIcon as PhConfetti,
+  DownloadSimpleIcon as PhDownloadSimple,
+  FileTextIcon as PhFileText,
+  FolderOpenIcon as PhFolderOpen,
+  FunnelIcon as PhFunnel,
+  GearSixIcon as PhGearSix,
+  KeyboardIcon as PhKeyboard,
+  ListIcon as PhList,
+  ListBulletsIcon as PhListBullets,
+  ListChecksIcon as PhListChecks,
+  MagnifyingGlassIcon as PhMagnifyingGlass,
+  MagnifyingGlassMinusIcon as PhMagnifyingGlassMinus,
+  MonitorIcon as PhMonitor,
+  MoonIcon as PhMoon,
+  PencilSimpleIcon as PhPencilSimple,
+  PlusIcon as PhPlus,
+  RepeatIcon as PhRepeat,
+  SidebarSimpleIcon as PhSidebarSimple,
+  SlidersHorizontalIcon as PhSlidersHorizontal,
+  SunIcon as PhSun,
+  TagIcon as PhTag,
+  TrashIcon as PhTrash,
+  TrayIcon as PhTray,
+  UploadSimpleIcon as PhUploadSimple,
+  WarningCircleIcon as PhWarningCircle,
+  XIcon as PhX,
+  type Icon,
+  type IconProps,
+} from '@phosphor-icons/react';
+import { forwardRef } from 'react';
+
+/**
+ * アプリで使うアイコン（Phosphor Icons）。
+ *
+ * Phosphor は 256 の格子で描かれていて、16px で表示すると線の縁がピクセルの境目にまたがり、
+ * にじんで見えるアイコンがある。そうしたアイコンは viewBox を 8（16px で 0.5px）ずらして、
+ * 線がピクセルにぴったり乗るようにする。ずらす量は、各アイコンを 16px で描いて
+ * 中間色のピクセルがいちばん少なくなる向きを測って決めた（32px では 1px ずれるだけで、くっきりのまま）
+ */
+function aligned(Base: Icon, x: number, y: number, name: string): Icon {
+  const Shifted = forwardRef<SVGSVGElement, IconProps>((props, ref) => (
+    <Base ref={ref} viewBox={`${String(x)} ${String(y)} 256 256`} {...props} />
+  ));
+  Shifted.displayName = name;
+  return Shifted;
+}
+
+export const AlignLeftIcon = PhAlignLeft;
+export const ArchiveIcon = PhArchive;
+export const ArrowCounterClockwiseIcon = PhArrowCounterClockwise;
+export const ArrowDownIcon = aligned(PhArrowDown, -8, 0, 'ArrowDownIcon');
+export const ArrowElbowLeftUpIcon = aligned(PhArrowElbowLeftUp, 0, -8, 'ArrowElbowLeftUpIcon');
+export const ArrowSquareOutIcon = PhArrowSquareOut;
+export const ArrowUUpLeftIcon = aligned(PhArrowUUpLeft, -8, 0, 'ArrowUUpLeftIcon');
+export const ArrowUpIcon = aligned(PhArrowUp, -8, -8, 'ArrowUpIcon');
+export const ArrowsDownUpIcon = aligned(PhArrowsDownUp, -8, -8, 'ArrowsDownUpIcon');
+export const BoxArrowUpIcon = PhBoxArrowUp;
+export const CalendarBlankIcon = PhCalendarBlank;
+export const CalendarCheckIcon = PhCalendarCheck;
+export const CalendarDotsIcon = PhCalendarDots;
+export const CalendarPlusIcon = PhCalendarPlus;
+export const CalendarXIcon = PhCalendarX;
+export const CardsIcon = aligned(PhCards, -8, -8, 'CardsIcon');
+export const CaretLeftIcon = aligned(PhCaretLeft, -8, -8, 'CaretLeftIcon');
+export const CaretRightIcon = aligned(PhCaretRight, -8, -8, 'CaretRightIcon');
+export const CheckIcon = aligned(PhCheck, -8, 0, 'CheckIcon');
+export const CheckCircleIcon = PhCheckCircle;
+export const CircleIcon = aligned(PhCircle, -8, 0, 'CircleIcon');
+export const CircleNotchIcon = aligned(PhCircleNotch, 0, -8, 'CircleNotchIcon');
+export const ClockIcon = aligned(PhClock, -8, 0, 'ClockIcon');
+export const CompassIcon = aligned(PhCompass, 0, -8, 'CompassIcon');
+export const ConfettiIcon = aligned(PhConfetti, 0, -8, 'ConfettiIcon');
+export const DownloadSimpleIcon = aligned(PhDownloadSimple, 0, -8, 'DownloadSimpleIcon');
+export const FileTextIcon = aligned(PhFileText, -8, -8, 'FileTextIcon');
+export const FolderOpenIcon = aligned(PhFolderOpen, -8, -8, 'FolderOpenIcon');
+export const FunnelIcon = aligned(PhFunnel, 0, -8, 'FunnelIcon');
+export const GearSixIcon = PhGearSix;
+export const KeyboardIcon = PhKeyboard;
+export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
+export const ListBulletsIcon = aligned(PhListBullets, 0, -8, 'ListBulletsIcon');
+export const ListChecksIcon = aligned(PhListChecks, 0, -8, 'ListChecksIcon');
+export const MagnifyingGlassIcon = aligned(PhMagnifyingGlass, 0, -8, 'MagnifyingGlassIcon');
+export const MagnifyingGlassMinusIcon = aligned(PhMagnifyingGlassMinus, 0, -8, 'MagnifyingGlassMinusIcon');
+export const MonitorIcon = aligned(PhMonitor, -8, -8, 'MonitorIcon');
+export const MoonIcon = PhMoon;
+export const PencilSimpleIcon = PhPencilSimple;
+export const PlusIcon = aligned(PhPlus, -8, -8, 'PlusIcon');
+export const RepeatIcon = aligned(PhRepeat, -8, -8, 'RepeatIcon');
+export const SidebarSimpleIcon = aligned(PhSidebarSimple, -8, -8, 'SidebarSimpleIcon');
+export const SlidersHorizontalIcon = aligned(PhSlidersHorizontal, -8, -8, 'SlidersHorizontalIcon');
+export const SunIcon = aligned(PhSun, -8, -8, 'SunIcon');
+export const TagIcon = aligned(PhTag, -8, 0, 'TagIcon');
+export const TrashIcon = PhTrash;
+export const TrayIcon = PhTray;
+export const UploadSimpleIcon = aligned(PhUploadSimple, 0, -8, 'UploadSimpleIcon');
+export const WarningCircleIcon = aligned(PhWarningCircle, -8, 0, 'WarningCircleIcon');
+export const XIcon = PhX;

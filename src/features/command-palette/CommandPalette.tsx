@@ -10,7 +10,7 @@ import {
   PlusIcon as Plus,
   MagnifyingGlassIcon as Search,
   GearSixIcon as Settings,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import {
   useEffect,
   useId,

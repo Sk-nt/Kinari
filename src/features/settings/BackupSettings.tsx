@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { DownloadSimpleIcon as Download, UploadSimpleIcon as Upload } from '@phosphor-icons/react';
+import { DownloadSimpleIcon as Download, UploadSimpleIcon as Upload } from '../../components/icons';
 import { useRef, useState, type ChangeEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';

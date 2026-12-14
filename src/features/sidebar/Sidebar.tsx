@@ -6,7 +6,7 @@ import {
   PlusIcon as Plus,
   GearSixIcon as Settings,
   TrashIcon as Trash2,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';

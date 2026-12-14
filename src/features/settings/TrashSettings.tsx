@@ -1,5 +1,5 @@
 import { format } from 'date-fns';
-import { ArrowCounterClockwiseIcon as RotateCcw, TrashIcon as Trash2 } from '@phosphor-icons/react';
+import { ArrowCounterClockwiseIcon as RotateCcw, TrashIcon as Trash2 } from '../../components/icons';
 import { useState } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';

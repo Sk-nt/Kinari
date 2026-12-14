@@ -1,5 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { ListIcon as Menu, PlusIcon as Plus, XIcon as X } from '@phosphor-icons/react';
+import { ListIcon as Menu, PlusIcon as Plus, XIcon as X } from '../components/icons';
 import { useState } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '../components/ui/Button';

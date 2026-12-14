@@ -1,4 +1,4 @@
-import { TrashIcon as Trash2 } from '@phosphor-icons/react';
+import { TrashIcon as Trash2 } from '../../../components/icons';
 import type { ReactNode } from 'react';
 import { COLUMN_LABELS, type TableColumn } from '../../../domain/columns';
 import { isOverdue, statusIdForCompletion } from '../../../domain/completion';

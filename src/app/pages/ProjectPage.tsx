@@ -4,7 +4,7 @@ import {
   PencilSimpleIcon as Pencil,
   MagnifyingGlassMinusIcon as SearchX,
   TrashIcon as Trash2,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { PageHeader } from '../../components/PageHeader';

@@ -3,7 +3,7 @@ import {
   ArrowUpIcon as ArrowUp,
   PlusIcon as Plus,
   TrashIcon as Trash2,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useId, useState, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';

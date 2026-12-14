@@ -1,4 +1,4 @@
-import { PlusIcon as Plus, XIcon as X } from '@phosphor-icons/react';
+import { PlusIcon as Plus, XIcon as X } from '../../../components/icons';
 import { useId, useState, type KeyboardEvent } from 'react';
 import { COLOR_STYLES } from '../../../lib/colors';
 import { cx } from '../../../lib/cx';

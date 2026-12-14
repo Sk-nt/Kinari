@@ -3,7 +3,7 @@ import {
   ArrowsDownUpIcon as ArrowUpDown,
   PlusIcon as Plus,
   XIcon as X,
-} from '@phosphor-icons/react';
+} from '../../../components/icons';
 import { useId } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { COLUMN_LABELS } from '../../../domain/columns';

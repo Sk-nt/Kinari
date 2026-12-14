@@ -1,4 +1,4 @@
-import { MonitorIcon as Monitor, MoonIcon as Moon, SunIcon as Sun } from '@phosphor-icons/react';
+import { MonitorIcon as Monitor, MoonIcon as Moon, SunIcon as Sun } from '../../components/icons';
 import { cx } from '../../lib/cx';
 import { THEME_LABELS, THEME_PREFERENCES, type ThemePreference } from '../../lib/theme';
 import { setThemePreference, useThemePreference } from '../../state/themeStore';

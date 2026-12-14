@@ -2,7 +2,7 @@ import {
   ArchiveIcon as Archive,
   BoxArrowUpIcon as ArchiveRestore,
   ArrowSquareOutIcon as ExternalLink,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { Button } from '../../components/ui/Button';

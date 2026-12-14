@@ -9,7 +9,7 @@ import {
   CircleIcon as Circle,
   SidebarSimpleIcon as PanelRightOpen,
   TrashIcon as Trash2,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import type { ReactElement, ReactNode } from 'react';
 import { statusIdForCompletion } from '../../domain/completion';
 import { isTaskDone } from '../../domain/task';

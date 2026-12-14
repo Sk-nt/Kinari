@@ -1,4 +1,4 @@
-import { CheckIcon as Check } from '@phosphor-icons/react';
+import { CheckIcon as Check } from '../../../components/icons';
 import { useId } from 'react';
 import type { TaskPatch } from '../../../domain/task';
 import { taskColor } from '../../../domain/taskColor';

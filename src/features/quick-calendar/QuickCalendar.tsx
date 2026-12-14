@@ -3,7 +3,7 @@ import { ja } from 'date-fns/locale';
 import {
   CaretLeftIcon as ChevronLeft,
   CaretRightIcon as ChevronRight,
-} from '@phosphor-icons/react';
+} from '../../components/icons';
 import { useState } from 'react';
 import { calendarWeeks, shiftAnchor } from '../../domain/calendar';
 import { dayAgenda, daysWithTasks } from '../../domain/quickCalendar';

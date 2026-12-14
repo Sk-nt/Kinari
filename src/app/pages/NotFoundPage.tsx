@@ -1,4 +1,4 @@
-import { CompassIcon as Compass } from '@phosphor-icons/react';
+import { CompassIcon as Compass } from '../../components/icons';
 import { Link } from 'react-router';
 import { EmptyState } from '../../components/ui/States';
 import { PageContainer } from './PageContainer';

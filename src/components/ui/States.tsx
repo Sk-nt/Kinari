@@ -1,7 +1,7 @@
 import {
   WarningCircleIcon as AlertCircle,
   CircleNotchIcon as LoaderCircle,
-} from '@phosphor-icons/react';
+} from '../icons';
 import type { ReactNode } from 'react';
 
 interface LoadingStateProps {

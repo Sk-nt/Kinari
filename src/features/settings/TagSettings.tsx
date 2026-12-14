@@ -1,4 +1,4 @@
-import { PlusIcon as Plus, TrashIcon as Trash2 } from '@phosphor-icons/react';
+import { PlusIcon as Plus, TrashIcon as Trash2 } from '../../components/icons';
 import { useState, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
