@@ -1,6 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
-  WarningCircleIcon as AlertCircle,
+  WarningOctagonIcon as AlertCircle,
   CalendarPlusIcon as CalendarPlus,
   FileTextIcon as FileText,
   FolderOpenIcon as FolderOpen,

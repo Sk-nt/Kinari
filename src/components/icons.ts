@@ -47,6 +47,7 @@ import {
   TrayIcon as PhTray,
   UploadSimpleIcon as PhUploadSimple,
   WarningCircleIcon as PhWarningCircle,
+  WarningOctagonIcon as PhWarningOctagon,
   XIcon as PhX,
   type Icon,
   type IconProps,
@@ -152,4 +153,5 @@ export const TrashIcon = PhTrash;
 export const TrayIcon = PhTray;
 export const UploadSimpleIcon = aligned(PhUploadSimple, 0, -8, 'UploadSimpleIcon');
 export const WarningCircleIcon = aligned(PhWarningCircle, -8, 0, 'WarningCircleIcon');
+export const WarningOctagonIcon = aligned(PhWarningOctagon, -8, -8, 'WarningOctagonIcon');
 export const XIcon = PhX;

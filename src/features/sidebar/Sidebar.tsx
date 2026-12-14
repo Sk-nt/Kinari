@@ -1,6 +1,6 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
-  WarningCircleIcon as AlertCircle,
+  WarningOctagonIcon as AlertCircle,
   TrayIcon as Inbox,
   ListChecksIcon as ListTodo,
   PlusIcon as Plus,
