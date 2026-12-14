@@ -78,7 +78,8 @@ test('詳細パネルと同じ項目・メモ・サブタスクを指定して�
   await dialog.getByRole('button', { name: '追加する' }).click();
   await expect(dialog).toBeHidden();
 
-  await page.getByRole('button', { name: '「出張の準備」を開く' }).click();
+  // この幅では 1 行ずつの形なので、タイトルを押して詳細を開く
+  await taskList(page).getByRole('button', { name: '出張の準備', exact: true }).click();
   const panel = page.getByRole('dialog');
   await expect(panel.getByLabel('ステータス').locator('option:checked')).toHaveText('進行中');
   await expect(panel.getByLabel('開始日', { exact: true })).toHaveValue('2030-02-01');
