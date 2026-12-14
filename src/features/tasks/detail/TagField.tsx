@@ -11,12 +11,14 @@ interface TagFieldProps {
   task: Task;
   tags: readonly Tag[];
   labelId: string;
+  /** 付けるタグが変わったとき（省略するとそのまま保存する。追加画面の下書きで使う） */
+  onChange?: (tagIds: string[]) => void;
 }
 
 const MAX_SUGGESTIONS = 8;
 
 /** タスクのタグ。名前を入力して Enter で付ける（なければ新しく作る） */
-export function TagField({ task, tags, labelId }: TagFieldProps) {
+export function TagField({ task, tags, labelId, onChange }: TagFieldProps) {
   const repositories = useRepositories();
   const suggestionsId = useId();
   const [query, setQuery] = useState('');
@@ -35,6 +37,10 @@ export function TagField({ task, tags, labelId }: TagFieldProps) {
   const canCreate = trimmed !== '' && findTagByName(tags, trimmed) === undefined;
 
   function setTagIds(tagIds: string[]) {
+    if (onChange) {
+      onChange(tagIds);
+      return;
+    }
     repositories.tasks.update(task.id, { tagIds }).catch((error: unknown) => {
       reportActionError(error, 'タグを変更できませんでした。もう一度お試しください');
     });

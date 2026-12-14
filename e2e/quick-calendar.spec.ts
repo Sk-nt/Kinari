@@ -23,8 +23,8 @@ test('広い画面では右にクイックカレンダーが出て、今日の�
   await page.keyboard.type('朝会');
   const now = new Date();
   const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  await dialog.getByLabel('期日').fill(today);
-  await dialog.getByLabel('時刻（任意）').fill('09:30');
+  await dialog.getByLabel('期日', { exact: true }).fill(today);
+  await dialog.getByLabel('期日の時刻').fill('09:30');
   await dialog.getByLabel('優先度').selectOption({ label: '高' });
   await dialog.getByRole('textbox').first().press('Enter');
   await expect(dialog).toBeHidden();

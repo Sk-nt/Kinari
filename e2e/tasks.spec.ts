@@ -36,8 +36,8 @@ test('ボタンから期日・時刻・優先度つきで追加できる', async
   await page.getByRole('main').getByRole('button', { name: '新しいタスク' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
   await dialog.getByRole('textbox', { name: 'タイトル' }).fill('歯医者');
-  await dialog.getByLabel('期日').fill('2030-01-15');
-  await dialog.getByLabel('時刻（任意）').fill('10:30');
+  await dialog.getByLabel('期日', { exact: true }).fill('2030-01-15');
+  await dialog.getByLabel('期日の時刻').fill('10:30');
   await dialog.getByLabel('優先度').selectOption({ label: '高' });
   await dialog.getByRole('button', { name: '追加する' }).click();
 
@@ -47,12 +47,46 @@ test('ボタンから期日・時刻・優先度つきで追加できる', async
   await expect(list.getByText('優先度：高')).toBeVisible();
 });
 
-test('タイトルが空なら追加しない', async ({ page }) => {
+test('タイトルが空のあいだは「追加する」を押せず、入れると押せる', async ({ page }) => {
   await page.getByRole('main').getByRole('button', { name: '新しいタスク' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
-  await dialog.getByRole('button', { name: '追加する' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('タイトルを入力してください');
+  const submit = dialog.getByRole('button', { name: '追加する' });
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('  ');
+  await expect(submit).toBeDisabled();
+  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('書類');
+  await expect(submit).toBeEnabled();
+});
+
+test('詳細パネルと同じ項目・メモ・サブタスクを指定して追加できる', async ({ page }) => {
+  await page.getByRole('main').getByRole('button', { name: '新しいタスク' }).first().click();
+  const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
+  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('出張の準備');
+  await dialog.getByLabel('ステータス').selectOption({ label: '進行中' });
+  await dialog.getByLabel('開始日', { exact: true }).fill('2030-02-01');
+  await dialog.getByLabel('期日', { exact: true }).fill('2030-02-03');
+  await dialog.getByRole('radio', { name: 'グリーン' }).click();
+  await dialog.getByRole('textbox', { name: 'タグを追加' }).fill('仕事');
+  await dialog.getByRole('textbox', { name: 'タグを追加' }).press('Enter');
+  await expect(dialog.getByRole('button', { name: 'タグ「仕事」を外す' })).toBeVisible();
+  await dialog.getByLabel('メモ（Markdown）').fill('持ち物を確認');
+  const subtask = dialog.getByRole('textbox', { name: 'サブタスクを追加' });
+  await subtask.fill('切符を取る');
+  await subtask.press('Enter');
   await expect(dialog).toBeVisible();
+  await expect(dialog.getByText('切符を取る', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: '追加する' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.getByRole('button', { name: '「出張の準備」を開く' }).click();
+  const panel = page.getByRole('dialog');
+  await expect(panel.getByLabel('ステータス').locator('option:checked')).toHaveText('進行中');
+  await expect(panel.getByLabel('開始日', { exact: true })).toHaveValue('2030-02-01');
+  await expect(panel.getByLabel('期日', { exact: true })).toHaveValue('2030-02-03');
+  await expect(panel.getByRole('radio', { name: 'グリーン' })).toBeChecked();
+  await expect(panel.getByRole('button', { name: 'タグ「仕事」を外す' })).toBeVisible();
+  await expect(panel).toContainText('持ち物を確認');
+  await expect(panel.getByRole('list', { name: 'サブタスク' })).toContainText('切符を取る');
 });
 
 test('入力欄の中で Q を押してもダイアログは開かない', async ({ page }) => {

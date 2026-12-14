@@ -1,9 +1,12 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { XIcon as X } from '../../components/icons';
-import { useId, useRef, useState, type SubmitEvent } from 'react';
+import { PlusIcon as Plus, XIcon as X } from '../../components/icons';
+import { useId, useMemo, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button';
+import { LoadingState } from '../../components/ui/States';
 import { isDomainError } from '../../domain/errors';
-import { PRIORITIES, type Priority } from '../../domain/types';
+import { applyTaskPatch, buildTask, type TaskPatch } from '../../domain/task';
+import type { Task } from '../../domain/types';
+import { useStatuses, useTags } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import {
   setQuickAddOpen,
@@ -11,42 +14,155 @@ import {
   useQuickAddOpen,
   useQuickAddProjectId,
 } from '../../state/quickAddStore';
-import { ProjectSelect } from '../projects/ProjectSelect';
 import { showToast } from '../../state/toastStore';
-import { PRIORITY_LABELS } from './labels';
+import { TaskProperties } from './detail/TaskProperties';
+import { reportActionError } from './taskActions';
 
-const fieldClass =
-  'min-h-9 w-full rounded-md border border-line bg-paper-raised px-2.5 text-sm text-ink disabled:opacity-50';
+/** 下書きの仮の値（画面には出さない。保存するときは使わない） */
+const DRAFT_ID = 'draft';
+const DRAFT_TITLE = '下書き';
+const DRAFT_TIME = '1970-01-01T00:00:00.000Z';
 
+/** 追加する前に入れておくサブタスクの名前の一覧 */
+function DraftSubtasks({
+  titles,
+  onChange,
+}: {
+  titles: readonly string[];
+  onChange: (titles: string[]) => void;
+}) {
+  const headingId = useId();
+  const [draft, setDraft] = useState('');
+
+  function add() {
+    const trimmed = draft.trim();
+    if (trimmed === '') return;
+    onChange([...titles, trimmed]);
+    setDraft('');
+  }
+
+  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.nativeEvent.isComposing || event.key !== 'Enter') return;
+    // フォーム全体を送らず、サブタスクを 1 つ足すだけにする
+    event.preventDefault();
+    add();
+  }
+
+  return (
+    <section aria-labelledby={headingId} className="space-y-1.5">
+      <h3 id={headingId} className="text-sm text-ink-muted">
+        サブタスク
+      </h3>
+      {titles.length > 0 && (
+        <ul aria-labelledby={headingId} className="divide-y divide-line/60 border-y border-line/60">
+          {titles.map((title, index) => (
+            <li key={`${String(index)}-${title}`} className="flex items-center gap-2 py-1">
+              <span className="min-w-0 flex-1 truncate text-sm text-ink">{title}</span>
+              <button
+                type="button"
+                aria-label={`サブタスク「${title}」を外す`}
+                onClick={() => {
+                  onChange(titles.filter((_, i) => i !== index));
+                }}
+                className="inline-flex size-7 shrink-0 items-center justify-center rounded text-ink-muted hover:bg-paper-sunken hover:text-ink"
+              >
+                <X aria-hidden="true" className="size-4" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="flex items-center gap-1.5">
+        <Plus aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+        <input
+          value={draft}
+          aria-label="サブタスクを追加"
+          placeholder="サブタスクを追加（Enter）"
+          autoComplete="off"
+          onChange={(event) => {
+            setDraft(event.target.value);
+          }}
+          onKeyDown={handleKeyDown}
+          onBlur={add}
+          className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-ink-muted hover:border-line focus:border-line focus:bg-paper-raised"
+        />
+      </div>
+    </section>
+  );
+}
+
+/**
+ * タスクを追加するフォーム。詳細パネルと同じ項目（ステータス・優先度・日付・繰り返し・色・
+ * プロジェクト・タグ）とメモ・サブタスクを、まだ保存していない下書きに入れていく。
+ * タイトル以外はすべて任意
+ */
 function QuickAddForm() {
-  const { tasks } = useRepositories();
+  const repositories = useRepositories();
+  const statuses = useStatuses();
+  const tags = useTags();
   const titleId = useId();
   const errorId = useId();
+  const memoId = useId();
+  const initialDueDate = useQuickAddDueDate();
+  const initialProjectId = useQuickAddProjectId();
   const [title, setTitle] = useState('');
-  const [dueDate, setDueDate] = useState(useQuickAddDueDate() ?? '');
-  const [dueTime, setDueTime] = useState('');
-  const [priority, setPriority] = useState<Priority | ''>('');
-  const [projectId, setProjectId] = useState(useQuickAddProjectId());
+  const [body, setBody] = useState('');
+  const [subtasks, setSubtasks] = useState<string[]>([]);
+  const [edited, setEdited] = useState<Task | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
+  // 項目の初期値（既定のステータス・カレンダーで選んだ日・開いているプロジェクト）
+  const initial = useMemo(
+    () =>
+      statuses.status === 'ready'
+        ? buildTask(
+            { title: DRAFT_TITLE, dueDate: initialDueDate, projectId: initialProjectId },
+            { id: DRAFT_ID, now: DRAFT_TIME, order: 0, statuses: statuses.data },
+          )
+        : null,
+    [statuses, initialDueDate, initialProjectId],
+  );
+  const draft = edited ?? initial;
+  const canSubmit = title.trim() !== '' && draft !== null && !saving;
+
+  function change(patch: TaskPatch) {
+    if (draft === null || statuses.status !== 'ready') return;
+    try {
+      setEdited(applyTaskPatch(draft, patch, statuses.data, DRAFT_TIME));
+    } catch (caught: unknown) {
+      reportActionError(caught, 'その値は設定できません');
+    }
+  }
+
   async function save() {
     const trimmed = title.trim();
-    if (trimmed === '') {
-      setError('タイトルを入力してください');
-      return;
-    }
+    if (trimmed === '' || draft === null) return;
     setSaving(true);
     try {
-      await tasks.create({
+      const task = await repositories.tasks.create({
         title: trimmed,
-        dueDate: dueDate === '' ? null : dueDate,
-        dueTime: dueDate === '' || dueTime === '' ? null : dueTime,
-        priority: priority === '' ? null : priority,
-        projectId,
-        // 優先度を決めずに追加したものは、あとで仕分けるために Inbox に入れる
-        inbox: priority === '',
+        statusId: draft.statusId,
+        priority: draft.priority,
+        dueDate: draft.dueDate,
+        dueTime: draft.dueTime,
+        startDate: draft.startDate,
+        startTime: draft.startTime,
+        tagIds: draft.tagIds,
+        projectId: draft.projectId,
+        body,
+        recurrence: draft.recurrence,
+        color: draft.color,
+        // 優先度を決めずに追加したものは、あとで仕分けるために「未分類」に入れる
+        inbox: draft.priority === null,
       });
+      for (const subtask of subtasks) {
+        await repositories.tasks.create({
+          title: subtask,
+          parentId: task.id,
+          projectId: task.projectId,
+        });
+      }
       setQuickAddOpen(false);
       showToast({ message: `「${trimmed}」を追加しました` });
     } catch (caught: unknown) {
@@ -59,7 +175,7 @@ function QuickAddForm() {
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    void save();
+    if (canSubmit) void save();
   }
 
   return (
@@ -76,8 +192,9 @@ function QuickAddForm() {
             setTitle(event.target.value);
             setError(null);
           }}
-          placeholder="例：請求書を送る"
+          placeholder="例：請求書を送る（必須）"
           autoComplete="off"
+          aria-required="true"
           aria-invalid={error !== null}
           aria-describedby={error === null ? undefined : errorId}
           className="w-full rounded-md border border-line bg-paper-raised px-3 py-2.5 text-base text-ink placeholder:text-ink-muted/70"
@@ -89,59 +206,45 @@ function QuickAddForm() {
         )}
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <label className="space-y-1 text-xs text-ink-muted">
-          <span>期日</span>
-          <input
-            type="date"
-            value={dueDate}
-            onChange={(event) => {
-              setDueDate(event.target.value);
-            }}
-            className={fieldClass}
-          />
+      {draft === null || statuses.status !== 'ready' || tags.status !== 'ready' ? (
+        <LoadingState />
+      ) : (
+        <TaskProperties
+          task={draft}
+          statuses={statuses.data}
+          tags={tags.data}
+          onChange={change}
+        />
+      )}
+
+      <div className="space-y-1.5">
+        <label htmlFor={memoId} className="text-sm text-ink-muted">
+          メモ（Markdown）
         </label>
-        <label className="space-y-1 text-xs text-ink-muted">
-          <span>時刻（任意）</span>
-          <input
-            type="time"
-            value={dueTime}
-            disabled={dueDate === ''}
-            onChange={(event) => {
-              setDueTime(event.target.value);
-            }}
-            className={fieldClass}
-          />
-        </label>
-        <label className="col-span-2 space-y-1 text-xs text-ink-muted sm:col-span-1">
-          <span>優先度</span>
-          <select
-            value={priority}
-            onChange={(event) => {
-              const value = event.target.value;
-              setPriority(PRIORITIES.find((p) => p === value) ?? '');
-            }}
-            className={fieldClass}
-          >
-            <option value="">なし</option>
-            {PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {PRIORITY_LABELS[p]}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className="col-span-2 space-y-1 text-xs text-ink-muted sm:col-span-3">
-          <span>プロジェクト</span>
-          <ProjectSelect value={projectId} onChange={setProjectId} className={fieldClass} />
-        </label>
+        <textarea
+          id={memoId}
+          value={body}
+          onChange={(event) => {
+            setBody(event.target.value);
+          }}
+          rows={3}
+          className="field-sizing-content min-h-20 w-full resize-y rounded-md border border-line bg-paper-raised px-3 py-2 font-mono text-sm leading-relaxed text-ink"
+        />
       </div>
 
-      <div className="flex items-center justify-end gap-2 pt-2">
+      <DraftSubtasks titles={subtasks} onChange={setSubtasks} />
+
+      <div className="sticky bottom-0 -mx-5 flex items-center justify-end gap-2 border-t border-line bg-paper px-5 pt-3 pb-1 sm:-mx-6 sm:px-6">
         <Dialog.Close asChild>
           <Button variant="ghost">キャンセル</Button>
         </Dialog.Close>
-        <Button type="submit" variant="primary" disabled={saving}>
+        {/* タイトルを入れるまではグレーで押せない。入れたら青くなる */}
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={!canSubmit}
+          className="disabled:bg-paper-sunken disabled:text-ink-muted disabled:opacity-100"
+        >
           追加する
         </Button>
       </div>
@@ -169,7 +272,7 @@ export function QuickAddDialog() {
               titleInput.focus();
             }
           }}
-          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 rounded-xl bg-paper p-5 shadow-2xl ring-1 ring-line focus:outline-none sm:p-6"
+          className="fixed top-[4vh] left-1/2 z-50 max-h-[92dvh] w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-y-auto rounded-xl bg-paper p-5 pb-4 shadow-2xl ring-1 ring-line focus:outline-none sm:p-6 sm:pb-4"
         >
           <div className="mb-4 flex items-center justify-between">
             <Dialog.Title className="text-base font-medium text-ink">タスクを追加</Dialog.Title>

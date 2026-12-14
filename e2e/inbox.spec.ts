@@ -22,7 +22,7 @@ async function addTask(
   if (options.priority !== undefined) {
     await dialog.getByLabel('優先度').selectOption({ label: options.priority });
   }
-  if (options.due !== undefined) await dialog.getByLabel('期日').fill(options.due);
+  if (options.due !== undefined) await dialog.getByLabel('期日', { exact: true }).fill(options.due);
   await dialog.getByRole('button', { name: '追加する' }).click();
   await expect(dialog).toBeHidden();
 }

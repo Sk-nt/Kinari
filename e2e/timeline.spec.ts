@@ -32,7 +32,7 @@ async function addTask(page: Page, title: string, due?: string) {
   await page.keyboard.press('q');
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
   await dialog.getByRole('textbox', { name: 'タイトル' }).fill(title);
-  if (due !== undefined) await dialog.getByLabel('期日').fill(due);
+  if (due !== undefined) await dialog.getByLabel('期日', { exact: true }).fill(due);
   await dialog.getByRole('button', { name: '追加する' }).click();
   await expect(dialog).toBeHidden();
 }

@@ -16,6 +16,11 @@ interface TaskPropertiesProps {
   task: Task;
   statuses: readonly StatusDef[];
   tags: readonly Tag[];
+  /**
+   * 変更を受け取る（省略するとそのまま保存する）。タスクを追加する画面では、
+   * まだ保存していない下書きを編集するのに使う（作成・更新の日時や「+1」は出さない）
+   */
+  onChange?: (patch: TaskPatch) => void;
 }
 
 const controlClass =
@@ -92,15 +97,18 @@ function formatTimestamp(value: string): string {
 }
 
 /** ステータス・優先度・日付・タグなど、タスクの項目の編集欄 */
-export function TaskProperties({ task, statuses, tags }: TaskPropertiesProps) {
+export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertiesProps) {
   const repositories = useRepositories();
   const statusId = useId();
   const priorityId = useId();
   const tagLabelId = useId();
   const projectId = useId();
 
+  const draft = onChange !== undefined;
+
   function save(patch: TaskPatch) {
-    saveTaskPatch(repositories, task.id, patch);
+    if (onChange) onChange(patch);
+    else saveTaskPatch(repositories, task.id, patch);
   }
 
   return (
@@ -157,7 +165,7 @@ export function TaskProperties({ task, statuses, tags }: TaskPropertiesProps) {
           label="期日"
           date={task.dueDate}
           time={task.dueTime}
-          action={<PostponeButton task={task} className="min-h-9 min-w-9" />}
+          action={draft ? undefined : <PostponeButton task={task} className="min-h-9 min-w-9" />}
           onDateChange={(dueDate) => {
             save(dueDate === null ? { dueDate, dueTime: null } : { dueDate });
           }}
@@ -182,10 +190,21 @@ export function TaskProperties({ task, statuses, tags }: TaskPropertiesProps) {
         </PropertyRow>
 
         <PropertyRow label="タグ" labelId={tagLabelId}>
-          <TagField task={task} tags={tags} labelId={tagLabelId} />
+          <TagField
+            task={task}
+            tags={tags}
+            labelId={tagLabelId}
+            onChange={
+              onChange &&
+              ((tagIds) => {
+                onChange({ tagIds });
+              })
+            }
+          />
         </PropertyRow>
       </div>
 
+      {!draft && (
       <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 pt-3 text-xs text-ink-muted">
         <dt>作成</dt>
         <dd>{formatTimestamp(task.createdAt)}</dd>
@@ -198,6 +217,7 @@ export function TaskProperties({ task, statuses, tags }: TaskPropertiesProps) {
           </>
         )}
       </dl>
+      )}
     </div>
   );
 }
