@@ -1,5 +1,4 @@
 import {
-  AlignLeftIcon as PhAlignLeft,
   ArchiveIcon as PhArchive,
   ArrowCounterClockwiseIcon as PhArrowCounterClockwise,
   ArrowDownIcon as PhArrowDown,
@@ -71,7 +70,35 @@ function aligned(Base: Icon, x: number, y: number, name: string): Icon {
   return Shifted;
 }
 
-export const AlignLeftIcon = PhAlignLeft;
+/**
+ * Phosphor の align-left を、16px の格子に合わせて描き直したもの（タイムラインのタブ）。
+ * 元の形は 2 つの棒の高さが 4.5px で縁が半ピクセルにかかり、16px では横線がにじむため、
+ * 棒の高さを 4px にして縁をすべて整数ピクセルに乗せた（見た目の形はほぼ同じ）
+ */
+const ALIGN_LEFT_PATH =
+  'M40,32A8,8,0,0,1,48,40V216A8,8,0,0,1,32,216V40A8,8,0,0,1,40,32Z' +
+  'M80,48H176A16,16,0,0,1,192,64V96A16,16,0,0,1,176,112H80A16,16,0,0,1,64,96V64A16,16,0,0,1,80,48ZM80,64V96H176V64Z' +
+  'M80,144H208A16,16,0,0,1,224,160V192A16,16,0,0,1,208,208H80A16,16,0,0,1,64,192V160A16,16,0,0,1,80,144ZM80,160V192H208V160Z';
+
+export const AlignLeftIcon: Icon = forwardRef<SVGSVGElement, IconProps>(
+  // Phosphor 専用の指定（太さ・大きさなど）は使わないので、svg に渡さない
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  ({ weight, size, color, mirrored, alt, ...props }, ref) =>
+    createElement(
+      'svg',
+      {
+        ref,
+        xmlns: 'http://www.w3.org/2000/svg',
+        width: '1em',
+        height: '1em',
+        viewBox: '0 0 256 256',
+        fill: 'currentColor',
+        ...props,
+      },
+      createElement('path', { d: ALIGN_LEFT_PATH }),
+    ),
+);
+AlignLeftIcon.displayName = 'AlignLeftIcon';
 export const ArchiveIcon = PhArchive;
 export const ArrowCounterClockwiseIcon = PhArrowCounterClockwise;
 export const ArrowDownIcon = aligned(PhArrowDown, -8, 0, 'ArrowDownIcon');
