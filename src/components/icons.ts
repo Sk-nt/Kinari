@@ -3,6 +3,7 @@ import {
   ArrowCounterClockwiseIcon as PhArrowCounterClockwise,
   ArrowDownIcon as PhArrowDown,
   ArrowElbowLeftUpIcon as PhArrowElbowLeftUp,
+  ArrowRightIcon as PhArrowRight,
   ArrowSquareOutIcon as PhArrowSquareOut,
   ArrowUUpLeftIcon as PhArrowUUpLeft,
   ArrowUpIcon as PhArrowUp,
@@ -105,6 +106,8 @@ export const ArchiveIcon = PhArchive;
 export const ArrowCounterClockwiseIcon = PhArrowCounterClockwise;
 export const ArrowDownIcon = aligned(PhArrowDown, -8, 0, 'ArrowDownIcon');
 export const ArrowElbowLeftUpIcon = aligned(PhArrowElbowLeftUp, 0, -8, 'ArrowElbowLeftUpIcon');
+// 上向きの矢印（-8,-8 で輪郭が画素にそろう）を 90 度回した形なので、同じだけずらす
+export const ArrowRightIcon = aligned(PhArrowRight, -8, -8, 'ArrowRightIcon');
 export const ArrowSquareOutIcon = PhArrowSquareOut;
 export const ArrowUUpLeftIcon = aligned(PhArrowUUpLeft, -8, 0, 'ArrowUUpLeftIcon');
 export const ArrowUpIcon = aligned(PhArrowUp, -8, -8, 'ArrowUpIcon');
