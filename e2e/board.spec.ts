@@ -135,10 +135,15 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   await addTask(page, '終わらせる');
   await page.getByRole('button', { name: 'ボード', exact: true }).click();
   await drag(page, card(page, '終わらせる'), page.getByRole('region', { name: '完了にする' }));
-  await expect(page.getByText('「終わらせる」を完了にしました。「完了」で見られます')).toBeVisible();
+  await expect(
+    page.getByText('「終わらせる」を完了にしました。「完了」で見られます'),
+  ).toBeVisible();
   await expect(card(page, '終わらせる')).toHaveCount(0);
 
-  await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: '完了', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: '完了', exact: true })
+    .click();
   await page.getByRole('button', { name: 'リスト', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: '「終わらせる」を未完了に戻す' })).toBeChecked();
 });

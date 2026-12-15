@@ -66,7 +66,10 @@ test('右クリックで期日を今日・明日にし、完了にできる', as
     page.getByText('「右クリックのタスク」を完了にしました。「完了」で見られます'),
   ).toBeVisible();
   await expect(page.getByLabel('「右クリックのタスク」のステータス')).toHaveCount(0);
-  await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: '完了', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: '完了', exact: true })
+    .click();
   await expect(selectedOption(page, '「右クリックのタスク」のステータス')).toHaveText('完了');
 });
 
