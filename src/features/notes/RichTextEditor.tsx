@@ -1,0 +1,338 @@
+import * as Popover from '@radix-ui/react-popover';
+import { Color, TextStyle } from '@tiptap/extension-text-style';
+import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
+import StarterKit from '@tiptap/starter-kit';
+import { createElement, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  ListBulletsIcon as ListBullets,
+  ListNumbersIcon as ListNumbers,
+  QuotesIcon as Quotes,
+} from '../../components/icons';
+import { isHtmlBody } from '../../domain/notes';
+import { cx } from '../../lib/cx';
+import MarkdownPreview from '../tasks/detail/MarkdownPreview';
+import { reportActionError } from '../tasks/taskActions';
+
+/** 入力が止まってから保存するまでの時間 */
+const SAVE_DELAY_MS = 600;
+
+/**
+ * 文字色。色そのものではなく CSS 変数を保存し、ダークモードでは明るい色に差し替える
+ * （どちらの背景でも 4.5:1 以上。値は styles/index.css の --note-*）
+ */
+const TEXT_COLORS: { name: string; value: string | null }[] = [
+  { name: '標準', value: null },
+  { name: '赤', value: 'var(--note-red)' },
+  { name: 'オレンジ', value: 'var(--note-orange)' },
+  { name: '緑', value: 'var(--note-green)' },
+  { name: '青', value: 'var(--note-blue)' },
+  { name: '紫', value: 'var(--note-purple)' },
+  { name: 'グレー', value: 'var(--note-gray)' },
+];
+
+/** 文字の大きさ。見出しの段階で表す（ページの見出し h1・「本文」h2 の下なので h3 から） */
+const SIZES = [
+  { value: 'p', label: '標準' },
+  { value: '3', label: '大見出し' },
+  { value: '4', label: '中見出し' },
+  { value: '5', label: '小見出し' },
+] as const;
+type SizeValue = (typeof SIZES)[number]['value'];
+
+/**
+ * 前に Markdown で書いた本文を、編集画面で開ける HTML にする。見出しはこの編集画面の段階（h3〜h5）に下げる。
+ * 保存の形が変わるのは、開いて書き直したときだけ（開いただけでは保存しない）
+ */
+function toEditorHtml(body: string): string {
+  if (body === '' || isHtmlBody(body)) return body;
+  const html = renderToStaticMarkup(createElement(MarkdownPreview, { source: body }));
+  return html.replace(/<(\/?)h([1-6])\b/g, (_, slash: string, level: string) => {
+    return `<${slash}h${String(Math.min(Number(level) + 2, 5))}`;
+  });
+}
+
+/**
+ * ノートの本文を、書式つきで編集する（Tiptap）。太字・斜体・下線・取り消し線・文字色・大きさ・箇条書き・引用。
+ * 入力が止まったら onSave で HTML を保存する。別のノートを開くときは key を変えて作り直すこと
+ */
+export default function RichTextEditor({
+  initial,
+  label,
+  onSave,
+}: {
+  initial: string;
+  label: string;
+  onSave: (body: string) => Promise<unknown>;
+}) {
+  const pendingRef = useRef<string | null>(null);
+  const timerRef = useRef<number | undefined>(undefined);
+  // 保存の関数は描画のたびに変わりうるので、最新のものを覚えておいて使う
+  const saveRef = useRef(onSave);
+  useEffect(() => {
+    saveRef.current = onSave;
+  });
+
+  const flush = useCallback(() => {
+    window.clearTimeout(timerRef.current);
+    const body = pendingRef.current;
+    if (body === null) return;
+    pendingRef.current = null;
+    saveRef.current(body).catch((error: unknown) => {
+      reportActionError(error, '本文を保存できませんでした。もう一度お試しください');
+    });
+  }, []);
+
+  const [content] = useState(() => toEditorHtml(initial));
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        heading: { levels: [3, 4, 5] },
+        link: {
+          openOnClick: true,
+          HTMLAttributes: { target: '_blank', rel: 'noopener noreferrer' },
+        },
+      }),
+      TextStyle,
+      Color,
+    ],
+    content,
+    immediatelyRender: true,
+    shouldRerenderOnTransaction: false,
+    editorProps: {
+      attributes: {
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': label,
+        class: 'markdown rich-text min-h-80 rounded-b-md px-4 py-3 text-ink outline-none',
+      },
+    },
+    onUpdate: ({ editor: current }) => {
+      pendingRef.current = current.isEmpty ? '' : current.getHTML();
+      window.clearTimeout(timerRef.current);
+      timerRef.current = window.setTimeout(flush, SAVE_DELAY_MS);
+    },
+    onBlur: flush,
+  });
+
+  // 画面を離れるときも、まだ保存していない入力を保存する
+  useEffect(() => flush, [flush]);
+
+  return (
+    <div className="rounded-md border border-line bg-paper-raised focus-within:border-ai">
+      <Toolbar editor={editor} />
+      <EditorContent editor={editor} />
+    </div>
+  );
+}
+
+function Toolbar({ editor }: { editor: Editor }) {
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) => ({
+      bold: e.isActive('bold'),
+      italic: e.isActive('italic'),
+      underline: e.isActive('underline'),
+      strike: e.isActive('strike'),
+      bulletList: e.isActive('bulletList'),
+      orderedList: e.isActive('orderedList'),
+      blockquote: e.isActive('blockquote'),
+      size: ([3, 4, 5] as const).find((level) => e.isActive('heading', { level })),
+      color: (e.getAttributes('textStyle') as { color?: string | null }).color ?? null,
+    }),
+  });
+
+  const size: SizeValue = state.size === undefined ? 'p' : (String(state.size) as SizeValue);
+
+  return (
+    <div
+      role="toolbar"
+      aria-label="書式"
+      className="flex flex-wrap items-center gap-1 border-b border-line px-2 py-1.5"
+    >
+      <select
+        aria-label="文字の大きさ"
+        value={size}
+        onChange={(event) => {
+          const next = event.target.value as SizeValue;
+          const chain = editor.chain().focus();
+          if (next === 'p') chain.setParagraph().run();
+          else chain.setHeading({ level: Number(next) as 3 | 4 | 5 }).run();
+        }}
+        className="min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink"
+      >
+        {SIZES.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <Separator />
+      <MarkButton
+        label="太字"
+        shortcut="Ctrl+B"
+        pressed={state.bold}
+        onPress={() => editor.chain().focus().toggleBold().run()}
+      >
+        <span className="font-bold">B</span>
+      </MarkButton>
+      <MarkButton
+        label="斜体"
+        shortcut="Ctrl+I"
+        pressed={state.italic}
+        onPress={() => editor.chain().focus().toggleItalic().run()}
+      >
+        <span className="font-serif italic">I</span>
+      </MarkButton>
+      <MarkButton
+        label="下線"
+        shortcut="Ctrl+U"
+        pressed={state.underline}
+        onPress={() => editor.chain().focus().toggleUnderline().run()}
+      >
+        <span className="underline underline-offset-2">U</span>
+      </MarkButton>
+      <MarkButton
+        label="取り消し線"
+        shortcut="Ctrl+Shift+S"
+        pressed={state.strike}
+        onPress={() => editor.chain().focus().toggleStrike().run()}
+      >
+        <span className="line-through">S</span>
+      </MarkButton>
+      <ColorButton editor={editor} current={state.color} />
+      <Separator />
+      <MarkButton
+        label="箇条書き"
+        pressed={state.bulletList}
+        onPress={() => editor.chain().focus().toggleBulletList().run()}
+      >
+        <ListBullets aria-hidden="true" className="size-4" />
+      </MarkButton>
+      <MarkButton
+        label="番号付きリスト"
+        pressed={state.orderedList}
+        onPress={() => editor.chain().focus().toggleOrderedList().run()}
+      >
+        <ListNumbers aria-hidden="true" className="size-4" />
+      </MarkButton>
+      <MarkButton
+        label="引用"
+        pressed={state.blockquote}
+        onPress={() => editor.chain().focus().toggleBlockquote().run()}
+      >
+        <Quotes aria-hidden="true" className="size-4" />
+      </MarkButton>
+    </div>
+  );
+}
+
+function Separator() {
+  return <span aria-hidden="true" className="mx-1 h-5 w-px bg-line" />;
+}
+
+const TOOL_BUTTON_CLASS =
+  'inline-flex size-8 items-center justify-center rounded-md text-sm text-ink transition-colors hover:bg-paper-sunken';
+
+function MarkButton({
+  label,
+  shortcut,
+  pressed,
+  onPress,
+  children,
+}: {
+  label: string;
+  shortcut?: string;
+  pressed: boolean;
+  onPress: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-pressed={pressed}
+      title={shortcut === undefined ? label : `${label}（${shortcut}）`}
+      // 押しても本文の選択範囲が外れないよう、フォーカスを移さない
+      onMouseDown={(event) => {
+        event.preventDefault();
+      }}
+      onClick={onPress}
+      className={cx(TOOL_BUTTON_CLASS, pressed && 'bg-ai-soft text-ai')}
+    >
+      {children}
+    </button>
+  );
+}
+
+function ColorButton({ editor, current }: { editor: Editor; current: string | null }) {
+  const [open, setOpen] = useState(false);
+  const currentName = TEXT_COLORS.find((c) => c.value === current)?.name ?? '標準';
+
+  function apply(value: string | null) {
+    setOpen(false);
+    const chain = editor.chain().focus();
+    if (value === null) chain.unsetColor().run();
+    else chain.setColor(value).run();
+  }
+
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <button
+          type="button"
+          aria-label={`文字色（今は${currentName}）`}
+          title="文字色"
+          onMouseDown={(event) => {
+            event.preventDefault();
+          }}
+          className={TOOL_BUTTON_CLASS}
+        >
+          <span className="flex flex-col items-center leading-none">
+            <span className="text-sm font-medium">A</span>
+            <span
+              aria-hidden="true"
+              className="mt-0.5 h-1 w-4 rounded-sm"
+              style={{ backgroundColor: current ?? 'var(--color-ink)' }}
+            />
+          </span>
+        </button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="start"
+          sideOffset={6}
+          aria-label="文字色"
+          // 色を選んだら本文に戻る（ボタンにはフォーカスを戻さない）
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            editor.commands.focus();
+          }}
+          className="z-40 grid grid-cols-4 gap-1 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
+        >
+          {TEXT_COLORS.map((color) => (
+            <button
+              key={color.name}
+              type="button"
+              aria-pressed={color.value === current}
+              onClick={() => {
+                apply(color.value);
+              }}
+              className={cx(
+                'flex min-h-8 items-center gap-1.5 rounded-md px-2 text-xs text-ink hover:bg-paper-sunken',
+                color.value === current && 'ring-1 ring-ai',
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className="size-3 rounded-full border border-line"
+                style={{ backgroundColor: color.value ?? 'var(--color-ink)' }}
+              />
+              {color.name}
+            </button>
+          ))}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}

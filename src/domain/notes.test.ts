@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { childFolders, folderDescendantIds, folderPath, noteTitle, notesForTask } from './notes';
+import {
+  childFolders,
+  folderDescendantIds,
+  folderLabel,
+  folderPath,
+  isHtmlBody,
+  noteBodyText,
+  noteTitle,
+  notesForTask,
+} from './notes';
 import type { Note, NoteFolder } from './types';
 
 function folder(id: string, parentId: string | null, order = 1): NoteFolder {
@@ -63,5 +72,29 @@ describe('ノート', () => {
       note('新しい', { taskIds: ['t1', 't2'], updatedAt: '2026-12-05T00:00:00.000Z' }),
     ];
     expect(notesForTask(notes, 't1').map((n) => n.id)).toEqual(['新しい', '古い']);
+  });
+});
+
+describe('本文の文字', () => {
+  it('書式つき（HTML）の本文はタグを落とし、文字の参照を戻す', () => {
+    const body = '<h2>議題</h2><p><strong>予算</strong> &amp; 日程 &lt;仮&gt;</p>';
+    expect(isHtmlBody(body)).toBe(true);
+    expect(noteBodyText(body)).toBe('議題 予算 & 日程 <仮>');
+  });
+
+  it('前に Markdown で書いた本文は、記号を落とす', () => {
+    expect(isHtmlBody('# 議題\n- 予算')).toBe(false);
+    expect(noteBodyText('# 議題\n- **予算**')).toBe('議題 予算');
+  });
+});
+
+describe('フォルダの名前', () => {
+  it('上の階層から「 / 」でつなぐ', () => {
+    const at = '2026-12-15T00:00:00.000Z';
+    const folders: NoteFolder[] = [
+      { id: 'a', name: '仕事', parentId: null, order: 1, createdAt: at, updatedAt: at },
+      { id: 'b', name: '会議', parentId: 'a', order: 1, createdAt: at, updatedAt: at },
+    ];
+    expect(folderLabel('b', folders)).toBe('仕事 / 会議');
   });
 });

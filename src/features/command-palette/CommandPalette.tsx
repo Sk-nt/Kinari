@@ -32,7 +32,7 @@ import { cx } from '../../lib/cx';
 import { toDateOnly } from '../../lib/date';
 import { useNow } from '../../state/clock';
 import { useNotes, useProjects, useStatuses, useTasks } from '../../state/liveData';
-import { noteTitle } from '../../domain/notes';
+import { noteBodyText, noteTitle } from '../../domain/notes';
 import { useRepositories } from '../../state/repositoriesContext';
 import { createNoteAndOpen } from '../notes/noteActions';
 import { initialPaletteQuery, setPaletteOpen, usePaletteOpen } from '../../state/paletteStore';
@@ -229,7 +229,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
     const found = searchTasks(all, query).map((hit) => taskItem('タスク', hit.task, hit.snippet));
     // ノートはタイトルと本文から探す
     const noteHits = (notes.status === 'ready' ? notes.data : [])
-      .filter((note) => matchesTerms(`${note.title} ${note.body}`, terms))
+      .filter((note) => matchesTerms(`${note.title} ${noteBodyText(note.body)}`, terms))
       .slice(0, 20)
       .map((note): PaletteItem => ({
         id: `note-${note.id}`,

@@ -31,7 +31,9 @@ import {
   GearSixIcon as PhGearSix,
   KeyboardIcon as PhKeyboard,
   ListIcon as PhList,
+  ListBulletsIcon as PhListBullets,
   ListDashesIcon as PhListDashes,
+  ListNumbersIcon as PhListNumbers,
   ListChecksIcon as PhListChecks,
   MagnifyingGlassIcon as PhMagnifyingGlass,
   MagnifyingGlassMinusIcon as PhMagnifyingGlassMinus,
@@ -52,6 +54,7 @@ import {
   XIcon as PhX,
   type Icon,
   type IconProps,
+  QuotesIcon as PhQuotes,
 } from '@phosphor-icons/react';
 // JSX を使わない .ts にして、部品以外も書き出せるようにしている（Fast Refresh の lint のため）
 import { createElement, forwardRef } from 'react';
@@ -212,6 +215,10 @@ export const KeyboardIcon = PhKeyboard;
 export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
 // 行の上下の辺（56〜72 など）と右端が半ピクセルにかかるので、両方 8 ずらす（にじみ 33%）
 export const ListDashesIcon = aligned(PhListDashes, -8, -8, 'ListDashesIcon');
+export const QuotesIcon = aligned(PhQuotes, -8, -8, 'QuotesIcon');
+// 書式ボタン用。ずらし方は 16px で測って、にじむ画素がいちばん少ないもの（箇条書き 36%、番号 49%）
+export const ListBulletsIcon = aligned(PhListBullets, -8, -8, 'ListBulletsIcon');
+export const ListNumbersIcon = aligned(PhListNumbers, 0, -8, 'ListNumbersIcon');
 export const ListChecksIcon = aligned(PhListChecks, 0, -8, 'ListChecksIcon');
 export const MagnifyingGlassIcon = aligned(PhMagnifyingGlass, 0, -8, 'MagnifyingGlassIcon');
 export const MagnifyingGlassMinusIcon = aligned(

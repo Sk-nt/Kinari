@@ -4,12 +4,13 @@ import { NoteIcon as Notebook, TrashIcon as Trash2, XIcon as X } from '../../com
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { childFolders, folderPath, noteTitle } from '../../domain/notes';
+import { folderPath, noteTitle } from '../../domain/notes';
 import { isTaskDone } from '../../domain/task';
 import type { Note, NoteFolder, StatusDef, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { formatUpdatedAt } from '../../features/notes/format';
-import { MarkdownEditor } from '../../features/tasks/detail/MarkdownField';
+import { FolderPicker } from '../../features/notes/FolderPicker';
+import RichTextEditor from '../../features/notes/RichTextEditor';
 import { reportActionError } from '../../features/tasks/taskActions';
 import { useNoteFolders, useNotes, useStatuses, useTasks } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
@@ -19,19 +20,6 @@ import { PageContainer } from './PageContainer';
 
 function taskName(task: Task): string {
   return task.title === '' ? '無題' : task.title;
-}
-
-/** フォルダを木の順に並べ、深さを添える（選択肢に字下げして出すため） */
-function folderOptions(folders: readonly NoteFolder[]): { folder: NoteFolder; depth: number }[] {
-  const result: { folder: NoteFolder; depth: number }[] = [];
-  function walk(parentId: string | null, depth: number) {
-    for (const folder of childFolders(parentId, folders)) {
-      result.push({ folder, depth });
-      walk(folder.id, depth + 1);
-    }
-  }
-  walk(null, 0);
-  return result;
 }
 
 /** ノートを 1 件開いて編集する画面 */
@@ -156,23 +144,16 @@ function NoteEditor({
         />
 
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <label className="flex items-center gap-2 text-ink-muted">
-            フォルダ
-            <select
-              value={note.folderId ?? ''}
-              onChange={(event) => {
-                save({ folderId: event.target.value === '' ? null : event.target.value });
+          <div className="flex items-center gap-2 text-ink-muted">
+            <span aria-hidden="true">フォルダ</span>
+            <FolderPicker
+              folders={folders}
+              value={note.folderId}
+              onChange={(folderId) => {
+                save({ folderId });
               }}
-              className="min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink"
-            >
-              <option value="">フォルダなし</option>
-              {folderOptions(folders).map(({ folder, depth }) => (
-                <option key={folder.id} value={folder.id}>
-                  {`${'　'.repeat(depth)}${folder.name}`}
-                </option>
-              ))}
-            </select>
-          </label>
+            />
+          </div>
           <span className="text-xs text-ink-muted">{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
         </div>
 
@@ -185,12 +166,16 @@ function NoteEditor({
               save({ taskIds });
             }}
           />
-          <MarkdownEditor
-            initial={note.body}
-            heading="本文"
-            minHeightClass="min-h-80"
-            onSave={(body) => repositories.notes.update(note.id, { body })}
-          />
+          <section aria-labelledby="note-body-heading" className="space-y-2">
+            <h2 id="note-body-heading" className="text-sm font-medium text-ink">
+              本文
+            </h2>
+            <RichTextEditor
+              initial={note.body}
+              label="本文"
+              onSave={(body) => repositories.notes.update(note.id, { body })}
+            />
+          </section>
         </div>
       </div>
 

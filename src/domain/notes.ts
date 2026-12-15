@@ -54,3 +54,37 @@ export function sortNotes(notes: readonly Note[]): Note[] {
 export function notesForTask(notes: readonly Note[], taskId: ID): Note[] {
   return sortNotes(notes.filter((note) => note.taskIds.includes(taskId)));
 }
+
+/**
+ * ノートの本文が HTML か（書式つきの編集画面で保存したもの）。
+ * それより前に Markdown で書いた本文は、開いて書き直すまで Markdown のまま残っている
+ */
+export function isHtmlBody(body: string): boolean {
+  return body.trimStart().startsWith('<');
+}
+
+const HTML_ENTITIES: Record<string, string> = {
+  '&amp;': '&',
+  '&lt;': '<',
+  '&gt;': '>',
+  '&quot;': '"',
+  '&#39;': "'",
+  '&nbsp;': ' ',
+};
+
+/** 本文の文字だけ（検索と一覧の書き出しに使う）。HTML ならタグを、Markdown なら記号を軽く落とす */
+export function noteBodyText(body: string): string {
+  const text = isHtmlBody(body)
+    ? body
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (entity) => HTML_ENTITIES[entity] ?? entity)
+    : body.replace(/[#>*_`[\]~-]+/g, ' ');
+  return text.replace(/\s+/g, ' ').trim();
+}
+
+/** フォルダ選びの候補に出す名前（上の階層から「 / 」でつなぐ） */
+export function folderLabel(id: ID, folders: readonly NoteFolder[]): string {
+  return folderPath(id, folders)
+    .map((folder) => folder.name)
+    .join(' / ');
+}

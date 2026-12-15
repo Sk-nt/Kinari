@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
@@ -35,6 +35,23 @@ async function nameFolder(page: Page, dialogName: string, name: string) {
   await expect(dialog).toBeHidden();
 }
 
+async function center(locator: Locator) {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error('要素が見つかりません');
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
+async function drag(page: Page, source: Locator, target: Locator) {
+  const from = await center(source);
+  const to = await center(target);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x + 10, from.y + 10, { steps: 5 });
+  await page.mouse.move(to.x, to.y, { steps: 20 });
+  await page.mouse.move(to.x, to.y + 2, { steps: 2 });
+  await page.mouse.up();
+}
+
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
@@ -61,9 +78,20 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await expect(title).toBeFocused();
   await page.keyboard.type('定例の議事録');
   await page.keyboard.press('Enter');
-  await page.getByRole('textbox', { name: '本文（Markdown）' }).fill('# 議題\n- 予算');
-  await page.getByRole('button', { name: 'プレビュー' }).click();
-  await expect(page.getByRole('heading', { name: '議題' })).toBeVisible();
+
+  // 本文：大きさと太字をボタンで付ける
+  const body = page.getByRole('textbox', { name: '本文', exact: true });
+  const toolbar = page.getByRole('toolbar', { name: '書式' });
+  await body.click();
+  await page.keyboard.type('議題');
+  await toolbar.getByRole('combobox', { name: '文字の大きさ' }).selectOption('大見出し');
+  await expect(body.getByRole('heading', { name: '議題' })).toBeVisible();
+  await page.keyboard.press('End');
+  await page.keyboard.press('Enter');
+  await toolbar.getByRole('button', { name: '太字' }).click();
+  await expect(toolbar.getByRole('button', { name: '太字' })).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.type('予算');
+  await expect(body.locator('strong')).toHaveText('予算');
 
   // タスクを名前で探して紐づける
   await page.getByRole('searchbox', { name: '紐づけるタスクを探す' }).fill('見積');
@@ -76,6 +104,17 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await page.reload();
   await expect(title).toHaveValue('定例の議事録');
   await expect(linked.getByRole('button', { name: '見積もり', exact: true })).toBeVisible();
+  await expect(body.getByRole('heading', { name: '議題' })).toBeVisible();
+  await expect(body.locator('strong')).toHaveText('予算');
+
+  // フォルダは名前で探して選べる
+  const picker = page.getByRole('combobox', { name: 'フォルダ', exact: true });
+  await expect(picker).toHaveValue('仕事 / 会議');
+  await picker.click();
+  await picker.fill('仕事');
+  await page.getByRole('option', { name: '仕事', exact: true }).click();
+  await expect(picker).toHaveValue('仕事');
+  await expect(page.getByRole('navigation', { name: 'ノートの場所' })).not.toContainText('会議');
 
   // タスクの詳細パネルにも「関連ノート」として出て、押すとノートに戻る
   await linked.getByRole('button', { name: '見積もり', exact: true }).click();
@@ -135,4 +174,29 @@ test('タスクの詳細パネルから、紐づいたノートを作れる', as
   const palette = page.getByRole('dialog', { name: 'コマンドパレット' });
   await palette.getByRole('combobox').fill('持ち物');
   await expect(palette.getByRole('option', { name: /持ち物リスト/ })).toBeVisible();
+});
+
+test('ノートのカードをフォルダのカードへドラッグすると、そのフォルダに入る', async ({ page }) => {
+  await nav(page).getByRole('button', { name: 'フォルダを追加' }).click();
+  await nameFolder(page, 'フォルダを追加', '資料');
+  await nav(page).getByRole('button', { name: 'ノートを追加' }).click();
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+  await page.keyboard.type('あとで読む');
+  await page.keyboard.press('Enter');
+
+  await nav(page)
+    .getByRole('link', { name: /^すべてのノート/ })
+    .click();
+  const main = page.getByRole('main');
+  const folderCard = main.getByRole('link', { name: /^資料/ });
+  const card = main
+    .getByRole('list', { name: 'すべてのノートのノート' })
+    .getByRole('link', { name: 'あとで読む' });
+  await expect(folderCard).toContainText('ノート 0 件');
+  await expectAccessible(page, 'ノートの一覧');
+
+  await drag(page, card, folderCard);
+  await expect(page.getByText('「あとで読む」をフォルダ「資料」に移しました')).toBeVisible();
+  await expect(folderCard).toContainText('ノート 1 件');
+  await expect(card).toContainText('資料');
 });

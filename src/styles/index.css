@@ -18,6 +18,13 @@
   --color-on-ai: #ffffff;
   /* ダイアログの後ろを暗くする幕 */
   --color-scrim: rgb(17 24 39 / 0.3);
+  /* ノート本文の文字色（白い背景で 4.5:1 以上） */
+  --note-red: #c62828;
+  --note-orange: #c2410c;
+  --note-green: #047857;
+  --note-blue: #1d4ed8;
+  --note-purple: #6d28d9;
+  --note-gray: #5d6470;
 
   --font-sans:
     'Segoe UI', -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Hiragino Kaku Gothic ProN',
@@ -47,6 +54,13 @@ html.dark {
   --color-ai-soft: #262a3d;
   --color-on-ai: #141d30;
   --color-scrim: rgb(0 0 0 / 0.55);
+  /* ノート本文の文字色（暗い背景で 4.5:1 以上） */
+  --note-red: #fca5a5;
+  --note-orange: #fdba74;
+  --note-green: #6ee7b7;
+  --note-blue: #93c5fd;
+  --note-purple: #c4b5fd;
+  --note-gray: #a1a1aa;
   --color-red-50: color-mix(in oklab, #ef4444 14%, #1f1f22);
   --color-red-100: color-mix(in oklab, #ef4444 24%, #1f1f22);
   --color-red-200: color-mix(in oklab, #ef4444 34%, #1f1f22);
@@ -192,6 +206,25 @@ html.dark {
   .markdown pre code {
     background: none;
     padding: 0;
+  }
+  /* ノートの書式つき本文（Tiptap）。見出しは h3〜h5 を「大・中・小見出し」に使う */
+  .rich-text h3 {
+    font-size: 1.375rem;
+  }
+  .rich-text h4 {
+    font-size: 1.2rem;
+  }
+  .rich-text h5 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.4;
+    margin-top: 1.4em;
+  }
+  .rich-text u {
+    text-underline-offset: 2px;
+  }
+  .rich-text a {
+    cursor: pointer;
   }
   .markdown table {
     border-collapse: collapse;

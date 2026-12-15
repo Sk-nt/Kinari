@@ -7,9 +7,9 @@ import {
 import { PageHeader } from '../../components/PageHeader';
 import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { childFolders, folderPath, noteTitle } from '../../domain/notes';
+import { childFolders, folderPath } from '../../domain/notes';
+import { NoteBoard } from '../../features/notes/NoteBoard';
 import { createNoteAndOpen } from '../../features/notes/noteActions';
-import { excerpt, formatUpdatedAt } from '../../features/notes/format';
 import { useNoteFolders, useNotes } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { PageContainer } from './PageContainer';
@@ -52,9 +52,8 @@ export function NotesPage() {
   }
 
   const path = folder ? folderPath(folder.id, folders.data) : [];
-  const subfolders = folder ? childFolders(folder.id, folders.data) : [];
+  const shownFolders = childFolders(folder?.id ?? null, folders.data);
   const list = folder ? notes.data.filter((note) => note.folderId === folder.id) : notes.data;
-  const folderNames = new Map(folders.data.map((f) => [f.id, f.name]));
   const title = folder ? folder.name : 'すべてのノート';
 
   const addButton = (
@@ -88,25 +87,7 @@ export function NotesPage() {
       )}
       <PageHeader title={title} actions={addButton} />
 
-      {subfolders.length > 0 && (
-        <section aria-label="中のフォルダ" className="mb-6">
-          <ul className="flex flex-wrap gap-2">
-            {subfolders.map((f) => (
-              <li key={f.id}>
-                <Link
-                  to={`/notes/folders/${f.id}`}
-                  className="inline-flex min-h-9 items-center gap-2 rounded-md border border-line bg-paper-raised px-3 text-sm text-ink hover:bg-paper-sunken"
-                >
-                  <Folder aria-hidden="true" className="size-4 text-ink-muted" />
-                  {f.name}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {list.length === 0 ? (
+      {list.length === 0 && shownFolders.length === 0 ? (
         <EmptyState
           icon={<Notebook />}
           title={folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
@@ -114,36 +95,19 @@ export function NotesPage() {
           action={addButton}
         />
       ) : (
-        <ul aria-label={`${title}のノート`} className="divide-y divide-line border-y border-line">
-          {list.map((note) => {
-            const text = excerpt(note.body);
-            const folderName = note.folderId === null ? null : folderNames.get(note.folderId);
-            return (
-              <li key={note.id}>
-                <Link
-                  to={`/notes/${note.id}`}
-                  className="block space-y-1 px-2 py-3 hover:bg-paper-sunken"
-                >
-                  <span className="block truncate text-sm font-medium text-ink">
-                    {noteTitle(note)}
-                  </span>
-                  {text !== '' && (
-                    <span className="block truncate text-xs text-ink-muted">{text}</span>
-                  )}
-                  <span className="flex flex-wrap gap-x-3 text-xs text-ink-muted">
-                    <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
-                    {!folder && folderName !== undefined && folderName !== null && (
-                      <span>{folderName}</span>
-                    )}
-                    {note.taskIds.length > 0 && (
-                      <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>
-                    )}
-                  </span>
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
+        <NoteBoard
+          title={title}
+          notes={list}
+          allNotes={notes.data}
+          folders={folders.data}
+          shownFolders={shownFolders}
+          showFolderName={!folder}
+          emptyNotes={
+            <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+              {folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
+            </p>
+          }
+        />
       )}
     </PageContainer>
   );
