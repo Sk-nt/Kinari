@@ -8,7 +8,7 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: 0, // 一時的に 0（失敗の内容をすべて読めるように）。調査が終わったら isCI ? 2 : 0 に戻す
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${String(PORT)}/Ledger/`,
