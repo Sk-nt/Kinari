@@ -17,11 +17,18 @@ export async function menu(page: Page): Promise<Locator> {
         url: location.href,
         bodyPointer: document.body.style.pointerEvents,
         bodyChildren: [...document.body.children].map((el) =>
-          [el.tagName, el.getAttribute('aria-hidden'), el.getAttribute('role'), el.getAttribute('data-state')].join(':'),
+          [
+            el.tagName,
+            el.getAttribute('aria-hidden'),
+            el.getAttribute('role'),
+            el.getAttribute('data-state'),
+          ].join(':'),
         ),
         active: document.activeElement?.outerHTML.slice(0, 60),
       }));
-      throw new Error(`メニューを開けない: ${JSON.stringify(state)} / ${String(error).slice(0, 300)}`);
+      throw new Error(
+        `メニューを開けない: ${JSON.stringify(state)} / ${String(error).slice(0, 300)}`,
+      );
     }
   }
   return nav;
