@@ -74,7 +74,8 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
                 // （開いた画面の入力欄、たとえば新しいノートのタイトルからフォーカスを奪わないように）
                 onCloseAutoFocus={(event) => {
                   // HashRouter なので、いまの画面は # のあと
-                  const current = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+                  const hashPath = window.location.hash.slice(1).split('?')[0] ?? '';
+                  const current = hashPath === '' ? '/' : hashPath;
                   if (current !== openedFromRef.current) event.preventDefault();
                 }}
                 className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-paper-sunken shadow-xl focus:outline-none"
