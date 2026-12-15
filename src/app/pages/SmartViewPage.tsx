@@ -1,4 +1,7 @@
-import { CheckCircleIcon as CheckCircle, ConfettiIcon as PartyPopper } from '../../components/icons';
+import {
+  CheckCircleIcon as CheckCircle,
+  ConfettiIcon as PartyPopper,
+} from '../../components/icons';
 import type { ReactNode } from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/ui/States';
