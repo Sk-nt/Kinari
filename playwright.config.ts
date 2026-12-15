@@ -11,7 +11,7 @@ export default defineConfig({
   retries: isCI ? 2 : 0,
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://localhost:${String(PORT)}/Kinari/`,
+    baseURL: `http://localhost:${String(PORT)}/Ledger/`,
     trace: 'on-first-retry',
     // Service Worker はテストの邪魔にならないよう止める（pwa.spec.ts だけで動かす）
     serviceWorkers: 'block',
@@ -19,7 +19,7 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
     command: `npm run preview -- --port ${String(PORT)} --strictPort`,
-    url: `http://localhost:${String(PORT)}/Kinari/`,
+    url: `http://localhost:${String(PORT)}/Ledger/`,
     reuseExistingServer: !isCI,
   },
 });

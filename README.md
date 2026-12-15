@@ -3,7 +3,7 @@
 余白を大切にした、個人用のタスク管理 Web アプリです。
 ひとつのタスク一覧を、ボード・カレンダー・タイムライン・リストなど好きな形で眺められます。
 
-- 公開ページ：https://sk-nt.github.io/Kinari/
+- 公開ページ：https://sk-nt.github.io/Ledger/
 - ログイン不要。サーバーも使わず、ブラウザだけで動きます
 - 日本語の画面。PC でもスマホでも使えます
 
@@ -116,7 +116,7 @@ npm install
 npm run dev
 ```
 
-ブラウザで表示された URL（例：http://localhost:5173/Kinari/ ）を開きます。
+ブラウザで表示された URL（例：http://localhost:5173/Ledger/ ）を開きます。
 
 ### よく使うコマンド
 
