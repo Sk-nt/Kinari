@@ -51,7 +51,12 @@ export function FolderPicker({
 
   function openList() {
     setQuery('');
-    setActive(Math.max(0, all.slice(0, MAX_OPTIONS).findIndex((o) => o.id === value)));
+    setActive(
+      Math.max(
+        0,
+        all.slice(0, MAX_OPTIONS).findIndex((o) => o.id === value),
+      ),
+    );
     setOpen(true);
   }
 

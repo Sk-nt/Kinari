@@ -89,7 +89,10 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await page.keyboard.press('End');
   await page.keyboard.press('Enter');
   await toolbar.getByRole('button', { name: '太字' }).click();
-  await expect(toolbar.getByRole('button', { name: '太字' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(toolbar.getByRole('button', { name: '太字' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await page.keyboard.type('予算');
   await expect(body.locator('strong')).toHaveText('予算');
 

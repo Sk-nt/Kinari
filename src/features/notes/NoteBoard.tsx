@@ -92,7 +92,8 @@ export function NoteBoard({
         ? `「${noteName(active.id)}」を元の場所に戻しました。`
         : `「${noteName(active.id)}」をフォルダ「${name}」に入れました。`;
     },
-    onDragCancel: ({ active }) => `移動を取り消し、「${noteName(active.id)}」を元の場所に戻しました。`,
+    onDragCancel: ({ active }) =>
+      `移動を取り消し、「${noteName(active.id)}」を元の場所に戻しました。`,
   };
 
   function handleDragEnd({ active, over }: DragEndEvent) {
@@ -203,15 +204,11 @@ function NoteCard({ note, folderName }: { note: Note; folderName: string | undef
     >
       <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
       <span id={describedBy} className="contents">
-        <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">
-          {text}
-        </span>
+        <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
         <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
           <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
           {folderName !== undefined && <span>{folderName}</span>}
-          {note.taskIds.length > 0 && (
-            <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>
-          )}
+          {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
         </span>
       </span>
     </Link>
