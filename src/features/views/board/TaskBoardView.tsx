@@ -23,10 +23,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { ColorBadge } from '../../../components/ColorBadge';
-import {
-  ArrowUpIcon as ArrowUp,
-  CheckCircleIcon as CheckCircle,
-} from '../../../components/icons';
+import { ArrowUpIcon as ArrowUp, CheckCircleIcon as CheckCircle } from '../../../components/icons';
 import {
   groupTasksByStatus,
   planCardMove,
