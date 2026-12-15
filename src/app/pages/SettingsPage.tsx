@@ -6,6 +6,7 @@ import { ProjectSettings } from '../../features/settings/ProjectSettings';
 import { ShortcutSettings } from '../../features/settings/ShortcutSettings';
 import { wantsShortcuts } from '../../features/shortcuts/openShortcuts';
 import { StatusSettings } from '../../features/settings/StatusSettings';
+import { SyncSettings } from '../../features/settings/SyncSettings';
 import { TagSettings } from '../../features/settings/TagSettings';
 import { ThemeSettings } from '../../features/settings/ThemeSettings';
 import { TrashSettings } from '../../features/settings/TrashSettings';
@@ -44,6 +45,9 @@ export function SettingsPage() {
   return (
     <PageContainer>
       <PageHeader title="設定" />
+      <Section title="同期">
+        <SyncSettings />
+      </Section>
       <Section title="表示テーマ">
         <ThemeSettings />
       </Section>

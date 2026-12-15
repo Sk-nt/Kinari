@@ -137,3 +137,12 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
   await page.reload();
   await expect(page.getByText('ゴミ箱は空です')).toBeVisible();
 });
+
+test('同期の接続先がないビルドでは、設定の「同期」で使えないことを伝え、ログインのボタンを出さない', async ({
+  page,
+}) => {
+  await page.goto('./#/settings');
+  const sync = page.getByRole('region', { name: '同期' });
+  await expect(sync.getByText('このビルドでは同期を使えません')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Google でログイン' })).toHaveCount(0);
+});

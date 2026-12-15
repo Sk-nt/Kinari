@@ -51,6 +51,12 @@ jobs:
 
       - name: ビルド
         run: npm run build
+        # 同期（Firebase）の接続先。公開の識別子なので Secrets ではなく Variables に置く。未設定なら同期の機能を出さない
+        env:
+          VITE_FIREBASE_API_KEY: ${{ vars.VITE_FIREBASE_API_KEY }}
+          VITE_FIREBASE_AUTH_DOMAIN: ${{ vars.VITE_FIREBASE_AUTH_DOMAIN }}
+          VITE_FIREBASE_PROJECT_ID: ${{ vars.VITE_FIREBASE_PROJECT_ID }}
+          VITE_FIREBASE_APP_ID: ${{ vars.VITE_FIREBASE_APP_ID }}
 
       - name: Playwright のブラウザを準備
         run: npx playwright install --with-deps chromium

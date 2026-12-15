@@ -1,0 +1,232 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { openKinariDB, type KinariDB } from '../data/dexie';
+import { COLOR_TOKENS, type Project, type Tag } from '../domain/types';
+import { createId } from '../lib/id';
+import { SyncEngine, hasUserData, readLocal, type InitialChoice } from './engine';
+import { createSyncMiddleware } from './middleware';
+import { createOutbox, type Outbox } from './outbox';
+import type { RemoteStore, RemoteTableEvent } from './remote';
+import { SYNC_TABLES, type SyncRecord, type SyncSnapshot, type SyncTable } from './tables';
+
+/** メモリの中のクラウド。subscribe した相手に、書き込みを知らせる */
+function memoryRemote() {
+  const data = new Map<SyncTable, Map<string, SyncRecord>>(
+    SYNC_TABLES.map((name) => [name, new Map()]),
+  );
+  const listeners = new Map<SyncTable, ((event: RemoteTableEvent) => void)[]>();
+  const tableOf = (name: SyncTable) => data.get(name) ?? new Map<string, SyncRecord>();
+  const remote: RemoteStore = {
+    getAll: () =>
+      Promise.resolve(
+        Object.fromEntries(
+          SYNC_TABLES.map((name) => [name, [...tableOf(name).values()]]),
+        ) as SyncSnapshot,
+      ),
+    write(name, records, removeIds) {
+      for (const record of records) tableOf(name).set(record.id, structuredClone(record));
+      for (const id of removeIds) tableOf(name).delete(id);
+      return Promise.resolve();
+    },
+    subscribe(name, listener) {
+      listeners.set(name, [...(listeners.get(name) ?? []), listener]);
+      listener({ initial: true, upserts: [...tableOf(name).values()], removedIds: [] });
+      return () => {
+        listeners.set(
+          name,
+          (listeners.get(name) ?? []).filter((item) => item !== listener),
+        );
+      };
+    },
+  };
+  /** ほかの端末が書いたことにする */
+  function external(name: SyncTable, upserts: SyncRecord[], removedIds: string[] = []) {
+    for (const record of upserts) tableOf(name).set(record.id, record);
+    for (const id of removedIds) tableOf(name).delete(id);
+    for (const listener of listeners.get(name) ?? []) {
+      listener({ initial: false, upserts, removedIds });
+    }
+  }
+  return { remote, data: tableOf, external };
+}
+
+function memoryStorage(): Storage {
+  const map = new Map<string, string>();
+  return {
+    get length() {
+      return map.size;
+    },
+    clear: () => {
+      map.clear();
+    },
+    getItem: (key) => map.get(key) ?? null,
+    key: (index) => [...map.keys()][index] ?? null,
+    removeItem: (key) => {
+      map.delete(key);
+    },
+    setItem: (key, value) => {
+      map.set(key, value);
+    },
+  };
+}
+
+const project = (id: string, name: string): Project => ({
+  id,
+  name,
+  color: COLOR_TOKENS[0],
+  icon: '',
+  archived: false,
+  order: 0,
+  createdAt: '2026-12-01T00:00:00.000Z',
+  updatedAt: '2026-12-01T00:00:00.000Z',
+});
+
+/** 書き込みが落ち着く（liveQuery やイベントが回る）まで待つ */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+let db: KinariDB;
+let outbox: Outbox;
+let engine: SyncEngine | null;
+
+function setup(remote: RemoteStore, choice: InitialChoice = 'useCloud') {
+  engine = new SyncEngine({
+    db,
+    remote,
+    outbox,
+    chooseInitial: () => Promise.resolve(choice),
+    onPhase: () => undefined,
+    flushDelayMs: 0,
+  });
+  return engine;
+}
+
+beforeEach(async () => {
+  outbox = createOutbox(memoryStorage(), 'outbox');
+  engine = null;
+  db = openKinariDB(`sync-test-${createId()}`);
+  db.use(
+    createSyncMiddleware((change) => {
+      engine?.noteLocalChange(change.table, change.ids);
+    }),
+  );
+  await db.open();
+});
+
+afterEach(async () => {
+  engine?.stop();
+  await db.delete();
+});
+
+describe('初めてつなぐとき', () => {
+  it('クラウドが空なら、この端末のデータを上げる', async () => {
+    await db.projects.add(project('p1', '仕事'));
+    const { remote, data } = memoryRemote();
+    expect(await setup(remote).link()).toBe(true);
+    expect(data('projects').get('p1')?.name).toBe('仕事');
+    // 既定のステータスも上がる
+    expect(data('statuses').size).toBeGreaterThan(0);
+  });
+
+  it('この端末を使っていなければ、クラウドのデータを受け取る（既定のステータスも置き換わる）', async () => {
+    const { remote, external } = memoryRemote();
+    external('projects', [project('p9', '家')]);
+    external('statuses', [{ id: 's9' }]);
+    await setup(remote).link();
+    const local = await readLocal(db);
+    expect(local.projects.map((p) => p.id)).toEqual(['p9']);
+    expect(local.statuses.map((s) => s.id)).toEqual(['s9']);
+  });
+
+  it('両方にデータがあれば聞き、「この端末」を選ぶとクラウドを置き換える', async () => {
+    await db.projects.add(project('mine', '端末'));
+    const { remote, external, data } = memoryRemote();
+    external('projects', [project('theirs', 'クラウド')]);
+    await setup(remote, 'useDevice').link();
+    expect([...data('projects').keys()]).toEqual(['mine']);
+  });
+
+  it('やめるを選ぶと、どちらも変えない', async () => {
+    await db.projects.add(project('mine', '端末'));
+    const { remote, external, data } = memoryRemote();
+    external('projects', [project('theirs', 'クラウド')]);
+    expect(await setup(remote, 'cancel').link()).toBe(false);
+    expect([...data('projects').keys()]).toEqual(['theirs']);
+    expect((await readLocal(db)).projects.map((p) => p.id)).toEqual(['mine']);
+  });
+});
+
+describe('つないだあと', () => {
+  it('端末の追加・変更・削除をクラウドへ送る', async () => {
+    const { remote, data } = memoryRemote();
+    const sync = setup(remote);
+    await sync.link();
+    sync.start();
+
+    await db.projects.add(project('p1', '仕事'));
+    await settle();
+    await sync.flushNow();
+    expect(data('projects').get('p1')?.name).toBe('仕事');
+
+    await db.projects.update('p1', { name: '仕事（新）' });
+    await settle();
+    await sync.flushNow();
+    expect(data('projects').get('p1')?.name).toBe('仕事（新）');
+
+    await db.projects.delete('p1');
+    await settle();
+    await sync.flushNow();
+    expect(data('projects').has('p1')).toBe(false);
+    expect(outbox.pending()).toEqual([]);
+  });
+
+  it('ほかの端末の変更を受け取り、それをクラウドへ送り返さない', async () => {
+    const { remote, external } = memoryRemote();
+    const sync = setup(remote);
+    await sync.link();
+    sync.start();
+
+    external('projects', [project('p2', '家')]);
+    await settle();
+    expect((await db.projects.get('p2'))?.name).toBe('家');
+    expect(outbox.pending()).toEqual([]);
+
+    external('projects', [], ['p2']);
+    await settle();
+    expect(await db.projects.get('p2')).toBeUndefined();
+  });
+
+  it('まだ送っていない記録は、受け取った古い内容で上書きしない', async () => {
+    const { remote, external } = memoryRemote();
+    const sync = setup(remote);
+    await sync.link();
+    // start しないので、変更は送られずに控えに残る
+    await db.projects.add(project('p3', '端末の名前'));
+    await settle();
+    expect(outbox.has('projects', 'p3')).toBe(true);
+
+    sync.start();
+    external('projects', [project('p3', '古い名前')]);
+    await settle();
+    expect((await db.projects.get('p3'))?.name).toBe('端末の名前');
+  });
+
+  it('つないでいない間にほかの端末で消された記録は、つないだときに消える', async () => {
+    const { remote, external } = memoryRemote();
+    external('projects', [project('gone', '消える')]);
+    const sync = setup(remote);
+    await sync.link();
+    external('projects', [], ['gone']);
+    sync.stop();
+    sync.start();
+    await settle();
+    expect(await db.projects.get('gone')).toBeUndefined();
+  });
+});
+
+describe('hasUserData', () => {
+  it('ステータスだけなら、まだ使っていないとみなす', async () => {
+    expect(hasUserData(await readLocal(db))).toBe(false);
+    const tag: Tag = { id: 't1', name: 'a', color: COLOR_TOKENS[0] };
+    await db.tags.add(tag);
+    expect(hasUserData(await readLocal(db))).toBe(true);
+  });
+});

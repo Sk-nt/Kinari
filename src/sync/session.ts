@@ -1,0 +1,147 @@
+import type { Auth } from 'firebase/auth';
+import { createStore } from 'zustand/vanilla';
+import type { KinariDB } from '../data/dexie/db';
+import { readFirebaseConfig, type FirebaseConfig } from './config';
+import type { InitialChoice, SyncEngine, SyncPhase } from './engine';
+import type { LocalChange } from './middleware';
+import { createOutbox } from './outbox';
+import type { SyncUser } from './firebase';
+
+/** この端末がどのアカウントのクラウドとつながっているか（つないだあとの変更だけを送る） */
+const LINKED_KEY = 'ledger:sync-linked';
+const OUTBOX_KEY = 'ledger:sync-outbox';
+
+export type SyncStatus = 'unavailable' | 'loading' | 'signedOut' | SyncPhase;
+
+export interface SyncState {
+  status: SyncStatus;
+  user: SyncUser | null;
+  /** 最後に起きた問題（画面に出す文） */
+  problem: string | null;
+  /** 端末とクラウドの両方にデータがあり、どちらを残すかを聞いている */
+  asking: boolean;
+}
+
+export const syncStore = createStore<SyncState>()(() => ({
+  status: 'loading',
+  user: null,
+  problem: null,
+  asking: false,
+}));
+
+const outbox = createOutbox(localStorage, OUTBOX_KEY);
+let engine: SyncEngine | null = null;
+let answer: ((choice: InitialChoice) => void) | null = null;
+let auth: Auth | null = null;
+
+function describe(error: unknown): string {
+  if (!navigator.onLine) return 'オフラインです。つながったら自動で送ります。';
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+  if (code.includes('permission-denied')) {
+    return 'クラウドへの書き込みが許可されていません（Firebase のセキュリティルールを確認してください）。';
+  }
+  if (code.includes('popup-closed-by-user') || code.includes('cancelled-popup-request')) {
+    return 'ログインを取りやめました。';
+  }
+  if (code.includes('unauthorized-domain')) {
+    return 'このアドレスからのログインが許可されていません（Firebase の承認済みドメインを確認してください）。';
+  }
+  return '同期できませんでした。しばらくしてからもう一度お試しください。';
+}
+
+function setPhase(phase: SyncPhase, error?: unknown) {
+  syncStore.setState({
+    status: phase,
+    problem: phase === 'error' || phase === 'offline' ? describe(error) : null,
+  });
+  if (error !== undefined) console.error('同期の問題', error);
+}
+
+/** 端末で記録が変わったとき（ミドルウェアから）。つないでいる端末なら、送る予定に入れる */
+export function noteLocalChange(change: LocalChange): void {
+  if (engine) engine.noteLocalChange(change.table, change.ids);
+  else if (localStorage.getItem(LINKED_KEY) !== null) {
+    // 起動直後でまだログインの確認が終わっていなくても、変更は控えておく
+    for (const id of change.ids) outbox.add(change.table, id);
+  }
+}
+
+/** 両方にデータがあったときの答え（画面のボタンから） */
+export function answerInitialChoice(choice: InitialChoice): void {
+  syncStore.setState({ asking: false });
+  answer?.(choice);
+  answer = null;
+}
+
+async function connect(db: KinariDB, config: FirebaseConfig, user: SyncUser): Promise<void> {
+  const firebase = await import('./firebase');
+  const { SyncEngine } = await import('./engine');
+  const remote = firebase.createFirestoreRemote(firebase.getFirebase(config).firestore, user.uid);
+  const next = new SyncEngine({
+    db,
+    remote,
+    outbox,
+    onPhase: setPhase,
+    chooseInitial: () =>
+      new Promise<InitialChoice>((resolve) => {
+        answer = resolve;
+        syncStore.setState({ asking: true });
+      }),
+  });
+  if (localStorage.getItem(LINKED_KEY) !== user.uid) {
+    const linked = await next.link();
+    if (!linked) {
+      await signOutOfSync();
+      return;
+    }
+    localStorage.setItem(LINKED_KEY, user.uid);
+  }
+  engine = next;
+  next.start();
+}
+
+/** 起動時に 1 度呼ぶ。設定がなければ何もしない（同期の機能を出さない） */
+export async function startSync(db: KinariDB): Promise<void> {
+  const config = readFirebaseConfig();
+  if (!config) {
+    syncStore.setState({ status: 'unavailable' });
+    return;
+  }
+  const firebase = await import('./firebase');
+  auth = firebase.getFirebase(config).auth;
+  firebase.watchUser(auth, (user) => {
+    engine?.stop();
+    engine = null;
+    syncStore.setState({ user, status: user ? 'connecting' : 'signedOut', problem: null });
+    if (user) {
+      connect(db, config, user).catch((error: unknown) => {
+        setPhase('error', error);
+      });
+    }
+  });
+  window.addEventListener('online', () => {
+    void engine?.flushNow();
+  });
+}
+
+export async function signInToSync(): Promise<void> {
+  if (!auth) return;
+  const firebase = await import('./firebase');
+  try {
+    await firebase.signInWithGoogle(auth);
+  } catch (error: unknown) {
+    syncStore.setState({ problem: describe(error) });
+  }
+}
+
+/** ログアウトする。端末のデータは残し、次にログインしたときにまたどちらを残すかを決める */
+export async function signOutOfSync(): Promise<void> {
+  engine?.stop();
+  engine = null;
+  localStorage.removeItem(LINKED_KEY);
+  outbox.clear();
+  if (!auth) return;
+  const firebase = await import('./firebase');
+  await firebase.signOutUser(auth);
+}

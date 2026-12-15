@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Ledger の同期用。ログインした人は、自分の場所（users/自分の uid/…）だけを読み書きできる。
+// Firebase コンソールの「Firestore Database」→「ルール」に、この内容を貼り付けて公開する。
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
