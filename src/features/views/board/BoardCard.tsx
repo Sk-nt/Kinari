@@ -271,7 +271,10 @@ export function StaticTaskCard({
           onClick={() => {
             onOpen(task.id);
           }}
-          className={cx(cardClass, 'w-full text-left transition-shadow hover:shadow-md hover:ring-line')}
+          className={cx(
+            cardClass,
+            'w-full text-left transition-shadow hover:shadow-md hover:ring-line',
+          )}
         >
           <CardBody task={task} statuses={statuses} tags={tags} now={now} />
         </button>
