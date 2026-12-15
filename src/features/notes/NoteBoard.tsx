@@ -204,6 +204,8 @@ export function NoteBoard({
   function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
     if (event.button !== 0 || event.pointerType !== 'mouse') return;
     if (!(event.target instanceof Element) || event.target.closest(NO_BAND_SELECTOR)) return;
+    // メニューや小窓はポータルで別の所に出るが、React のイベントはここまで届く。画面上でこの中のときだけ
+    if (!event.currentTarget.contains(event.target)) return;
     event.currentTarget.setPointerCapture(event.pointerId);
     const adding = event.ctrlKey || event.metaKey || event.shiftKey;
     bandStartRef.current = {
