@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -140,8 +141,7 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   ).toBeVisible();
   await expect(card(page, '終わらせる')).toHaveCount(0);
 
-  await page
-    .getByRole('navigation', { name: 'メインメニュー' })
+  await (await menu(page))
     .getByRole('link', { name: '完了', exact: true })
     .click();
   await page.getByRole('button', { name: 'リスト', exact: true }).click();
@@ -211,6 +211,14 @@ test('列の高さは画面に合わせて決まり、多いときは列の中�
   await expect(first).toBeInViewport();
   await expect(back).toBeHidden();
   await expect(first).toBeFocused();
+
+  // 画面の大枠（メインの領域）はスクロールしない。リストでも、表の中だけがスクロールする
+  const main = page.getByRole('main');
+  const mainOverflow = () => main.evaluate((el) => el.scrollHeight - el.clientHeight);
+  expect(await mainOverflow()).toBeLessThanOrEqual(0);
+  await page.getByRole('button', { name: 'リスト', exact: true }).click();
+  await expect(page.getByRole('table', { name: 'すべてのタスク' })).toBeVisible();
+  expect(await mainOverflow()).toBeLessThanOrEqual(0);
 });
 
 test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({

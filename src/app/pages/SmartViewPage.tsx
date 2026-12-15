@@ -45,7 +45,7 @@ export function SmartViewPage({ view }: { view: SmartViewId }) {
   };
 
   return (
-    <PageContainer>
+    <PageContainer fill>
       <PageHeader title={label} description={DESCRIPTIONS[view]} actions={<AddTaskButton />} />
       {settings.layout === 'table' && (
         <div

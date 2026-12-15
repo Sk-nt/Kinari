@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { selectedOption } from './taskTable';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -27,11 +28,10 @@ async function addTask(
   await expect(dialog).toBeHidden();
 }
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'メインメニュー' });
 
 /** 「すべてのタスク」の上の未分類の欄を開く */
 async function openInbox(page: Page) {
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのタスク/ })
     .click();
   await page.getByRole('button', { name: '仕分ける', exact: true }).click();
@@ -44,7 +44,7 @@ async function expectNoUntriaged(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのタスク/ })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
@@ -76,7 +76,7 @@ test('優先度を決めずに追加すると未分類になり、2 分で終わ
   await addTask(page, 'すぐ終わる');
   await addTask(page, '決めてあること', { priority: '中' });
   await expect(
-    nav(page).getByRole('link', { name: /^すべてのタスク\s*（未分類\s*1\s*件）$/ }),
+    (await menu(page)).getByRole('link', { name: /^すべてのタスク\s*（未分類\s*1\s*件）$/ }),
   ).toBeVisible();
 
   await openInbox(page);
@@ -162,7 +162,7 @@ test('実行しないものはメモとして残せ、「元に戻す」で未�
   await reply(page, G1, false);
   await page.getByRole('button', { name: 'メモとして残す' }).click();
   // 完了のステータスになるので、「すべてのタスク」ではなく「完了」に出る
-  await nav(page).getByRole('link', { name: '完了', exact: true }).click();
+  await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
   await expect(
     page.getByRole('checkbox', { name: '「参考のリンク」を未完了に戻す' }),
   ).toBeChecked();

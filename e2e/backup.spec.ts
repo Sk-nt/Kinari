@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { taskRows, titleField } from './taskTable';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -19,8 +20,7 @@ async function openSettings(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await page
-    .getByRole('navigation', { name: 'メインメニュー' })
+  await (await menu(page))
     .getByRole('link', { name: 'すべてのタスク' })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -65,13 +66,13 @@ test('毎週の繰り返しを完了にすると、次回分ができ、取り�
   await expect(list(page).getByText(/繰り返し：毎週/)).toHaveCount(1);
 
   // 「完了」で未完了に戻すと、作った次回分は消える
-  const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+  const nav = await menu(page);
   await nav.getByRole('link', { name: '完了', exact: true }).click();
   await page
     .getByRole('table', { name: '完了' })
     .getByRole('checkbox', { name: '「週次の振り返り」を未完了に戻す' })
     .click();
-  await nav.getByRole('link', { name: 'すべてのタスク' }).click();
+  await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
   await expect(
     list(page).getByRole('textbox', { name: '「週次の振り返り」のタイトル' }),
   ).toHaveCount(1);

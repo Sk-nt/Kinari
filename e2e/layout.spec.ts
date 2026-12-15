@@ -3,13 +3,19 @@ import { expect, test } from '@playwright/test';
 test.describe('パソコンの画面幅', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('サイドバーから設定へ移動でき、既定のステータスが表示される', async ({ page }) => {
+  test('サイドバーはメニューに収まり、設定は上のバーから開ける', async ({ page }) => {
     await page.goto('./');
+    // サイドバーは、パソコンの画面幅でもメニューの中
     const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+    await expect(nav).toBeHidden();
+    await page.getByRole('button', { name: 'メニューを開く' }).click();
     await expect(nav.getByRole('link', { name: 'すべてのタスク' })).toHaveAttribute(
       'aria-current',
       'page',
     );
+    await page.keyboard.press('Escape');
+    await expect(nav).toBeHidden();
+    await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeFocused();
 
     await page.getByRole('link', { name: '設定' }).click();
     await expect(page).toHaveURL(/#\/settings$/);

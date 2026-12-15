@@ -26,7 +26,7 @@ export function AllTasksPage() {
   }
 
   return (
-    <PageContainer>
+    <PageContainer fill>
       <PageHeader title={LABEL} actions={<AddTaskButton />} />
       <UntriagedSection />
       <ViewToolbar settings={settings} onChange={update} />

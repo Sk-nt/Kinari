@@ -1,7 +1,7 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { ListIcon as Menu, PlusIcon as Plus, XIcon as X } from '../components/icons';
-import { useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { GearSixIcon as Gear, ListIcon as Menu, XIcon as X } from '../components/icons';
+import { useRef, useState } from 'react';
+import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/States';
 import { Toaster } from '../components/ui/Toaster';
@@ -19,63 +19,12 @@ import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
 import { useMediaQuery } from '../state/media';
 
-import { openQuickAdd } from '../state/quickAddStore';
+import { cx } from '../lib/cx';
 import { AppErrorBoundary } from './AppErrorBoundary';
+import { HeaderSlotProvider } from './headerSlot';
 
 /** クイックカレンダーを出す横幅（一覧の幅を確保するため、広い画面だけ） */
 const QUICK_CALENDAR_QUERY = '(min-width: 1440px)';
-
-function MobileHeader() {
-  const [open, setOpen] = useState(false);
-  return (
-    <header className="sticky top-0 z-30 flex items-center gap-2 border-b border-line bg-paper/95 px-2 py-2 backdrop-blur md:hidden">
-      <Dialog.Root open={open} onOpenChange={setOpen}>
-        <Dialog.Trigger asChild>
-          <Button variant="ghost" aria-label="メニューを開く" className="px-2">
-            <Menu aria-hidden="true" className="size-4" />
-          </Button>
-        </Dialog.Trigger>
-        <Dialog.Portal>
-          <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim md:hidden" />
-          <Dialog.Content
-            aria-describedby={undefined}
-            className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-paper-sunken shadow-xl focus:outline-none md:hidden"
-          >
-            <Dialog.Title className="sr-only">メニュー</Dialog.Title>
-            <Dialog.Close asChild>
-              <Button
-                variant="ghost"
-                aria-label="メニューを閉じる"
-                className="absolute top-3 right-3 px-2"
-              >
-                <X aria-hidden="true" className="size-4" />
-              </Button>
-            </Dialog.Close>
-            <Sidebar
-              onNavigate={() => {
-                setOpen(false);
-              }}
-            />
-          </Dialog.Content>
-        </Dialog.Portal>
-      </Dialog.Root>
-      <span className="flex flex-1 items-center gap-2 font-semibold text-ink">
-        <LogoMark />
-        Ledger
-      </span>
-      <Button
-        variant="ghost"
-        aria-label="新しいタスク"
-        className="px-2"
-        onClick={() => {
-          openQuickAdd();
-        }}
-      >
-        <Plus aria-hidden="true" className="size-4" />
-      </Button>
-    </header>
-  );
-}
 
 /** タスクの一覧を表示する画面か（すべてのタスク・期限切れ・プロジェクト） */
 function showsTaskCollection(pathname: string): boolean {
@@ -88,22 +37,75 @@ function showsTaskCollection(pathname: string): boolean {
 }
 
 /**
- * 表示形式（ボード・カレンダー・タイムライン・リスト）のタブと、検索窓。画面上部に固定し、どの画面でも使える。
- * 一覧のない画面（設定など）で選ぶと、その形式で「すべてのタスク」を開く。ノートの画面では出さない
+ * 画面上部のバー（どの画面でも同じ）。左にメニュー（サイドバーはここに収める）とロゴと画面ごとの差し込み口、
+ * 中央に表示形式のタブ、右に検索窓と設定。表示形式を一覧のない画面（設定など）で選ぶと、
+ * その形式で「すべてのタスク」を開く。ノートの画面ではタブを出さない
  */
-function LayoutBar() {
+function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => void }) {
   const prefs = useDisplayPrefs();
   const location = useLocation();
+  // メニューは、開いた画面にいる間だけ開いている（プロジェクトを作るなどして画面が移ったら閉じる）
+  const [openAt, setOpenAt] = useState<string | null>(null);
+  const open = openAt === location.pathname;
+  // メニューを開いたときの画面（閉じたときに画面が移っていれば、フォーカスを戻さないため）
+  const openedFromRef = useRef<string | null>(null);
+  const setOpen = (next: boolean) => {
+    if (next) openedFromRef.current = location.pathname;
+    setOpenAt(next ? location.pathname : null);
+  };
   const navigate = useNavigate();
   const onCollection = showsTaskCollection(location.pathname);
+  const onNotes = location.pathname.startsWith('/notes');
   return (
-    <div className="z-20 border-b border-line bg-paper/95 backdrop-blur md:sticky md:top-0">
-      {/* タブは中央、検索窓は右端。スマホでは検索窓をタブの上に置く */}
-      <div className="mx-auto flex w-full max-w-7xl flex-col-reverse gap-2 px-5 pt-2 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
-        <div aria-hidden="true" className="hidden md:block" />
-        <div className="min-w-0">
-          {/* ノートの画面ではタスクの表示形式は関係ないので出さない */}
-          {!location.pathname.startsWith('/notes') && (
+    <header className="z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
+        <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
+          <Dialog.Root open={open} onOpenChange={setOpen}>
+            <Dialog.Trigger asChild>
+              <Button variant="ghost" aria-label="メニューを開く" className="shrink-0 px-2">
+                <Menu aria-hidden="true" className="size-5" />
+              </Button>
+            </Dialog.Trigger>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
+              <Dialog.Content
+                aria-describedby={undefined}
+                // 画面が移って閉じたときは、メニューのボタンへフォーカスを戻さない
+                // （開いた画面の入力欄、たとえば新しいノートのタイトルからフォーカスを奪わないように）
+                onCloseAutoFocus={(event) => {
+                  // HashRouter なので、いまの画面は # のあと
+                  const current = window.location.hash.replace(/^#/, '').split('?')[0] || '/';
+                  if (current !== openedFromRef.current) event.preventDefault();
+                }}
+                className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-paper-sunken shadow-xl focus:outline-none"
+              >
+                <Dialog.Title className="sr-only">メニュー</Dialog.Title>
+                <Dialog.Close asChild>
+                  <Button
+                    variant="ghost"
+                    aria-label="メニューを閉じる"
+                    className="absolute top-3 right-3 px-2"
+                  >
+                    <X aria-hidden="true" className="size-4" />
+                  </Button>
+                </Dialog.Close>
+                <Sidebar
+                  onNavigate={() => {
+                    setOpen(false);
+                  }}
+                />
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+          <span className="flex shrink-0 items-center gap-2 font-semibold text-ink">
+            <LogoMark />
+            <span className={cx(onNotes ? 'hidden lg:inline' : 'hidden sm:inline')}>Ledger</span>
+          </span>
+          {/* ノートを開いているときは、ここにタイトルが入る */}
+          <div ref={onSlot} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
+        </div>
+        {!onNotes && (
+          <div className="order-last w-full min-w-0 md:order-none md:w-auto">
             <LayoutSwitcher
               value={prefs.layout ?? 'table'}
               onChange={(layout) => {
@@ -111,17 +113,30 @@ function LayoutBar() {
                 if (!onCollection) void navigate('/');
               }}
             />
+          </div>
+        )}
+        <div
+          className={cx(
+            'flex items-center justify-end gap-1',
+            onNotes ? 'shrink-0' : 'flex-1 basis-0',
           )}
-        </div>
-        <div className="md:flex md:justify-end md:pb-1">
+        >
           <SearchField />
+          <Link
+            to="/settings"
+            aria-label="設定"
+            title="設定"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+          >
+            <Gear aria-hidden="true" className="size-5" />
+          </Link>
         </div>
       </div>
-    </div>
+    </header>
   );
 }
 
-/** 左サイドバー＋メイン領域。スマホではサイドバーをドロワーにする */
+/** 上のバー＋メイン領域。サイドバーは、どの画面の幅でもメニュー（ドロワー）に収める */
 export function AppLayout() {
   const location = useLocation();
   useQuickAddShortcut();
@@ -130,8 +145,11 @@ export function AppLayout() {
   useApplyTheme();
   // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
   const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
+  const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
+  const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
-    <div className="min-h-dvh md:flex">
+    // 画面全体はスクロールさせず、中身の領域だけをスクロールする（タスクの画面は、さらに一覧の中だけ）
+    <div className="flex h-dvh overflow-hidden">
       <a
         href="#main"
         onClick={(event) => {
@@ -144,32 +162,35 @@ export function AppLayout() {
         メインコンテンツへ移動
       </a>
 
-      <aside className="sticky top-0 hidden h-dvh w-60 shrink-0 border-r border-line bg-paper-sunken md:block">
-        <Sidebar />
-      </aside>
-
-      <MobileHeader />
-
-      <main id="main" tabIndex={-1} className="min-w-0 flex-1 focus:outline-none">
-        <LayoutBar />
-        {/* 画面を移動したらエラー表示をリセットする */}
-        <AppErrorBoundary
-          key={location.pathname}
-          fallback={(reset) => (
-            <ErrorState
-              title="この画面を表示できませんでした"
-              description="一時的な問題の可能性があります。もう一度お試しください。"
-              action={<Button onClick={reset}>もう一度表示する</Button>}
-            />
-          )}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <AppHeader onSlot={setSlot} />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-h-0 flex-1 overflow-y-auto focus:outline-none"
         >
-          <Outlet />
-        </AppErrorBoundary>
-      </main>
+          <HeaderSlotProvider slot={slot}>
+            {/* 画面を移動したらエラー表示をリセットする */}
+            <AppErrorBoundary
+              key={location.pathname}
+              fallback={(reset) => (
+                <ErrorState
+                  title="この画面を表示できませんでした"
+                  description="一時的な問題の可能性があります。もう一度お試しください。"
+                  action={<Button onClick={reset}>もう一度表示する</Button>}
+                />
+              )}
+            >
+              <Outlet />
+            </AppErrorBoundary>
+          </HeaderSlotProvider>
+        </main>
+      </div>
 
-      {/* 右のクイックカレンダー。一覧の幅を確保するため、横幅 1440px 以上のときだけ出す */}
-      {wide && (
-        <div className="sticky top-0 h-dvh w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6">
+      {/* 右のクイックカレンダー。一覧の幅を確保するため、横幅 1440px 以上のときだけ出す。
+          ノートを編集しているときは、右にノートの設定を出すので出さない */}
+      {wide && !editingNote && (
+        <div className="h-full w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6">
           <QuickCalendar />
         </div>
       )}

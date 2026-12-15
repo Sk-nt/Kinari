@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -11,9 +12,6 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-function nav(page: Page) {
-  return page.getByRole('navigation', { name: 'メインメニュー' });
-}
 
 async function openSettings(page: Page) {
   await page.getByRole('link', { name: '設定' }).click();
@@ -21,7 +19,7 @@ async function openSettings(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await nav(page).getByRole('link', { name: 'すべてのタスク' }).click();
+  await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 }
 

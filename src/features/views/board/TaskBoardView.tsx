@@ -20,7 +20,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { ColorBadge } from '../../../components/ColorBadge';
 import { ArrowUpIcon as ArrowUp, CheckCircleIcon as CheckCircle } from '../../../components/icons';
@@ -154,9 +154,9 @@ function BoardColumnView({
   return (
     <section
       aria-label={`${status.name}（${String(tasks.length)}件）`}
-      // PC では画面の下まで（--board-top はボードの上端）、それより狭い画面では画面の 7 割までの高さにして、
+      // PC では画面の下まで（ボードの残りの高さ）、それより狭い画面では画面の 7 割までの高さにして、
       // カードが多いときは列の中でスクロールする
-      className="relative flex max-h-[70dvh] min-w-0 flex-col rounded-xl bg-paper-sunken/70 p-2 lg:h-[calc(100dvh-var(--board-top,0px)-1rem)] lg:max-h-none lg:min-h-80"
+      className="relative flex max-h-[70dvh] min-w-0 flex-col rounded-xl bg-paper-sunken/70 p-2 lg:max-h-none lg:min-h-0"
     >
       <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5">
         <ColorBadge color={status.color}>{status.name}</ColorBadge>
@@ -324,25 +324,6 @@ export function TaskBoardView({
 
   const activeTask = activeId === null ? undefined : shownTasks.find((t) => t.id === activeId);
 
-  // 列の高さを画面の下までにするため、ボードの上端の位置を CSS 変数に入れる。
-  // 上の欄（未分類・完了にする など）の開閉で位置が変わるので、ページの大きさが変わるたびに測り直す
-  const gridRef = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const grid = gridRef.current;
-    if (!grid) return;
-    const measure = () => {
-      const top = grid.getBoundingClientRect().top + window.scrollY;
-      grid.style.setProperty('--board-top', `${String(Math.round(top))}px`);
-    };
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(document.body);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, []);
 
   return (
     <DndContext
@@ -365,11 +346,10 @@ export function TaskBoardView({
       {/* 横にスクロールしなくても全部の列が見えるよう、画面幅に合わせて並べる。
           スマホは縦に積み、タブレットは 2 列、PC はステータスの数だけ横に並べる */}
       <div
-        ref={gridRef}
         role="region"
         aria-label={label}
         style={{ '--board-columns': String(columns.length) } as CSSProperties}
-        className="grid grid-cols-1 items-start gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-[repeat(var(--board-columns),minmax(0,1fr))]"
+        className="grid grid-cols-1 items-start gap-3 lg:min-h-0 lg:flex-1 lg:grid-rows-[minmax(0,1fr)] lg:items-stretch sm:grid-cols-2 lg:grid-cols-[repeat(var(--board-columns),minmax(0,1fr))]"
       >
         {columns.map((column) => (
           <BoardColumnView

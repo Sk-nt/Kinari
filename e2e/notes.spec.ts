@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
@@ -17,7 +18,6 @@ async function expectAccessible(page: Page, screen: string) {
   expect(problems, `${screen}でアクセシビリティの問題が見つかりました`).toEqual([]);
 }
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'メインメニュー' });
 
 async function addTask(page: Page, title: string) {
   await page.getByRole('heading', { level: 1 }).click();
@@ -61,13 +61,13 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await addTask(page, '見積もり');
 
   // フォルダ「仕事」と、その中の「会議」
-  await nav(page).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '仕事');
-  await nav(page).getByRole('link', { name: /^仕事/ }).click({ button: 'right' });
+  await (await menu(page)).getByRole('link', { name: /^仕事/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
   await nameFolder(page, '「仕事」の中にフォルダを追加', '会議');
 
-  await nav(page).getByRole('link', { name: /^会議/ }).click();
+  await (await menu(page)).getByRole('link', { name: /^会議/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '会議' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'フォルダの場所' })).toContainText('仕事');
   await expectAccessible(page, 'フォルダの画面');
@@ -110,8 +110,13 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await expect(body.getByRole('heading', { name: '議題' })).toBeVisible();
   await expect(body.locator('strong')).toHaveText('予算');
 
+  // タイトルは上のバー（検索窓の反対側）、フォルダや関連タスクは右のパネルにある
+  await expect(page.getByRole('banner').getByRole('textbox', { name: 'ノートのタイトル' })).toBeVisible();
+  const settings = page.getByRole('complementary', { name: 'ノートの設定' });
+  await expect(settings.getByRole('list', { name: '関連タスク' })).toBeVisible();
+
   // フォルダは名前で探して選べる
-  const picker = page.getByRole('combobox', { name: 'フォルダ', exact: true });
+  const picker = settings.getByRole('combobox', { name: 'フォルダ', exact: true });
   await expect(picker).toHaveValue('仕事 / 会議');
   await picker.click();
   await picker.fill('仕事');
@@ -131,24 +136,24 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
 });
 
 test('フォルダを消すと、中のノートは残ってフォルダなしになる', async ({ page }) => {
-  await nav(page).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '一時');
-  await nav(page).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
+  await (await menu(page)).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'ノートを追加' }).click();
   // ノートが開いてタイトル欄にフォーカスが来てから打つ
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('残したいメモ');
   await page.keyboard.press('Enter');
-  await expect(nav(page).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ })).toBeVisible();
+  await expect((await menu(page)).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ })).toBeVisible();
 
-  await nav(page).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
+  await (await menu(page)).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: '削除' }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('中のノート 1 件は消さずに');
   await confirm.getByRole('button', { name: '削除する' }).click();
 
-  await expect(nav(page).getByRole('link', { name: /^一時/ })).toHaveCount(0);
-  await nav(page)
+  await expect((await menu(page)).getByRole('link', { name: /^一時/ })).toHaveCount(0);
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのノート/ })
     .click();
   await expect(page.getByRole('list', { name: 'すべてのノートのノート' })).toContainText(
@@ -180,14 +185,14 @@ test('タスクの詳細パネルから、紐づいたノートを作れる', as
 });
 
 test('ノートのカードをフォルダのカードへドラッグすると、そのフォルダに入る', async ({ page }) => {
-  await nav(page).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '資料');
-  await nav(page).getByRole('button', { name: 'ノートを追加' }).click();
+  await (await menu(page)).getByRole('button', { name: 'ノートを追加' }).click();
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('あとで読む');
   await page.keyboard.press('Enter');
 
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのノート/ })
     .click();
   const main = page.getByRole('main');
@@ -205,7 +210,7 @@ test('ノートのカードをフォルダのカードへドラッグすると�
 });
 
 test('ノートの一覧で右クリックすると、作る・移す・消すができる', async ({ page }) => {
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのノート/ })
     .click();
   const main = page.getByRole('main');
@@ -221,7 +226,7 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
   await page.keyboard.press('Enter');
 
   // ノートのカードの右クリックで、フォルダへ移す
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^すべてのノート/ })
     .click();
   const card = main
@@ -243,20 +248,22 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
 });
 
 test('ノートを複数選んで、まとめてフォルダへ移したり消したりできる', async ({ page }) => {
-  const allNotes = nav(page).getByRole('link', { name: /^すべてのノート/ });
+  const openAllNotes = async () => {
+    await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+  };
   const main = page.getByRole('main');
-  await allNotes.click();
+  await openAllNotes();
   await main.getByText('ノートはまだありません').click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '資料');
   for (const title of ['一つ目', '二つ目', '三つ目']) {
-    await allNotes.click();
+    await openAllNotes();
     await main.getByRole('button', { name: '新しいノート' }).click();
     await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
     await page.keyboard.type(title);
     await page.keyboard.press('Enter');
   }
-  await allNotes.click();
+  await openAllNotes();
   const list = main.getByRole('list', { name: 'すべてのノートのノート' });
   const card = (title: string) => list.getByRole('link', { name: new RegExp(`^${title}`) });
   const bar = main.getByRole('region', { name: '選んだノートの操作' });

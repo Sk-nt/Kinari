@@ -109,7 +109,7 @@ export default function RichTextEditor({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-label': label,
-        class: 'markdown rich-text min-h-80 rounded-b-md px-4 py-3 text-ink outline-none',
+        class: 'markdown rich-text min-h-full px-4 py-3 text-ink outline-none sm:px-6',
       },
     },
     onUpdate: ({ editor: current }) => {
@@ -124,9 +124,10 @@ export default function RichTextEditor({
   useEffect(() => flush, [flush]);
 
   return (
-    <div className="rounded-md border border-line bg-paper-raised focus-within:border-ai">
+    // 与えられた高さいっぱいに広げ、本文が長いときは書式のボタンを残したまま本文の中だけをスクロールする
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-paper-raised focus-within:border-ai">
       <Toolbar editor={editor} />
-      <EditorContent editor={editor} />
+      <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
     </div>
   );
 }
@@ -153,7 +154,7 @@ function Toolbar({ editor }: { editor: Editor }) {
     <div
       role="toolbar"
       aria-label="書式"
-      className="flex flex-wrap items-center gap-1 border-b border-line px-2 py-1.5"
+      className="flex shrink-0 flex-wrap items-center gap-1 border-b border-line px-2 py-1.5"
     >
       <select
         aria-label="文字の大きさ"

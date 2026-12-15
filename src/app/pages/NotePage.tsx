@@ -1,6 +1,11 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { NoteIcon as Notebook, TrashIcon as Trash2, XIcon as X } from '../../components/icons';
+import {
+  NoteIcon as Notebook,
+  SidebarSimpleIcon as SidebarSimple,
+  TrashIcon as Trash2,
+  XIcon as X,
+} from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
@@ -13,10 +18,15 @@ import { FolderPicker } from '../../features/notes/FolderPicker';
 import RichTextEditor from '../../features/notes/RichTextEditor';
 import { reportActionError } from '../../features/tasks/taskActions';
 import { useNoteFolders, useNotes, useStatuses, useTasks } from '../../state/liveData';
+import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
 import { useTaskPanel } from '../../state/taskPanel';
 import { showToast } from '../../state/toastStore';
+import { HeaderSlot } from '../headerSlot';
 import { PageContainer } from './PageContainer';
+
+/** ノートの設定を、本文の横に並べて出す横幅 */
+const WIDE_QUERY = '(min-width: 1024px)';
 
 function taskName(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -99,42 +109,16 @@ function NoteEditor({
   }
 
   const focusTitle = (location.state as { focusTitle?: boolean } | null)?.focusTitle === true;
+  // 右のパネル（ノートの設定）。広い画面でははじめから出し、狭い画面では押したときだけ上に重ねて出す
+  const wideScreen = useMediaQuery(WIDE_QUERY);
+  const [panelChoice, setPanelChoice] = useState<boolean | null>(null);
+  const showPanel = panelChoice ?? wideScreen;
+  const panelId = useId();
 
   return (
-    <PageContainer>
-      <div className="mx-auto max-w-3xl">
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
-            <ol className="flex flex-wrap items-center gap-1">
-              <li className="flex items-center gap-1">
-                <Link to="/notes" className="hover:text-ink hover:underline">
-                  すべてのノート
-                </Link>
-              </li>
-              {path.map((folder) => (
-                <li key={folder.id} className="flex items-center gap-1">
-                  <span aria-hidden="true">/</span>
-                  <Link
-                    to={`/notes/folders/${folder.id}`}
-                    className="hover:text-ink hover:underline"
-                  >
-                    {folder.name}
-                  </Link>
-                </li>
-              ))}
-            </ol>
-          </nav>
-          <Button
-            variant="ghost"
-            onClick={() => {
-              setDeleting(true);
-            }}
-          >
-            <Trash2 aria-hidden="true" className="size-4" />
-            削除
-          </Button>
-        </div>
-
+    <div className="flex h-full">
+      {/* タイトルは、画面上部のバーの左側（検索窓の反対側）に出す */}
+      <HeaderSlot>
         <TitleInput
           note={note}
           autoFocus={focusTitle}
@@ -142,10 +126,84 @@ function NoteEditor({
             save({ title });
           }}
         />
+        <Button
+          variant="ghost"
+          aria-label="ノートの設定"
+          title="ノートの設定"
+          aria-expanded={showPanel}
+          aria-controls={showPanel ? panelId : undefined}
+          className={cx('shrink-0 px-2', showPanel && 'bg-paper-sunken text-ink')}
+          onClick={() => {
+            setPanelChoice(!showPanel);
+          }}
+        >
+          <SidebarSimple aria-hidden="true" className="size-5 -scale-x-100" />
+        </Button>
+      </HeaderSlot>
+      {/* 画面の見出し（読み上げ用）。見た目は上のバーのタイトルの入力欄が兼ねる */}
+      <h1 className="sr-only">{note.title.trim() === '' ? '無題のノート' : note.title}</h1>
 
-        <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
-          <div className="flex items-center gap-2 text-ink-muted">
-            <span aria-hidden="true">フォルダ</span>
+      {/* 本文は画面いっぱいに広げ、長いときは本文の中だけをスクロールする */}
+      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+        <RichTextEditor
+          initial={note.body}
+          label="本文"
+          onSave={(body) => repositories.notes.update(note.id, { body })}
+        />
+      </div>
+
+      {showPanel && (
+        <aside
+          id={panelId}
+          aria-label="ノートの設定"
+          onKeyDown={(event) => {
+            if (!wideScreen && event.key === 'Escape' && !event.defaultPrevented) {
+              setPanelChoice(false);
+            }
+          }}
+          className={cx(
+            'w-80 shrink-0 space-y-6 overflow-y-auto border-l border-line bg-paper px-4 py-4',
+            !wideScreen && 'fixed inset-y-0 right-0 z-30 max-w-[85vw] shadow-xl',
+          )}
+        >
+          {!wideScreen && (
+            <div className="flex justify-end">
+              <Button
+                variant="ghost"
+                aria-label="ノートの設定を閉じる"
+                className="px-2"
+                onClick={() => {
+                  setPanelChoice(false);
+                }}
+              >
+                <X aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+          )}
+          <section aria-labelledby="note-place-heading" className="space-y-2">
+            <h2 id="note-place-heading" className="text-sm font-medium text-ink">
+              フォルダ
+            </h2>
+            <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
+              <ol className="flex flex-wrap items-center gap-1">
+                <li className="flex items-center gap-1">
+                  <Link to="/notes" className="hover:text-ink hover:underline">
+                    すべてのノート
+                  </Link>
+                </li>
+                {path.map((folder) => (
+                  <li key={folder.id} className="flex items-center gap-1">
+                    <span aria-hidden="true">/</span>
+                    <Link
+                      to={`/notes/folders/${folder.id}`}
+                      className="hover:text-ink hover:underline"
+                    >
+                      {folder.name}
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+            </nav>
             <FolderPicker
               folders={folders}
               value={note.folderId}
@@ -153,11 +211,8 @@ function NoteEditor({
                 save({ folderId });
               }}
             />
-          </div>
-          <span className="text-xs text-ink-muted">{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
-        </div>
+          </section>
 
-        <div className="mt-6 space-y-8">
           <LinkedTasks
             note={note}
             tasks={tasks}
@@ -166,18 +221,21 @@ function NoteEditor({
               save({ taskIds });
             }}
           />
-          <section aria-labelledby="note-body-heading" className="space-y-2">
-            <h2 id="note-body-heading" className="text-sm font-medium text-ink">
-              本文
-            </h2>
-            <RichTextEditor
-              initial={note.body}
-              label="本文"
-              onSave={(body) => repositories.notes.update(note.id, { body })}
-            />
-          </section>
-        </div>
-      </div>
+
+          <div className="space-y-3 border-t border-line pt-4">
+            <p className="text-xs text-ink-muted">{`更新 ${formatUpdatedAt(note.updatedAt)}`}</p>
+            <Button
+              className="text-red-700"
+              onClick={() => {
+                setDeleting(true);
+              }}
+            >
+              <Trash2 aria-hidden="true" className="size-4" />
+              このノートを削除
+            </Button>
+          </div>
+        </aside>
+      )}
 
       <ConfirmDialog
         open={deleting}
@@ -192,7 +250,7 @@ function NoteEditor({
           void navigate(note.folderId === null ? '/notes' : `/notes/folders/${note.folderId}`);
         }}
       />
-    </PageContainer>
+    </div>
   );
 }
 
@@ -227,10 +285,7 @@ function TitleInput({
   }
 
   return (
-    <>
-      {/* 画面の見出し（読み上げ用）。見た目はタイトルの入力欄が兼ねる */}
-      <h1 className="sr-only">{note.title.trim() === '' ? '無題のノート' : note.title}</h1>
-      <input
+    <input
         ref={ref}
         value={draft}
         placeholder="無題のノート"
@@ -240,9 +295,8 @@ function TitleInput({
         }}
         onBlur={commit}
         onKeyDown={handleKeyDown}
-        className="w-full rounded-md border border-transparent bg-transparent px-1 py-1 text-2xl font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
-      />
-    </>
+      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
+    />
   );
 }
 

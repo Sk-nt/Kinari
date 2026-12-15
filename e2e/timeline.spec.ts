@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -23,7 +24,6 @@ function dayLabel(days: number): string {
   return `${String(date.getMonth() + 1)}月${String(date.getDate())}日\\(${'日月火水木金土'.charAt(date.getDay())}\\)`;
 }
 
-const nav = (page: Page) => page.getByRole('navigation', { name: 'メインメニュー' });
 const timeline = (page: Page) => page.getByRole('region', { name: 'すべてのタスクのタイムライン' });
 const row = (page: Page, name: string) => timeline(page).getByRole('group', { name });
 
@@ -38,7 +38,7 @@ async function addTask(page: Page, title: string, due?: string) {
 }
 
 async function createProject(page: Page, name: string, icon: string) {
-  await page.getByRole('button', { name: 'プロジェクトを追加' }).click();
+  await (await menu(page)).getByRole('button', { name: 'プロジェクトを追加' }).click();
   const dialog = page.getByRole('dialog', { name: 'プロジェクトを追加' });
   await dialog.getByLabel('プロジェクトの名前').fill(name);
   await dialog.getByLabel(/^アイコン/).fill(icon);
@@ -66,7 +66,7 @@ test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await createProject(page, '引っ越し', '📦');
   await addTask(page, '見積もり', iso(0));
-  await nav(page).getByRole('link', { name: 'すべてのタスク' }).click();
+  await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
   await addTask(page, '日付なしの用事');
   await page.getByRole('button', { name: 'タイムライン', exact: true }).click();
   await expect(timeline(page)).toBeVisible();

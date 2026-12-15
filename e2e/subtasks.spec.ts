@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -158,8 +159,7 @@ test('親を完了にすると、サブタスクも完了になる', async ({ pa
   await list(page).getByRole('checkbox', { name: '「旅行の準備」を完了にする' }).click();
   // 親ごと「すべてのタスク」から消え、「完了」で親とサブタスクがそろって見える
   await expect(list(page).getByRole('checkbox', { name: /旅行の準備/ })).toHaveCount(0);
-  await page
-    .getByRole('navigation', { name: 'メインメニュー' })
+  await (await menu(page))
     .getByRole('link', { name: '完了', exact: true })
     .click();
   const done = page.getByRole('table', { name: '完了' });

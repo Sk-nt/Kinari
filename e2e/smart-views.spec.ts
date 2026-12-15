@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -22,9 +23,6 @@ async function addTask(page: Page, title: string, due: string | null) {
   }
 }
 
-function nav(page: Page) {
-  return page.getByRole('navigation', { name: 'メインメニュー' });
-}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -36,13 +34,13 @@ test.beforeEach(async ({ page }) => {
 test('サイドバーには「完了」と件数付きの「期限切れ」が出て、「未完了」「今日」「今週」はない', async ({
   page,
 }) => {
-  await expect(nav(page).getByRole('link', { name: '完了', exact: true })).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
+  await expect((await menu(page)).getByRole('link', { name: '完了', exact: true })).toBeVisible();
+  await expect((await menu(page)).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
   await expect(
-    nav(page).getByRole('link', { name: /^期限切れ\s*（未完了\s*1\s*件）$/ }),
+    (await menu(page)).getByRole('link', { name: /^期限切れ\s*（未完了\s*1\s*件）$/ }),
   ).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: /^今日/ })).toHaveCount(0);
-  await expect(nav(page).getByRole('link', { name: /^今週/ })).toHaveCount(0);
+  await expect((await menu(page)).getByRole('link', { name: /^今日/ })).toHaveCount(0);
+  await expect((await menu(page)).getByRole('link', { name: /^今週/ })).toHaveCount(0);
 
   // 前のアドレスは「すべてのタスク」へ移る
   await page.goto('./#/today');
@@ -50,14 +48,14 @@ test('サイドバーには「完了」と件数付きの「期限切れ」が�
 });
 
 test('「期限切れ」で完了にすると一覧と件数から消える', async ({ page }) => {
-  await nav(page)
+  await (await menu(page))
     .getByRole('link', { name: /^期限切れ/ })
     .click();
   await expect(page.getByRole('heading', { level: 1, name: '期限切れ' })).toBeVisible();
   // 完了にすると一覧から消えるので、check() ではなく click() で押す
   await page.getByRole('checkbox', { name: '「去年の宿題」を完了にする' }).click();
   await expect(page.getByText('期限切れのタスクはありません')).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: '期限切れ', exact: true })).toBeVisible();
+  await expect((await menu(page)).getByRole('link', { name: '期限切れ', exact: true })).toBeVisible();
 });
 
 test('「すべてのタスク」に完了したタスクは出ず、「完了」に出る（「未完了」はない）', async ({
@@ -66,9 +64,9 @@ test('「すべてのタスク」に完了したタスクは出ず、「完了�
   await page.getByRole('checkbox', { name: '「いつかやる」を完了にする' }).click();
   await expect(page.getByLabel('「いつかやる」のタイトル', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('「去年の宿題」のタイトル', { exact: true })).toBeVisible();
-  await expect(nav(page).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
+  await expect((await menu(page)).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
 
-  await nav(page).getByRole('link', { name: '完了', exact: true }).click();
+  await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: '完了' })).toBeVisible();
   await expect(page.getByLabel('「いつかやる」のタイトル', { exact: true })).toBeVisible();
   await expect(page.getByLabel('「去年の宿題」のタイトル', { exact: true })).toHaveCount(0);

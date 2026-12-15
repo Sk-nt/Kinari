@@ -7,6 +7,7 @@ import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { withoutDoneTasks } from '../../domain/completion';
+import { cx } from '../../lib/cx';
 import { tasksInProject } from '../../domain/projects';
 import { applyQuery, type QueryContext, type QueryResult } from '../../domain/query';
 import type { Task } from '../../domain/types';
@@ -48,8 +49,26 @@ interface TaskCollectionProps {
   hideDone?: boolean;
 }
 
-/** タスクを読み込み、ビューの設定（絞り込み・並び替え・グループ・表示形式）に従って表示する */
-export function TaskCollection({
+/**
+ * タスクを読み込み、ビューの設定（絞り込み・並び替え・グループ・表示形式）に従って表示する。
+ * 画面の残りの高さを使い、タスクが多いときはこの中だけをスクロールする（画面の大枠は動かさない）。
+ * ボードは列ごとにスクロールするので、ここではスクロールしない（狭い画面で列を縦に積むときを除く）
+ */
+export function TaskCollection(props: TaskCollectionProps) {
+  const board = props.settings.layout === 'board';
+  return (
+    <div
+      className={cx(
+        '-mx-1 flex min-h-64 flex-1 flex-col px-1 pb-1',
+        board ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-auto',
+      )}
+    >
+      <CollectionBody {...props} />
+    </div>
+  );
+}
+
+function CollectionBody({
   settings,
   label,
   select,

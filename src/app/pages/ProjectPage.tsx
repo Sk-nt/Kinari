@@ -76,7 +76,7 @@ function ProjectEditor({ project }: { project: Project }) {
   };
 
   return (
-    <PageContainer>
+    <PageContainer fill>
       <PageHeader
         title={title}
         description={
