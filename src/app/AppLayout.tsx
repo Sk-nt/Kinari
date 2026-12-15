@@ -61,7 +61,7 @@ function MobileHeader() {
       </Dialog.Root>
       <span className="flex flex-1 items-center gap-2 font-semibold text-ink">
         <LogoMark />
-        TaskFlow
+        Ledger
       </span>
       <Button
         variant="ghost"

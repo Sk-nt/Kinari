@@ -252,7 +252,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
     <div className="flex h-full flex-col gap-6 px-3 py-5">
       <p className="flex items-center gap-2.5 px-2.5 text-lg font-semibold text-ink">
         <LogoMark />
-        TaskFlow
+        Ledger
       </p>
 
       <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">

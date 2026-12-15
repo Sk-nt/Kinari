@@ -139,7 +139,7 @@ describe('parseBackup', () => {
 
   it('Kinari のバックアップでなければ、その旨を返す', () => {
     expect(errorOf(JSON.stringify({ hello: 'world' }))).toBe(
-      'TaskFlow のバックアップファイルではありません',
+      'Ledger のバックアップファイルではありません',
     );
   });
 
