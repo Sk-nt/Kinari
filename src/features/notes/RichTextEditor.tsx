@@ -8,6 +8,11 @@ import {
   ListBulletsIcon as ListBullets,
   ListNumbersIcon as ListNumbers,
   QuotesIcon as Quotes,
+  TextAIcon as TextA,
+  TextBIcon as TextB,
+  TextItalicIcon as TextItalic,
+  TextStrikethroughIcon as TextStrikethrough,
+  TextUnderlineIcon as TextUnderline,
 } from '../../components/icons';
 import { isHtmlBody } from '../../domain/notes';
 import { cx } from '../../lib/cx';
@@ -174,7 +179,7 @@ function Toolbar({ editor }: { editor: Editor }) {
         pressed={state.bold}
         onPress={() => editor.chain().focus().toggleBold().run()}
       >
-        <span className="font-bold">B</span>
+        <TextB aria-hidden="true" className="size-4" />
       </MarkButton>
       <MarkButton
         label="斜体"
@@ -182,7 +187,7 @@ function Toolbar({ editor }: { editor: Editor }) {
         pressed={state.italic}
         onPress={() => editor.chain().focus().toggleItalic().run()}
       >
-        <span className="font-serif italic">I</span>
+        <TextItalic aria-hidden="true" className="size-4" />
       </MarkButton>
       <MarkButton
         label="下線"
@@ -190,7 +195,7 @@ function Toolbar({ editor }: { editor: Editor }) {
         pressed={state.underline}
         onPress={() => editor.chain().focus().toggleUnderline().run()}
       >
-        <span className="underline underline-offset-2">U</span>
+        <TextUnderline aria-hidden="true" className="size-4" />
       </MarkButton>
       <MarkButton
         label="取り消し線"
@@ -198,7 +203,7 @@ function Toolbar({ editor }: { editor: Editor }) {
         pressed={state.strike}
         onPress={() => editor.chain().focus().toggleStrike().run()}
       >
-        <span className="line-through">S</span>
+        <TextStrikethrough aria-hidden="true" className="size-4" />
       </MarkButton>
       <ColorButton editor={editor} current={state.color} />
       <Separator />
@@ -286,16 +291,15 @@ function ColorButton({ editor, current }: { editor: Editor; current: string | nu
           onMouseDown={(event) => {
             event.preventDefault();
           }}
-          className={TOOL_BUTTON_CLASS}
+          className={cx(TOOL_BUTTON_CLASS, 'relative')}
         >
-          <span className="flex flex-col items-center leading-none">
-            <span className="text-sm font-medium">A</span>
-            <span
-              aria-hidden="true"
-              className="mt-0.5 h-1 w-4 rounded-sm"
-              style={{ backgroundColor: current ?? 'var(--color-ink)' }}
-            />
-          </span>
+          {/* A はほかのアイコンと同じ位置に置き、色の見本の線はその下に重ねて描く（高さをずらさない） */}
+          <TextA aria-hidden="true" className="size-4" />
+          <span
+            aria-hidden="true"
+            className="absolute bottom-1 left-1/2 h-[3px] w-4 -translate-x-1/2 rounded-sm"
+            style={{ backgroundColor: current ?? 'var(--color-ink)' }}
+          />
         </button>
       </Popover.Trigger>
       <Popover.Portal>

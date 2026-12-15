@@ -55,6 +55,10 @@ import {
   type Icon,
   type IconProps,
   QuotesIcon as PhQuotes,
+  TextBIcon as PhTextB,
+  TextItalicIcon as PhTextItalic,
+  TextStrikethroughIcon as PhTextStrikethrough,
+  TextUnderlineIcon as PhTextUnderline,
 } from '@phosphor-icons/react';
 // JSX を使わない .ts にして、部品以外も書き出せるようにしている（Fast Refresh の lint のため）
 import { createElement, forwardRef } from 'react';
@@ -75,11 +79,6 @@ function aligned(Base: Icon, x: number, y: number, name: string): Icon {
   return Shifted;
 }
 
-/**
- * Phosphor の align-left を、16px の格子に合わせて描き直したもの（タイムラインのタブ）。
- * 元の形は 2 つの棒の高さが 4.5px で縁が半ピクセルにかかり、16px では横線がにじむため、
- * 棒の高さを 4px にして縁をすべて整数ピクセルに乗せた（見た目の形はほぼ同じ）
- */
 /** 16px の格子に合わせて描き直したアイコンを作る（Phosphor のアイコンと同じように使える） */
 function gridIcon(name: string, d: string, fillRule: 'nonzero' | 'evenodd' = 'nonzero'): Icon {
   const icon: Icon = forwardRef<SVGSVGElement, IconProps>(
@@ -118,6 +117,11 @@ const RING_CHECK_PATH =
 export const CircleIcon = gridIcon('CircleIcon', RING_PATH, 'evenodd');
 export const CheckCircleIcon = gridIcon('CheckCircleIcon', RING_PATH + RING_CHECK_PATH, 'evenodd');
 
+/**
+ * Phosphor の align-left を、16px の格子に合わせて描き直したもの（タイムラインのタブ）。
+ * 元の形は 2 つの棒の高さが 4.5px で縁が半ピクセルにかかり、16px では横線がにじむため、
+ * 棒の高さを 4px にして縁をすべて整数ピクセルに乗せた（見た目の形はほぼ同じ）
+ */
 const ALIGN_LEFT_PATH =
   'M40,32A8,8,0,0,1,48,40V216A8,8,0,0,1,32,216V40A8,8,0,0,1,40,32Z' +
   'M80,48H176A16,16,0,0,1,192,64V96A16,16,0,0,1,176,112H80A16,16,0,0,1,64,96V64A16,16,0,0,1,80,48ZM80,64V96H176V64Z' +
@@ -216,6 +220,22 @@ export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
 // 行の上下の辺（56〜72 など）と右端が半ピクセルにかかるので、両方 8 ずらす（にじみ 33%）
 export const ListDashesIcon = aligned(PhListDashes, -8, -8, 'ListDashesIcon');
 export const QuotesIcon = aligned(PhQuotes, -8, -8, 'QuotesIcon');
+// 書式ボタンの文字。16px で文字の上端を 3px（I だけ 4px）、下端（ベースライン）を 13px にそろえ、
+// その中でにじむ画素がいちばん少ないずらし方を選んだ（下線の U は線だけ 1px 下に出る）
+export const TextBIcon = aligned(PhTextB, -8, -16, 'TextBIcon');
+export const TextItalicIcon = aligned(PhTextItalic, 0, -16, 'TextItalicIcon');
+export const TextUnderlineIcon = aligned(PhTextUnderline, 0, -8, 'TextUnderlineIcon');
+export const TextStrikethroughIcon = aligned(PhTextStrikethrough, -8, -8, 'TextStrikethroughIcon');
+/** 文字色ボタンの「A」（Phosphor の text-a-underline から下線を除いた形。下線は色の見本として別に描く） */
+export const TextAIcon = aligned(
+  gridIcon(
+    'TextAGlyph',
+    'M60.59,175.24a8,8,0,0,0,10.65-3.83L87.9,136h80.2l16.66,35.41a8,8,0,1,0,14.48-6.82l-64-136a8,8,0,0,0-14.48,0l-64,136A8,8,0,0,0,60.59,175.24ZM128,50.79,160.57,120H95.43Z',
+  ),
+  -8,
+  -40,
+  'TextAIcon',
+);
 // 書式ボタン用。ずらし方は 16px で測って、にじむ画素がいちばん少ないもの（箇条書き 36%、番号 49%）
 export const ListBulletsIcon = aligned(PhListBullets, -8, -8, 'ListBulletsIcon');
 export const ListNumbersIcon = aligned(PhListNumbers, 0, -8, 'ListNumbersIcon');
