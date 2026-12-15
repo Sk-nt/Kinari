@@ -241,3 +241,62 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
   await expect(card).toHaveCount(0);
   await expect(main.getByText('ノートはまだありません')).toBeVisible();
 });
+
+test('ノートを複数選んで、まとめてフォルダへ移したり消したりできる', async ({ page }) => {
+  const allNotes = nav(page).getByRole('link', { name: /^すべてのノート/ });
+  const main = page.getByRole('main');
+  await allNotes.click();
+  await main.getByText('ノートはまだありません').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
+  await nameFolder(page, 'フォルダを追加', '資料');
+  for (const title of ['一つ目', '二つ目', '三つ目']) {
+    await allNotes.click();
+    await main.getByRole('button', { name: '新しいノート' }).click();
+    await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+    await page.keyboard.type(title);
+    await page.keyboard.press('Enter');
+  }
+  await allNotes.click();
+  const list = main.getByRole('list', { name: 'すべてのノートのノート' });
+  const card = (title: string) => list.getByRole('link', { name: new RegExp(`^${title}`) });
+  const bar = main.getByRole('region', { name: '選んだノートの操作' });
+
+  // Ctrl＋クリックで 1 枚、Shift＋クリックで範囲。どちらもノートは開かない
+  await card('一つ目').click({ modifiers: ['ControlOrMeta'] });
+  await expect(bar).toContainText('1 件選択中');
+  await card('三つ目').click({ modifiers: ['Shift'] });
+  await expect(bar).toContainText('3 件選択中');
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのノート' })).toBeVisible();
+  // 角のチェックで 1 枚外す
+  await list.getByRole('checkbox', { name: '「二つ目」を選ぶ' }).uncheck();
+  await expect(bar).toContainText('2 件選択中');
+
+  await bar.getByRole('button', { name: 'フォルダへ移動' }).click();
+  await page.getByRole('combobox', { name: '移動先のフォルダ' }).fill('資料');
+  await page.getByRole('option', { name: '資料', exact: true }).click();
+  await expect(page.getByText('2 件のノートをフォルダ「資料」に移しました')).toBeVisible();
+  await expect(main.getByRole('link', { name: /^資料/ })).toContainText('ノート 2 件');
+  await expect(bar).toBeHidden();
+
+  // カードのない所から四角で囲んで選び、まとめて消す
+  const heading = await center(main.getByRole('heading', { name: 'ノート', exact: true }));
+  const last = await list.getByRole('listitem').last().boundingBox();
+  if (last === null) throw new Error('ノートのカードが見つかりません');
+  await page.mouse.move(heading.x, heading.y);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(bar).toContainText('3 件選択中');
+
+  // Esc で外せる
+  await page.keyboard.press('Escape');
+  await expect(bar).toBeHidden();
+  await card('一つ目').click({ modifiers: ['ControlOrMeta'] });
+  await card('二つ目').click({ modifiers: ['ControlOrMeta'] });
+  await bar.getByRole('button', { name: '削除' }).click();
+  const confirm = page.getByRole('alertdialog', { name: '選んだ 2 件のノートを削除' });
+  await confirm.getByRole('button', { name: '削除する' }).click();
+  await expect(page.getByText('2 件のノートを削除しました')).toBeVisible();
+  await expect(list.getByRole('link')).toHaveCount(1);
+  await expect(card('三つ目')).toBeVisible();
+});

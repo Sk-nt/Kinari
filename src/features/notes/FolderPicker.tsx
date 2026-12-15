@@ -20,10 +20,17 @@ export function FolderPicker({
   folders,
   value,
   onChange,
+  label = 'フォルダ',
+  autoFocus = false,
 }: {
   folders: readonly NoteFolder[];
-  value: ID | null;
+  /** いまのフォルダ（undefined なら、まだ選んでいない＝まとめて移すとき） */
+  value: ID | null | undefined;
   onChange: (folderId: ID | null) => void;
+  /** 欄の名前 */
+  label?: string;
+  /** 出したらすぐ候補を開く（「フォルダへ移動」の小窓の中で使うとき） */
+  autoFocus?: boolean;
 }) {
   const id = useId();
   const listId = `${id}-list`;
@@ -41,7 +48,8 @@ export function FolderPicker({
     ],
     [folders],
   );
-  const currentLabel = all.find((option) => option.id === value)?.label ?? 'フォルダなし';
+  const currentLabel =
+    value === undefined ? '' : (all.find((option) => option.id === value)?.label ?? 'フォルダなし');
 
   const term = query.trim().toLowerCase();
   const matches = term === '' ? all : all.filter((o) => o.label.toLowerCase().includes(term));
@@ -97,7 +105,7 @@ export function FolderPicker({
           ref={inputRef}
           id={id}
           role="combobox"
-          aria-label="フォルダ"
+          aria-label={label}
           aria-expanded={open}
           aria-controls={listId}
           aria-autocomplete="list"
@@ -106,7 +114,8 @@ export function FolderPicker({
           }
           autoComplete="off"
           value={open ? query : currentLabel}
-          placeholder={open ? 'フォルダを検索' : undefined}
+          placeholder={open || value === undefined ? 'フォルダを検索' : undefined}
+          autoFocus={autoFocus}
           onFocus={openList}
           onClick={() => {
             if (!open) openList();

@@ -13,6 +13,7 @@ import {
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
 import * as ContextMenu from '@radix-ui/react-context-menu';
+import * as Popover from '@radix-ui/react-popover';
 import {
   useEffect,
   useId,
@@ -20,6 +21,7 @@ import {
   useRef,
   useState,
   type MouseEvent,
+  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -29,7 +31,9 @@ import {
   FolderSimpleIcon as Folder,
   PlusIcon as Plus,
   TrashIcon as Trash2,
+  XIcon as X,
 } from '../../components/icons';
+import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { folderLabel, noteTitle } from '../../domain/notes';
 import type { ID, Note, NoteFolder } from '../../domain/types';
@@ -45,10 +49,22 @@ import {
   MENU_ITEM_CLASS,
   type FolderAction,
 } from './folderActions';
+import { FolderPicker } from './FolderPicker';
 import { excerpt, formatUpdatedAt } from './format';
 import { createNoteAndOpen } from './noteActions';
 
 const FOLDER_PREFIX = 'folder:';
+/** 四角で囲む選択を、ただのクリックと区別するための動きの量（px） */
+const BAND_THRESHOLD = 4;
+/** 四角で囲む選択を始めない所（カード・ボタン・入力欄・選んだノートの操作の帯） */
+const NO_BAND_SELECTOR = 'a, button, input, select, textarea, [role="option"], [data-selection-bar]';
+
+interface Band {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
+}
 
 /**
  * ノートの一覧：上にフォルダのカード、下にノートの縦長のカード。
@@ -126,6 +142,133 @@ export function NoteBoard({
   const folderHeadingId = useId();
   const noteHeadingId = useId();
 
+  // 複数選択。開いているフォルダごとに持ち、別のフォルダへ移ったら空にする
+  const scope = currentFolder?.id ?? '';
+  const [selection, setSelection] = useState<{ scope: string; ids: ReadonlySet<ID> }>({
+    scope,
+    ids: new Set(),
+  });
+  const noteIds = useMemo(() => notes.map((note) => note.id), [notes]);
+  const selected = useMemo(() => {
+    if (selection.scope !== scope) return new Set<ID>();
+    const present = new Set(noteIds);
+    return new Set([...selection.ids].filter((id) => present.has(id)));
+  }, [selection, scope, noteIds]);
+  const selectedNotes = notes.filter((note) => selected.has(note.id));
+  const selectIds = (ids: Iterable<ID>) => {
+    setSelection({ scope, ids: new Set(ids) });
+  };
+  // Shift＋クリックで範囲を選ぶときの起点（最後に Ctrl＋クリック・チェックしたノート）
+  const anchorRef = useRef<ID | null>(null);
+  const [moveOpen, setMoveOpen] = useState(false);
+  const [deletingSelection, setDeletingSelection] = useState(false);
+
+  function toggleSelected(id: ID) {
+    const next = new Set(selected);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    anchorRef.current = id;
+    selectIds(next);
+  }
+
+  /** Ctrl（Mac は ⌘）＋クリックで 1 枚ずつ、Shift＋クリックで起点からの範囲を選ぶ（ノートは開かない） */
+  function handleCardClick(event: MouseEvent<HTMLAnchorElement>, note: Note) {
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      toggleSelected(note.id);
+    } else if (event.shiftKey) {
+      event.preventDefault();
+      const from = anchorRef.current === null ? -1 : noteIds.indexOf(anchorRef.current);
+      const to = noteIds.indexOf(note.id);
+      if (from < 0) {
+        anchorRef.current = note.id;
+        selectIds([...selected, note.id]);
+        return;
+      }
+      const range = noteIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+      selectIds([...selected, ...range]);
+    }
+  }
+
+  // カードのない所からマウスで四角を描くと、重なったノートを選ぶ（Ctrl・Shift を押していれば足す）
+  const boardRef = useRef<HTMLDivElement>(null);
+  const bandStartRef = useRef<{
+    x: number;
+    y: number;
+    base: ReadonlySet<ID>;
+    moved: boolean;
+  } | null>(null);
+  const [band, setBand] = useState<Band | null>(null);
+
+  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.pointerType !== 'mouse') return;
+    if (!(event.target instanceof Element) || event.target.closest(NO_BAND_SELECTOR)) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    const adding = event.ctrlKey || event.metaKey || event.shiftKey;
+    bandStartRef.current = {
+      x: event.clientX,
+      y: event.clientY,
+      base: adding ? selected : new Set(),
+      moved: false,
+    };
+  }
+
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+    const start = bandStartRef.current;
+    if (start === null) return;
+    const dx = event.clientX - start.x;
+    const dy = event.clientY - start.y;
+    if (!start.moved && Math.hypot(dx, dy) < BAND_THRESHOLD) return;
+    start.moved = true;
+    const rect = {
+      left: Math.min(start.x, event.clientX),
+      top: Math.min(start.y, event.clientY),
+      width: Math.abs(dx),
+      height: Math.abs(dy),
+    };
+    setBand(rect);
+    const hit = new Set(start.base);
+    for (const card of boardRef.current?.querySelectorAll<HTMLElement>('[data-note-id]') ?? []) {
+      const box = card.getBoundingClientRect();
+      const id = card.dataset.noteId;
+      if (
+        id !== undefined &&
+        box.left < rect.left + rect.width &&
+        box.right > rect.left &&
+        box.top < rect.top + rect.height &&
+        box.bottom > rect.top
+      ) {
+        hit.add(id);
+      }
+    }
+    selectIds(hit);
+  }
+
+  function handlePointerUp() {
+    const start = bandStartRef.current;
+    bandStartRef.current = null;
+    setBand(null);
+    // カードのない所をただクリックしたら、選択を外す
+    if (start !== null && !start.moved && start.base.size === 0) selectIds([]);
+  }
+
+  // Esc で選択を外す（メニュー・小窓・確認が開いているときは、それを閉じるだけにする）
+  const hasSelection = selected.size > 0;
+  useEffect(() => {
+    if (!hasSelection) return;
+    const clear = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]')) {
+        return;
+      }
+      setSelection((current) => ({ ...current, ids: new Set() }));
+    };
+    window.addEventListener('keydown', clear);
+    return () => {
+      window.removeEventListener('keydown', clear);
+    };
+  }, [hasSelection]);
+
   const sensors = useSensors(
     // マウスは少し動かしてからドラッグを始める（クリックで開くのと区別するため）
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -145,27 +288,31 @@ export function NoteBoard({
 
   const noteName = (id: UniqueIdentifier) => {
     const note = notes.find((n) => n.id === String(id));
-    return note ? noteTitle(note) : 'ノート';
+    const name = note ? noteTitle(note) : 'ノート';
+    // 選んだノートを持ち上げたときは、選んだものすべてを動かす
+    return selected.has(String(id)) && selected.size > 1
+      ? `「${name}」ほか ${String(selected.size - 1)} 件`
+      : `「${name}」`;
   };
   const folderName = (id: UniqueIdentifier | undefined) =>
     id === undefined ? undefined : folderNames.get(String(id).slice(FOLDER_PREFIX.length));
 
   const announcements: Announcements = {
-    onDragStart: ({ active }) => `「${noteName(active.id)}」を持ち上げました。`,
+    onDragStart: ({ active }) => `${noteName(active.id)}を持ち上げました。`,
     onDragOver: ({ active, over }) => {
       const name = folderName(over?.id);
       return name === undefined
         ? undefined
-        : `「${noteName(active.id)}」をフォルダ「${name}」の上に動かしています。`;
+        : `${noteName(active.id)}をフォルダ「${name}」の上に動かしています。`;
     },
     onDragEnd: ({ active, over }) => {
       const name = folderName(over?.id);
       return name === undefined
-        ? `「${noteName(active.id)}」を元の場所に戻しました。`
-        : `「${noteName(active.id)}」をフォルダ「${name}」に入れました。`;
+        ? `${noteName(active.id)}を元の場所に戻しました。`
+        : `${noteName(active.id)}をフォルダ「${name}」に入れました。`;
     },
     onDragCancel: ({ active }) =>
-      `移動を取り消し、「${noteName(active.id)}」を元の場所に戻しました。`,
+      `移動を取り消し、${noteName(active.id)}を元の場所に戻しました。`,
   };
 
   function moveNote(note: Note, folderId: ID | null) {
@@ -187,11 +334,37 @@ export function NoteBoard({
       });
   }
 
+  /** 選んだノートをまとめて移す */
+  function moveSelected(folderId: ID | null) {
+    const moving = selectedNotes.filter((note) => note.folderId !== folderId);
+    const name = folderId === null ? undefined : folderNames.get(folderId);
+    if (moving.length === 0 || (folderId !== null && name === undefined)) return;
+    Promise.all(moving.map((note) => repositories.notes.update(note.id, { folderId })))
+      .then(() => {
+        selectIds([]);
+        const count = `${String(moving.length)} 件のノート`;
+        showToast({
+          message:
+            name === undefined
+              ? `${count}を「フォルダなし」に移しました`
+              : `${count}をフォルダ「${name}」に移しました`,
+        });
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, 'ノートを移せませんでした。もう一度お試しください');
+      });
+  }
+
   function handleDragEnd({ active, over }: DragEndEvent) {
     ignoreNextClick();
     if (!over) return;
+    const folderId = String(over.id).slice(FOLDER_PREFIX.length);
+    if (selected.has(String(active.id)) && selected.size > 1) {
+      moveSelected(folderId);
+      return;
+    }
     const note = notes.find((n) => n.id === String(active.id));
-    if (note) moveNote(note, String(over.id).slice(FOLDER_PREFIX.length));
+    if (note) moveNote(note, folderId);
   }
 
   const moveTargets = useMemo(
@@ -221,7 +394,18 @@ export function NoteBoard({
       <ContextMenu.Root>
         {/* カードのない所を右クリック（キーボードでは Shift＋F10）すると、ノートやフォルダを作れる */}
         <ContextMenu.Trigger asChild disabled={coarse}>
-          <div className="min-h-[60vh] space-y-8">
+          <div
+            ref={boardRef}
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
+            className={cx('min-h-[60vh] space-y-8', band !== null && 'select-none')}
+          >
+            {/* 選んだ件数の読み上げ（帯が出る前から置いておく） */}
+            <p className="sr-only" aria-live="polite">
+              {selected.size > 0 ? `${String(selected.size)} 件選択中` : ''}
+            </p>
             {notes.length === 0 && shownFolders.length === 0 ? (
               empty
             ) : (
@@ -277,9 +461,75 @@ export function NoteBoard({
                 )}
 
                 <section aria-labelledby={noteHeadingId} className="space-y-3">
-                  <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
-                    ノート
-                  </h2>
+                  {/* 見出しの行に、選んだノートの操作を出す（高さを変えないので、四角で囲む途中でカードがずれない）。
+                      長い一覧でも使えるよう、上に貼り付ける */}
+                  <div
+                    className={cx(
+                      'sticky top-0 z-20 -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1',
+                      selected.size > 0 ? 'bg-ai-soft ring-1 ring-ai' : 'bg-paper',
+                    )}
+                  >
+                    <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
+                      ノート
+                    </h2>
+            {selected.size > 0 && (
+              <div
+                data-selection-bar
+                role="region"
+                aria-label="選んだノートの操作"
+                className="flex flex-wrap items-center gap-2 text-sm text-ink"
+              >
+                <span className="font-medium">{`${String(selected.size)} 件選択中`}</span>
+                <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
+                  <Popover.Trigger asChild>
+                    <Button className="min-h-8 px-3">
+                      <Folder aria-hidden="true" className="size-4" />
+                      フォルダへ移動
+                    </Button>
+                  </Popover.Trigger>
+                  <Popover.Portal>
+                    <Popover.Content
+                      align="end"
+                      sideOffset={6}
+                      collisionPadding={8}
+                      aria-label="移動先のフォルダ"
+                      className="z-40 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
+                    >
+                      <FolderPicker
+                        folders={folders}
+                        value={undefined}
+                        label="移動先のフォルダ"
+                        autoFocus
+                        onChange={(folderId) => {
+                          setMoveOpen(false);
+                          moveSelected(folderId);
+                        }}
+                      />
+                    </Popover.Content>
+                  </Popover.Portal>
+                </Popover.Root>
+                <Button
+                  className="min-h-8 px-3 text-red-700"
+                  onClick={() => {
+                    setDeletingSelection(true);
+                  }}
+                >
+                  <Trash2 aria-hidden="true" className="size-4" />
+                  削除
+                </Button>
+                <Button
+                  variant="ghost"
+                  className="min-h-8 px-3"
+                  onClick={() => {
+                    selectIds([]);
+                  }}
+                >
+                  <X aria-hidden="true" className="size-4" />
+                  選択を解除
+                </Button>
+              </div>
+            )}
+                  </div>
                   {notes.length === 0 ? (
                     <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
                       {emptyMessage}
@@ -297,7 +547,7 @@ export function NoteBoard({
                               disabled={cardMenus.disabled}
                               onContextMenu={stopToParentMenu}
                             >
-                              <div>
+                              <div className="group relative">
                                 <NoteCard
                                   note={note}
                                   folderName={
@@ -305,7 +555,30 @@ export function NoteBoard({
                                       ? folderNames.get(note.folderId)
                                       : undefined
                                   }
+                                  selected={selected.has(note.id)}
+                                  onClick={(event) => {
+                                    handleCardClick(event, note);
+                                  }}
                                 />
+                                {/* キーボードや指でも選べるよう、角にチェックを置く（ふだんは触れたときだけ見せる） */}
+                                <span
+                                  className={cx(
+                                    'absolute top-2 right-2 flex size-7 items-center justify-center rounded-md bg-paper-raised/90 transition-opacity',
+                                    selected.size > 0 || coarse
+                                      ? 'opacity-100'
+                                      : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                                  )}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selected.has(note.id)}
+                                    onChange={() => {
+                                      toggleSelected(note.id);
+                                    }}
+                                    aria-label={`「${noteTitle(note)}」を選ぶ`}
+                                    className="size-4 cursor-pointer accent-ai"
+                                  />
+                                </span>
                               </div>
                             </ContextMenu.Trigger>
                             <ContextMenu.Portal>
@@ -402,6 +675,27 @@ export function NoteBoard({
         </ContextMenu.Portal>
       </ContextMenu.Root>
 
+      {band !== null && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed z-30 rounded-sm border border-ai bg-ai-soft/50"
+          style={band}
+        />
+      )}
+      <ConfirmDialog
+        open={deletingSelection}
+        onOpenChange={setDeletingSelection}
+        title={`選んだ ${String(selectedNotes.length)} 件のノートを削除`}
+        description="ノートを削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        confirmLabel="削除する"
+        danger
+        onConfirm={async () => {
+          const removing = selectedNotes;
+          await Promise.all(removing.map((note) => repositories.notes.remove(note.id)));
+          selectIds([]);
+          showToast({ message: `${String(removing.length)} 件のノートを削除しました` });
+        }}
+      />
       <FolderActionDialogs
         action={folderAction}
         onClose={() => {
@@ -452,7 +746,17 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
   );
 }
 
-function NoteCard({ note, folderName }: { note: Note; folderName: string | undefined }) {
+function NoteCard({
+  note,
+  folderName,
+  selected,
+  onClick,
+}: {
+  note: Note;
+  folderName: string | undefined;
+  selected: boolean;
+  onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+}) {
   const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
   const text = excerpt(note.body, 240);
   return (
@@ -462,9 +766,12 @@ function NoteCard({ note, folderName }: { note: Note; folderName: string | undef
       // 名前はカードの中の文字そのもの（タイトルが先頭。見えている文字と名前を食い違わせない）
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
+      onClick={onClick}
+      data-note-id={note.id}
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cx(
-        'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border border-line bg-paper-raised p-4 transition-shadow hover:shadow-md',
+        'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border p-4 pr-10 transition-shadow hover:shadow-md',
+        selected ? 'border-ai bg-ai-soft ring-2 ring-ai' : 'border-line bg-paper-raised',
         isDragging && 'relative z-20 cursor-grabbing opacity-90 shadow-lg',
       )}
     >
