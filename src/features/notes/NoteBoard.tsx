@@ -57,7 +57,8 @@ const FOLDER_PREFIX = 'folder:';
 /** 四角で囲む選択を、ただのクリックと区別するための動きの量（px） */
 const BAND_THRESHOLD = 4;
 /** 四角で囲む選択を始めない所（カード・ボタン・入力欄・選んだノートの操作の帯） */
-const NO_BAND_SELECTOR = 'a, button, input, select, textarea, [role="option"], [data-selection-bar]';
+const NO_BAND_SELECTOR =
+  'a, button, input, select, textarea, [role="option"], [data-selection-bar]';
 
 interface Band {
   left: number;
@@ -258,7 +259,11 @@ export function NoteBoard({
     if (!hasSelection) return;
     const clear = (event: globalThis.KeyboardEvent) => {
       if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (document.querySelector('[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]')) {
+      if (
+        document.querySelector(
+          '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]',
+        )
+      ) {
         return;
       }
       setSelection((current) => ({ ...current, ids: new Set() }));
@@ -311,8 +316,7 @@ export function NoteBoard({
         ? `${noteName(active.id)}を元の場所に戻しました。`
         : `${noteName(active.id)}をフォルダ「${name}」に入れました。`;
     },
-    onDragCancel: ({ active }) =>
-      `移動を取り消し、${noteName(active.id)}を元の場所に戻しました。`,
+    onDragCancel: ({ active }) => `移動を取り消し、${noteName(active.id)}を元の場所に戻しました。`,
   };
 
   function moveNote(note: Note, folderId: ID | null) {
@@ -472,63 +476,63 @@ export function NoteBoard({
                     <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
                       ノート
                     </h2>
-            {selected.size > 0 && (
-              <div
-                data-selection-bar
-                role="region"
-                aria-label="選んだノートの操作"
-                className="flex flex-wrap items-center gap-2 text-sm text-ink"
-              >
-                <span className="font-medium">{`${String(selected.size)} 件選択中`}</span>
-                <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
-                  <Popover.Trigger asChild>
-                    <Button className="min-h-8 px-3">
-                      <Folder aria-hidden="true" className="size-4" />
-                      フォルダへ移動
-                    </Button>
-                  </Popover.Trigger>
-                  <Popover.Portal>
-                    <Popover.Content
-                      align="end"
-                      sideOffset={6}
-                      collisionPadding={8}
-                      aria-label="移動先のフォルダ"
-                      className="z-40 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
-                    >
-                      <FolderPicker
-                        folders={folders}
-                        value={undefined}
-                        label="移動先のフォルダ"
-                        autoFocus
-                        onChange={(folderId) => {
-                          setMoveOpen(false);
-                          moveSelected(folderId);
-                        }}
-                      />
-                    </Popover.Content>
-                  </Popover.Portal>
-                </Popover.Root>
-                <Button
-                  className="min-h-8 px-3 text-red-700"
-                  onClick={() => {
-                    setDeletingSelection(true);
-                  }}
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                  削除
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="min-h-8 px-3"
-                  onClick={() => {
-                    selectIds([]);
-                  }}
-                >
-                  <X aria-hidden="true" className="size-4" />
-                  選択を解除
-                </Button>
-              </div>
-            )}
+                    {selected.size > 0 && (
+                      <div
+                        data-selection-bar
+                        role="region"
+                        aria-label="選んだノートの操作"
+                        className="flex flex-wrap items-center gap-2 text-sm text-ink"
+                      >
+                        <span className="font-medium">{`${String(selected.size)} 件選択中`}</span>
+                        <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
+                          <Popover.Trigger asChild>
+                            <Button className="min-h-8 px-3">
+                              <Folder aria-hidden="true" className="size-4" />
+                              フォルダへ移動
+                            </Button>
+                          </Popover.Trigger>
+                          <Popover.Portal>
+                            <Popover.Content
+                              align="end"
+                              sideOffset={6}
+                              collisionPadding={8}
+                              aria-label="移動先のフォルダ"
+                              className="z-40 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
+                            >
+                              <FolderPicker
+                                folders={folders}
+                                value={undefined}
+                                label="移動先のフォルダ"
+                                autoFocus
+                                onChange={(folderId) => {
+                                  setMoveOpen(false);
+                                  moveSelected(folderId);
+                                }}
+                              />
+                            </Popover.Content>
+                          </Popover.Portal>
+                        </Popover.Root>
+                        <Button
+                          className="min-h-8 px-3 text-red-700"
+                          onClick={() => {
+                            setDeletingSelection(true);
+                          }}
+                        >
+                          <Trash2 aria-hidden="true" className="size-4" />
+                          削除
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          className="min-h-8 px-3"
+                          onClick={() => {
+                            selectIds([]);
+                          }}
+                        >
+                          <X aria-hidden="true" className="size-4" />
+                          選択を解除
+                        </Button>
+                      </div>
+                    )}
                   </div>
                   {notes.length === 0 ? (
                     <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
