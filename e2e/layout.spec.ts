@@ -13,7 +13,7 @@ test.describe('パソコンの画面幅', () => {
     );
     await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeHidden();
 
-    await nav.getByRole('link', { name: '設定' }).click();
+    await page.getByRole('link', { name: '設定' }).click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
     for (const name of ['未着手', '進行中', '完了', '保留']) {
