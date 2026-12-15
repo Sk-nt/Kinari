@@ -44,14 +44,14 @@ function showsTaskCollection(pathname: string): boolean {
 function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => void }) {
   const prefs = useDisplayPrefs();
   const location = useLocation();
-  // メニューは、開いた画面にいる間だけ開いている（プロジェクトを作るなどして画面が移ったら閉じる）
-  const [openAt, setOpenAt] = useState<string | null>(null);
-  const open = openAt === location.pathname;
+  // メニューは、中のリンクやボタンで別の画面へ移るときに閉じる（Sidebar の onNavigate）。
+  // 画面が移っただけで閉じると、メニューの中で開いた確認の小窓と同時に消えて、画面が操作できなくなることがある
+  const [open, setOpenState] = useState(false);
   // メニューを開いたときの画面（閉じたときに画面が移っていれば、フォーカスを戻さないため）
   const openedFromRef = useRef<string | null>(null);
   const setOpen = (next: boolean) => {
     if (next) openedFromRef.current = location.pathname;
-    setOpenAt(next ? location.pathname : null);
+    setOpenState(next);
   };
   const navigate = useNavigate();
   const onCollection = showsTaskCollection(location.pathname);

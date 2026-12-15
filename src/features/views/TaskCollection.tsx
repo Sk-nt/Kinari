@@ -59,7 +59,8 @@ export function TaskCollection(props: TaskCollectionProps) {
   return (
     <div
       className={cx(
-        '-mx-1 flex min-h-64 flex-1 flex-col px-1 pb-1',
+        // 表は画面の端まで広げる（負の余白）ので、この枠も同じだけ広げて切れないようにする
+        '-mx-5 flex min-h-64 flex-1 flex-col px-5 pb-1 sm:-mx-8 sm:px-8',
         board ? 'overflow-y-auto lg:overflow-hidden' : 'overflow-auto',
       )}
     >
