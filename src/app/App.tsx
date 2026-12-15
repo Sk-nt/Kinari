@@ -43,6 +43,7 @@ function AppRoutes() {
             <Route path="week" element={<Navigate to="/" replace />} />
             <Route path="open" element={<SmartViewPage key="open" view="open" />} />
             <Route path="overdue" element={<SmartViewPage key="overdue" view="overdue" />} />
+            <Route path="done" element={<SmartViewPage key="done" view="done" />} />
             <Route path="projects/:projectId" element={<ProjectPage />} />
             <Route
               path="notes"

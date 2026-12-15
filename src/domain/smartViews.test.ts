@@ -73,3 +73,17 @@ describe('期限切れ', () => {
     expect(countSmartView('overdue', tasks, ctx)).toBe(3);
   });
 });
+
+describe('完了', () => {
+  it('完了したタスクだけを、最近完了したものから並べる（完了日時がないものは最後）', () => {
+    const list = [
+      task('未完了'),
+      task('先週完了', { statusId: 'done', completedAt: '2026-12-03T09:00:00.000Z' }),
+      task('日時なし', { statusId: 'done' }),
+      task('昨日完了', { statusId: 'done', completedAt: '2026-12-09T09:00:00.000Z' }),
+    ];
+    const result = SMART_VIEW_SELECTORS.done(list, ctx);
+    expect(titles(result.tasks)).toEqual(['昨日完了', '先週完了', '日時なし']);
+    expect(result.groups).toBeNull();
+  });
+});

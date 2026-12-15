@@ -1,5 +1,6 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
+  CheckCircleIcon as CheckCircle,
   CircleIcon as Circle,
   WarningOctagonIcon as AlertCircle,
   ListChecksIcon as ListTodo,
@@ -26,11 +27,12 @@ import { NoteLinks } from '../notes/NoteSidebar';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
-const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'overdue'];
+const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'overdue', 'done'];
 
 const SMART_VIEW_ICONS: Partial<Record<SmartViewId, ReactNode>> = {
   open: <Circle />,
   overdue: <AlertCircle />,
+  done: <CheckCircle />,
 };
 
 /** すべてのタスク。まだ仕分けていない（優先度を決めずに追加した）件数を添える */
@@ -57,7 +59,7 @@ function AllTasksLink({ onNavigate }: SidebarProps) {
   );
 }
 
-/** 「未完了」「期限切れ」。それぞれ未完了の件数を添える */
+/** 「未完了」「期限切れ」「完了」。未完了・期限切れには件数を添える（完了は増える一方なので数えない） */
 function SmartViewLinks({ onNavigate }: SidebarProps) {
   const tasks = useTasks();
   const statuses = useStatuses();
@@ -76,7 +78,7 @@ function SmartViewLinks({ onNavigate }: SidebarProps) {
             to={`/${id}`}
             icon={SMART_VIEW_ICONS[id]}
             onNavigate={onNavigate}
-            count={counts?.get(id)}
+            count={id === 'done' ? undefined : counts?.get(id)}
             // 期限切れの件数だけ赤で出す
             alert={id === 'overdue'}
             countLabel={id === 'open' ? '' : undefined}

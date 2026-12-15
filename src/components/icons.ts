@@ -19,8 +19,6 @@ import {
   CaretLeftIcon as PhCaretLeft,
   CaretRightIcon as PhCaretRight,
   CheckIcon as PhCheck,
-  CheckCircleIcon as PhCheckCircle,
-  CircleIcon as PhCircle,
   CircleNotchIcon as PhCircleNotch,
   ClockIcon as PhClock,
   CompassIcon as PhCompass,
@@ -33,7 +31,7 @@ import {
   GearSixIcon as PhGearSix,
   KeyboardIcon as PhKeyboard,
   ListIcon as PhList,
-  ListBulletsIcon as PhListBullets,
+  ListDashesIcon as PhListDashes,
   ListChecksIcon as PhListChecks,
   MagnifyingGlassIcon as PhMagnifyingGlass,
   MagnifyingGlassMinusIcon as PhMagnifyingGlassMinus,
@@ -79,6 +77,44 @@ function aligned(Base: Icon, x: number, y: number, name: string): Icon {
  * 元の形は 2 つの棒の高さが 4.5px で縁が半ピクセルにかかり、16px では横線がにじむため、
  * 棒の高さを 4px にして縁をすべて整数ピクセルに乗せた（見た目の形はほぼ同じ）
  */
+/** 16px の格子に合わせて描き直したアイコンを作る（Phosphor のアイコンと同じように使える） */
+function gridIcon(name: string, d: string, fillRule: 'nonzero' | 'evenodd' = 'nonzero'): Icon {
+  const icon: Icon = forwardRef<SVGSVGElement, IconProps>(
+    // Phosphor 専用の指定（太さ・大きさなど）は使わないので、svg に渡さない
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    ({ weight, size, color, mirrored, alt, ...props }, ref) =>
+      createElement(
+        'svg',
+        {
+          ref,
+          xmlns: 'http://www.w3.org/2000/svg',
+          width: '1em',
+          height: '1em',
+          viewBox: '0 0 256 256',
+          fill: 'currentColor',
+          ...props,
+        },
+        createElement('path', { d, fillRule }),
+      ),
+  );
+  icon.displayName = name;
+  return icon;
+}
+
+/**
+ * 丸の輪（2〜14px、太さ 1px）。本当の円は 16px だと縁がすべてにじむ（Phosphor の Circle で 8 割以上）ので、
+ * 角を大きく丸めた四角にして、上下左右の辺を画素にそろえた（にじみは角の部分だけ、約 6 割）
+ */
+const RING_PATH =
+  'M96,32H160A64,64,0,0,1,224,96V160A64,64,0,0,1,160,224H96A64,64,0,0,1,32,160V96A64,64,0,0,1,96,32Z' +
+  'M96,48A48,48,0,0,0,48,96V160A48,48,0,0,0,96,208H160A48,48,0,0,0,208,160V96A48,48,0,0,0,160,48Z';
+/** 輪の中のチェック（Phosphor の CheckCircle と同じ形） */
+const RING_CHECK_PATH =
+  'M173.66,98.34a8,8,0,0,1,0,11.32l-56,56a8,8,0,0,1-11.32,0l-24-24a8,8,0,0,1,11.32-11.32L112,148.69l50.34-50.35A8,8,0,0,1,173.66,98.34Z';
+
+export const CircleIcon = gridIcon('CircleIcon', RING_PATH, 'evenodd');
+export const CheckCircleIcon = gridIcon('CheckCircleIcon', RING_PATH + RING_CHECK_PATH, 'evenodd');
+
 const ALIGN_LEFT_PATH =
   'M40,32A8,8,0,0,1,48,40V216A8,8,0,0,1,32,216V40A8,8,0,0,1,40,32Z' +
   'M80,48H176A16,16,0,0,1,192,64V96A16,16,0,0,1,176,112H80A16,16,0,0,1,64,96V64A16,16,0,0,1,80,48ZM80,64V96H176V64Z' +
@@ -161,8 +197,6 @@ export const CaretDownIcon = PhCaretDown;
 export const CaretLeftIcon = aligned(PhCaretLeft, -8, -8, 'CaretLeftIcon');
 export const CaretRightIcon = aligned(PhCaretRight, -8, -8, 'CaretRightIcon');
 export const CheckIcon = aligned(PhCheck, -8, 0, 'CheckIcon');
-export const CheckCircleIcon = PhCheckCircle;
-export const CircleIcon = aligned(PhCircle, -8, 0, 'CircleIcon');
 export const CircleNotchIcon = aligned(PhCircleNotch, 0, -8, 'CircleNotchIcon');
 export const ClockIcon = aligned(PhClock, -8, 0, 'ClockIcon');
 export const CompassIcon = aligned(PhCompass, 0, -8, 'CompassIcon');
@@ -176,7 +210,8 @@ export const FunnelIcon = aligned(PhFunnel, 0, -8, 'FunnelIcon');
 export const GearSixIcon = PhGearSix;
 export const KeyboardIcon = PhKeyboard;
 export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
-export const ListBulletsIcon = aligned(PhListBullets, 0, -8, 'ListBulletsIcon');
+// 行の上下の辺（56〜72 など）と右端が半ピクセルにかかるので、両方 8 ずらす（にじみ 33%）
+export const ListDashesIcon = aligned(PhListDashes, -8, -8, 'ListDashesIcon');
 export const ListChecksIcon = aligned(PhListChecks, 0, -8, 'ListChecksIcon');
 export const MagnifyingGlassIcon = aligned(PhMagnifyingGlass, 0, -8, 'MagnifyingGlassIcon');
 export const MagnifyingGlassMinusIcon = aligned(

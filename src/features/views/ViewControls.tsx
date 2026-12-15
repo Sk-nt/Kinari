@@ -4,7 +4,7 @@ import {
   CardsIcon as Columns3,
   SlidersHorizontalIcon as Columns3Cog,
   AlignLeftIcon as ChartGantt,
-  ListBulletsIcon as List,
+  ListDashesIcon as List,
 } from '../../components/icons';
 import { useId } from 'react';
 import { Button } from '../../components/ui/Button';

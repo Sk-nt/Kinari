@@ -4,12 +4,13 @@ import { isTaskDone } from './task';
 import type { Task } from './types';
 
 /** あらかじめ用意された、条件の決まったビュー（「今日」「今週」はカレンダーの 1 日・週に移した） */
-export const SMART_VIEW_IDS = ['open', 'overdue'] as const;
+export const SMART_VIEW_IDS = ['open', 'overdue', 'done'] as const;
 export type SmartViewId = (typeof SMART_VIEW_IDS)[number];
 
 export const SMART_VIEW_LABELS: Record<SmartViewId, string> = {
   open: '未完了',
   overdue: '期限切れ',
+  done: '完了',
 };
 
 /** 期日の早い順（同じ日なら時刻の早い順、時刻なしはその日の最後）。同じなら並び順 */
@@ -39,6 +40,18 @@ function selectOverdue(tasks: readonly Task[], ctx: QueryContext): QueryResult {
   };
 }
 
+/** 完了したタスク。最近完了したものから（完了日時がないものは最後、同じなら並び順） */
+function selectDone(tasks: readonly Task[], ctx: QueryContext): QueryResult {
+  const done = tasks.filter((task) => isTaskDone(task, ctx.statuses));
+  done.sort((a, b) => {
+    const atA = a.completedAt ?? '';
+    const atB = b.completedAt ?? '';
+    if (atA !== atB) return atA > atB ? -1 : 1;
+    return a.order - b.order;
+  });
+  return { tasks: done, groups: null };
+}
+
 /** スマートビューに出すタスクと見出し */
 export const SMART_VIEW_SELECTORS: Record<
   SmartViewId,
@@ -46,6 +59,7 @@ export const SMART_VIEW_SELECTORS: Record<
 > = {
   open: selectOpen,
   overdue: selectOverdue,
+  done: selectDone,
 };
 
 /** サイドバーに出す件数（未完了のタスクだけ数える） */

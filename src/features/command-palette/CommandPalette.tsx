@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import {
+  CheckCircleIcon as CheckCircle,
   CircleIcon as Circle,
   WarningOctagonIcon as AlertCircle,
   CalendarPlusIcon as CalendarPlus,
@@ -156,6 +157,14 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         keywords: 'overdue きげんぎれ',
         icon: <AlertCircle />,
         run: go('/overdue'),
+      },
+      {
+        id: 'go-done',
+        section: '移動',
+        label: '完了',
+        keywords: 'done completed かんりょう',
+        icon: <CheckCircle />,
+        run: go('/done'),
       },
     ];
     if (projects.status === 'ready') {

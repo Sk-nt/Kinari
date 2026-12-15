@@ -83,6 +83,7 @@ function showsTaskCollection(pathname: string): boolean {
     pathname === '/' ||
     pathname === '/open' ||
     pathname === '/overdue' ||
+    pathname === '/done' ||
     pathname.startsWith('/projects/')
   );
 }

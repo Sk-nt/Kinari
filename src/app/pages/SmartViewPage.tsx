@@ -1,4 +1,4 @@
-import { ConfettiIcon as PartyPopper } from '../../components/icons';
+import { CheckCircleIcon as CheckCircle, ConfettiIcon as PartyPopper } from '../../components/icons';
 import type { ReactNode } from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { EmptyState } from '../../components/ui/States';
@@ -14,6 +14,7 @@ import { PageContainer } from './PageContainer';
 const DESCRIPTIONS: Record<SmartViewId, string> = {
   open: 'まだ完了していないタスク',
   overdue: '期日を過ぎた、まだ終わっていないタスク',
+  done: '完了したタスク（最近完了したものから）',
 };
 
 const EMPTY: Record<SmartViewId, { icon: ReactNode; title: string; description: string }> = {
@@ -26,6 +27,11 @@ const EMPTY: Record<SmartViewId, { icon: ReactNode; title: string; description: 
     icon: <PartyPopper />,
     title: '期限切れのタスクはありません',
     description: 'すべて期日までに片付いています。',
+  },
+  done: {
+    icon: <CheckCircle />,
+    title: '完了したタスクはまだありません',
+    description: 'タスクを完了にすると、ここに並びます。',
   },
 };
 
