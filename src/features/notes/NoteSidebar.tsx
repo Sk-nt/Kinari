@@ -1,34 +1,26 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { useRef, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { useNavigate } from 'react-router';
 import {
   CaretDownIcon as ChevronDown,
   CaretRightIcon as ChevronRight,
   FolderSimpleIcon as Folder,
   NoteIcon as Notebook,
-  PencilSimpleIcon as Pencil,
   PlusIcon as Plus,
-  TrashIcon as Trash2,
 } from '../../components/icons';
-import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
-import { childFolders, folderDescendantIds } from '../../domain/notes';
-import type { Note, NoteFolder } from '../../domain/types';
+import { childFolders } from '../../domain/notes';
+import type { Note } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { useNoteFolders, useNotes } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
-import { showToast } from '../../state/toastStore';
 import { SidebarLink, type SidebarProps } from '../sidebar/SidebarLink';
-import { FolderNameDialog } from './FolderNameDialog';
+import {
+  FolderActionDialogs,
+  FolderMenuItems,
+  MENU_CONTENT_CLASS,
+  type FolderAction,
+} from './folderActions';
 import { createNoteAndOpen } from './noteActions';
-
-const MENU_ITEM_CLASS =
-  'flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm text-ink outline-none select-none data-[highlighted]:bg-paper-sunken';
-
-/** フォルダの追加・名前の変更・削除の、いま開いているダイアログ */
-type FolderAction =
-  | { kind: 'create'; parent: NoteFolder | null }
-  | { kind: 'rename'; folder: NoteFolder }
-  | { kind: 'delete'; folder: NoteFolder };
 
 /** サイドバーの「Notes」：すべてのノートと、フォルダの木 */
 export function NoteLinks({
@@ -39,7 +31,6 @@ export function NoteLinks({
   const folders = useNoteFolders();
   const repositories = useRepositories();
   const navigate = useNavigate();
-  const location = useLocation();
   const [action, setAction] = useState<FolderAction | null>(null);
   // 閉じたフォルダ（初めは全部開いている）
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
@@ -117,45 +108,16 @@ export function NoteLinks({
                       event.preventDefault();
                     }}
                     collisionPadding={8}
-                    className="z-40 min-w-44 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line"
+                    className={MENU_CONTENT_CLASS}
                   >
-                    <ContextMenu.Item
-                      onSelect={() => {
+                    <FolderMenuItems
+                      folder={folder}
+                      onNewNote={() => {
                         leavingRef.current = true;
                         newNote(folder.id);
                       }}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      <Plus aria-hidden="true" className="size-4" />
-                      ノートを追加
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      onSelect={() => {
-                        setAction({ kind: 'create', parent: folder });
-                      }}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      <Folder aria-hidden="true" className="size-4" />
-                      フォルダを追加
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      onSelect={() => {
-                        setAction({ kind: 'rename', folder });
-                      }}
-                      className={MENU_ITEM_CLASS}
-                    >
-                      <Pencil aria-hidden="true" className="size-4" />
-                      名前を変更
-                    </ContextMenu.Item>
-                    <ContextMenu.Item
-                      onSelect={() => {
-                        setAction({ kind: 'delete', folder });
-                      }}
-                      className={cx(MENU_ITEM_CLASS, 'text-red-700')}
-                    >
-                      <Trash2 aria-hidden="true" className="size-4" />
-                      削除
-                    </ContextMenu.Item>
+                      onAction={setAction}
+                    />
                   </ContextMenu.Content>
                 </ContextMenu.Portal>
               </ContextMenu.Root>
@@ -166,16 +128,6 @@ export function NoteLinks({
       </ul>
     );
   }
-
-  const deleting = action?.kind === 'delete' ? action.folder : null;
-  const deletingSubfolders = deleting ? folderDescendantIds(deleting.id, folderList).length : 0;
-  const deletingNotes = deleting
-    ? noteList.filter(
-        (note) =>
-          note.folderId !== null &&
-          [deleting.id, ...folderDescendantIds(deleting.id, folderList)].includes(note.folderId),
-      ).length
-    : 0;
 
   return (
     <section aria-labelledby="sidebar-notes-heading" className="space-y-2">
@@ -229,61 +181,16 @@ export function NoteLinks({
         renderFolders(null, 0)
       )}
 
-      <FolderNameDialog
-        open={action?.kind === 'create' || action?.kind === 'rename'}
-        onOpenChange={(open) => {
-          if (!open) setAction(null);
+      <FolderActionDialogs
+        action={action}
+        onClose={() => {
+          setAction(null);
         }}
-        title={
-          action?.kind === 'rename'
-            ? 'フォルダの名前を変更'
-            : action?.kind === 'create' && action.parent !== null
-              ? `「${action.parent.name}」の中にフォルダを追加`
-              : 'フォルダを追加'
-        }
-        initialName={action?.kind === 'rename' ? action.folder.name : ''}
-        submitLabel={action?.kind === 'rename' ? '変更する' : '追加する'}
-        onSubmit={async (name) => {
-          if (action?.kind === 'rename') {
-            await repositories.noteFolders.update(action.folder.id, { name });
-            return;
-          }
-          if (action?.kind !== 'create') return;
-          const folder = await repositories.noteFolders.create({
-            name,
-            parentId: action.parent?.id ?? null,
-          });
+        folders={folderList}
+        notes={noteList}
+        onCreated={(folder) => {
           // 親を閉じていたら開いて、追加したフォルダが見えるようにする
-          if (action.parent !== null && collapsed.has(action.parent.id)) toggle(action.parent.id);
-          showToast({ message: `フォルダ「${folder.name}」を追加しました` });
-        }}
-      />
-      <ConfirmDialog
-        open={deleting !== null}
-        onOpenChange={(open) => {
-          if (!open) setAction(null);
-        }}
-        title={`フォルダ「${deleting?.name ?? ''}」を削除`}
-        description={`${
-          deletingSubfolders > 0
-            ? `中のフォルダ ${String(deletingSubfolders)} 個も削除します。`
-            : ''
-        }${
-          deletingNotes > 0
-            ? `中のノート ${String(deletingNotes)} 件は消さずに、${deleting?.parentId ? '1 つ上のフォルダ' : '「フォルダなし」'}へ移します。`
-            : ''
-        }この操作は元に戻せません。`}
-        confirmLabel="削除する"
-        danger
-        onConfirm={async () => {
-          if (deleting === null) return;
-          const removed = [deleting.id, ...folderDescendantIds(deleting.id, folderList)];
-          await repositories.noteFolders.remove(deleting.id);
-          showToast({ message: `フォルダ「${deleting.name}」を削除しました` });
-          // 開いていたフォルダを消したら「すべてのノート」へ
-          if (removed.some((id) => location.pathname === `/notes/folders/${id}`)) {
-            void navigate('/notes');
-          }
+          if (folder.parentId !== null && collapsed.has(folder.parentId)) toggle(folder.parentId);
         }}
       />
     </section>

@@ -12,16 +12,41 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
-import { Link } from 'react-router';
-import { FolderSimpleIcon as Folder } from '../../components/icons';
-import { noteTitle } from '../../domain/notes';
+import * as ContextMenu from '@radix-ui/react-context-menu';
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { Link, useNavigate } from 'react-router';
+import {
+  ArrowSquareOutIcon as Open,
+  CaretRightIcon as ChevronRight,
+  FolderSimpleIcon as Folder,
+  PlusIcon as Plus,
+  TrashIcon as Trash2,
+} from '../../components/icons';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
+import { folderLabel, noteTitle } from '../../domain/notes';
 import type { ID, Note, NoteFolder } from '../../domain/types';
 import { cx } from '../../lib/cx';
+import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showToast } from '../../state/toastStore';
 import { reportActionError } from '../tasks/taskActions';
+import {
+  FolderActionDialogs,
+  FolderMenuItems,
+  MENU_CONTENT_CLASS,
+  MENU_ITEM_CLASS,
+  type FolderAction,
+} from './folderActions';
 import { excerpt, formatUpdatedAt } from './format';
+import { createNoteAndOpen } from './noteActions';
 
 const FOLDER_PREFIX = 'folder:';
 
@@ -35,22 +60,50 @@ export function NoteBoard({
   notes,
   allNotes,
   folders,
+  currentFolder,
   shownFolders,
   showFolderName,
-  emptyNotes,
+  emptyMessage,
+  empty,
 }: {
   title: string;
   notes: readonly Note[];
   /** フォルダの件数を数えるための、すべてのノート */
   allNotes: readonly Note[];
   folders: readonly NoteFolder[];
+  /** いま開いているフォルダ（すべてのノートでは null）。右クリックで作るノートやフォルダの入れ先 */
+  currentFolder: NoteFolder | null;
   /** カードとして出すフォルダ（すべてのノートでは最上位、フォルダの中ではその子） */
   shownFolders: readonly NoteFolder[];
   /** ノートのカードに入っているフォルダの名前を出すか */
   showFolderName: boolean;
-  emptyNotes: ReactNode;
+  /** フォルダはあるがノートがないときの文 */
+  emptyMessage: string;
+  /** フォルダもノートもないときに出すもの */
+  empty: ReactNode;
 }) {
   const repositories = useRepositories();
+  const navigate = useNavigate();
+  // 指で操作する画面では、長押しがドラッグと重なるので右クリックのメニューは出さない
+  const coarse = useMediaQuery('(pointer: coarse)');
+  const [folderAction, setFolderAction] = useState<FolderAction | null>(null);
+  const [deletingNote, setDeletingNote] = useState<Note | null>(null);
+  // メニューから別の画面へ移るときは、閉じたメニューがカードへフォーカスを戻さないようにする
+  // （戻すと、開いたノートのタイトル欄からフォーカスが奪われる）
+  const leavingRef = useRef(false);
+  const keepFocusWhenLeaving = (event: Event) => {
+    if (!leavingRef.current) return;
+    leavingRef.current = false;
+    event.preventDefault();
+  };
+  const newNote = (folderId: ID | null) => {
+    leavingRef.current = true;
+    createNoteAndOpen(repositories, navigate, { folderId });
+  };
+  const open = (to: string) => {
+    leavingRef.current = true;
+    void navigate(to);
+  };
   // ドラッグ中と置いた直後のクリック（カードの上でボタンを離すと起きる）でノートを開かないようにする。
   // dnd-kit はこのクリックを document で止めるので React の onClick には届かないが、カードはリンクなので
   // ブラウザがそのまま移動してしまう。document より先に通る window の捕捉で既定の動きを止める
@@ -115,22 +168,46 @@ export function NoteBoard({
       `移動を取り消し、「${noteName(active.id)}」を元の場所に戻しました。`,
   };
 
-  function handleDragEnd({ active, over }: DragEndEvent) {
-    ignoreNextClick();
-    if (!over) return;
-    const folderId = String(over.id).slice(FOLDER_PREFIX.length);
-    const note = notes.find((n) => n.id === String(active.id));
-    const name = folderNames.get(folderId);
-    if (!note || name === undefined || note.folderId === folderId) return;
+  function moveNote(note: Note, folderId: ID | null) {
+    if (note.folderId === folderId) return;
+    const name = folderId === null ? undefined : folderNames.get(folderId);
+    if (folderId !== null && name === undefined) return;
     repositories.notes
       .update(note.id, { folderId })
       .then(() => {
-        showToast({ message: `「${noteTitle(note)}」をフォルダ「${name}」に移しました` });
+        showToast({
+          message:
+            name === undefined
+              ? `「${noteTitle(note)}」を「フォルダなし」に移しました`
+              : `「${noteTitle(note)}」をフォルダ「${name}」に移しました`,
+        });
       })
       .catch((error: unknown) => {
         reportActionError(error, 'ノートを移せませんでした。もう一度お試しください');
       });
   }
+
+  function handleDragEnd({ active, over }: DragEndEvent) {
+    ignoreNextClick();
+    if (!over) return;
+    const note = notes.find((n) => n.id === String(active.id));
+    if (note) moveNote(note, String(over.id).slice(FOLDER_PREFIX.length));
+  }
+
+  const moveTargets = useMemo(
+    () => [
+      { id: null, label: 'フォルダなし' },
+      ...folders
+        .map((folder) => ({ id: folder.id, label: folderLabel(folder.id, folders) }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'ja')),
+    ],
+    [folders],
+  );
+
+  const cardMenus = {
+    disabled: coarse,
+    contentProps: { collisionPadding: 8, onCloseAutoFocus: keepFocusWhenLeaving },
+  };
 
   return (
     <DndContext
@@ -141,51 +218,220 @@ export function NoteBoard({
       onDragCancel={ignoreNextClick}
       accessibility={{ announcements }}
     >
-      <div className="space-y-8">
-        {shownFolders.length > 0 && (
-          <section aria-labelledby={folderHeadingId} className="space-y-3">
-            <h2 id={folderHeadingId} className="text-sm font-medium text-ink-muted">
-              フォルダ
-            </h2>
-            <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
-              {shownFolders.map((folder) => (
-                <li key={folder.id}>
-                  <FolderCard folder={folder} count={counts.get(folder.id) ?? 0} />
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
+      <ContextMenu.Root>
+        {/* カードのない所を右クリック（キーボードでは Shift＋F10）すると、ノートやフォルダを作れる */}
+        <ContextMenu.Trigger asChild disabled={coarse}>
+          <div className="min-h-[60vh] space-y-8">
+            {notes.length === 0 && shownFolders.length === 0 ? (
+              empty
+            ) : (
+              <>
+                {shownFolders.length > 0 && (
+                  <section aria-labelledby={folderHeadingId} className="space-y-3">
+                    <h2 id={folderHeadingId} className="text-sm font-medium text-ink-muted">
+                      フォルダ
+                    </h2>
+                    <ul className="grid grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] gap-3">
+                      {shownFolders.map((folder) => (
+                        <li key={folder.id}>
+                          <ContextMenu.Root>
+                            <ContextMenu.Trigger
+                              asChild
+                              disabled={cardMenus.disabled}
+                              onContextMenu={stopToParentMenu}
+                            >
+                              {/* カードはドラッグの受け皿を持つので、メニューは外側の箱で受ける */}
+                              <div>
+                                <FolderCard folder={folder} count={counts.get(folder.id) ?? 0} />
+                              </div>
+                            </ContextMenu.Trigger>
+                            <ContextMenu.Portal>
+                              <ContextMenu.Content
+                                aria-label={`フォルダ「${folder.name}」の操作`}
+                                className={MENU_CONTENT_CLASS}
+                                {...cardMenus.contentProps}
+                              >
+                                <ContextMenu.Item
+                                  onSelect={() => {
+                                    open(`/notes/folders/${folder.id}`);
+                                  }}
+                                  className={MENU_ITEM_CLASS}
+                                >
+                                  <Open aria-hidden="true" className="size-4" />
+                                  開く
+                                </ContextMenu.Item>
+                                <FolderMenuItems
+                                  folder={folder}
+                                  onNewNote={() => {
+                                    newNote(folder.id);
+                                  }}
+                                  onAction={setFolderAction}
+                                />
+                              </ContextMenu.Content>
+                            </ContextMenu.Portal>
+                          </ContextMenu.Root>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
+                )}
 
-        <section aria-labelledby={noteHeadingId} className="space-y-3">
-          <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
-            ノート
-          </h2>
-          {notes.length === 0 ? (
-            emptyNotes
-          ) : (
-            <ul
-              aria-label={`${title}のノート`}
-              className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3"
+                <section aria-labelledby={noteHeadingId} className="space-y-3">
+                  <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
+                    ノート
+                  </h2>
+                  {notes.length === 0 ? (
+                    <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+                      {emptyMessage}
+                    </p>
+                  ) : (
+                    <ul
+                      aria-label={`${title}のノート`}
+                      className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3"
+                    >
+                      {notes.map((note) => (
+                        <li key={note.id}>
+                          <ContextMenu.Root>
+                            <ContextMenu.Trigger
+                              asChild
+                              disabled={cardMenus.disabled}
+                              onContextMenu={stopToParentMenu}
+                            >
+                              <div>
+                                <NoteCard
+                                  note={note}
+                                  folderName={
+                                    showFolderName && note.folderId !== null
+                                      ? folderNames.get(note.folderId)
+                                      : undefined
+                                  }
+                                />
+                              </div>
+                            </ContextMenu.Trigger>
+                            <ContextMenu.Portal>
+                              <ContextMenu.Content
+                                aria-label={`ノート「${noteTitle(note)}」の操作`}
+                                className={MENU_CONTENT_CLASS}
+                                {...cardMenus.contentProps}
+                              >
+                                <ContextMenu.Item
+                                  onSelect={() => {
+                                    open(`/notes/${note.id}`);
+                                  }}
+                                  className={MENU_ITEM_CLASS}
+                                >
+                                  <Open aria-hidden="true" className="size-4" />
+                                  開く
+                                </ContextMenu.Item>
+                                <ContextMenu.Sub>
+                                  <ContextMenu.SubTrigger className={MENU_ITEM_CLASS}>
+                                    <Folder aria-hidden="true" className="size-4" />
+                                    <span className="flex-1">フォルダへ移動</span>
+                                    <ChevronRight aria-hidden="true" className="size-4" />
+                                  </ContextMenu.SubTrigger>
+                                  <ContextMenu.Portal>
+                                    <ContextMenu.SubContent
+                                      aria-label="移動先のフォルダ"
+                                      collisionPadding={8}
+                                      className={cx(
+                                        MENU_CONTENT_CLASS,
+                                        'max-h-72 max-w-72 overflow-y-auto',
+                                      )}
+                                    >
+                                      {moveTargets.map((target) => (
+                                        <ContextMenu.Item
+                                          key={target.id ?? ''}
+                                          disabled={target.id === note.folderId}
+                                          onSelect={() => {
+                                            moveNote(note, target.id);
+                                          }}
+                                          className={MENU_ITEM_CLASS}
+                                        >
+                                          <span className="truncate">{target.label}</span>
+                                        </ContextMenu.Item>
+                                      ))}
+                                    </ContextMenu.SubContent>
+                                  </ContextMenu.Portal>
+                                </ContextMenu.Sub>
+                                <ContextMenu.Item
+                                  onSelect={() => {
+                                    setDeletingNote(note);
+                                  }}
+                                  className={cx(MENU_ITEM_CLASS, 'text-red-700')}
+                                >
+                                  <Trash2 aria-hidden="true" className="size-4" />
+                                  削除
+                                </ContextMenu.Item>
+                              </ContextMenu.Content>
+                            </ContextMenu.Portal>
+                          </ContextMenu.Root>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </section>
+              </>
+            )}
+          </div>
+        </ContextMenu.Trigger>
+        <ContextMenu.Portal>
+          <ContextMenu.Content
+            aria-label={currentFolder ? `フォルダ「${currentFolder.name}」の操作` : 'ノートの操作'}
+            className={MENU_CONTENT_CLASS}
+            {...cardMenus.contentProps}
+          >
+            <ContextMenu.Item
+              onSelect={() => {
+                newNote(currentFolder?.id ?? null);
+              }}
+              className={MENU_ITEM_CLASS}
             >
-              {notes.map((note) => (
-                <li key={note.id}>
-                  <NoteCard
-                    note={note}
-                    folderName={
-                      showFolderName && note.folderId !== null
-                        ? folderNames.get(note.folderId)
-                        : undefined
-                    }
-                  />
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      </div>
+              <Plus aria-hidden="true" className="size-4" />
+              新しいノート
+            </ContextMenu.Item>
+            <ContextMenu.Item
+              onSelect={() => {
+                setFolderAction({ kind: 'create', parent: currentFolder });
+              }}
+              className={MENU_ITEM_CLASS}
+            >
+              <Folder aria-hidden="true" className="size-4" />
+              フォルダを追加
+            </ContextMenu.Item>
+          </ContextMenu.Content>
+        </ContextMenu.Portal>
+      </ContextMenu.Root>
+
+      <FolderActionDialogs
+        action={folderAction}
+        onClose={() => {
+          setFolderAction(null);
+        }}
+        folders={folders}
+        notes={allNotes}
+      />
+      <ConfirmDialog
+        open={deletingNote !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setDeletingNote(null);
+        }}
+        title={`ノート「${deletingNote ? noteTitle(deletingNote) : ''}」を削除`}
+        description="ノートを削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        confirmLabel="削除する"
+        danger
+        onConfirm={async () => {
+          if (deletingNote === null) return;
+          await repositories.notes.remove(deletingNote.id);
+          showToast({ message: `ノート「${noteTitle(deletingNote)}」を削除しました` });
+        }}
+      />
     </DndContext>
   );
+}
+
+/** カードの右クリックで、外側（カードのない所）のメニューまで開かないようにする */
+function stopToParentMenu(event: MouseEvent) {
+  event.stopPropagation();
 }
 
 function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {

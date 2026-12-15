@@ -323,11 +323,10 @@ function ColorButton({ editor, current }: { editor: Editor; current: string | nu
                 color.value === current && 'ring-1 ring-ai',
               )}
             >
-              <span
-                aria-hidden="true"
-                className="size-3 rounded-full border border-line"
-                style={{ backgroundColor: color.value ?? 'var(--color-ink)' }}
-              />
+              {/* 丸は SVG の円で描く（枠つきの span だと縁がいびつに見える） */}
+              <svg aria-hidden="true" viewBox="0 0 12 12" className="size-3 shrink-0">
+                <circle cx="6" cy="6" r="6" style={{ fill: color.value ?? 'var(--color-ink)' }} />
+              </svg>
               {color.name}
             </button>
           ))}

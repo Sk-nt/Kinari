@@ -87,28 +87,24 @@ export function NotesPage() {
       )}
       <PageHeader title={title} actions={addButton} />
 
-      {list.length === 0 && shownFolders.length === 0 ? (
-        <EmptyState
-          icon={<Notebook />}
-          title={folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
-          description="「新しいノート」から書き始められます。"
-          action={addButton}
-        />
-      ) : (
-        <NoteBoard
-          title={title}
-          notes={list}
-          allNotes={notes.data}
-          folders={folders.data}
-          shownFolders={shownFolders}
-          showFolderName={!folder}
-          emptyNotes={
-            <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
-              {folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
-            </p>
-          }
-        />
-      )}
+      <NoteBoard
+        title={title}
+        notes={list}
+        allNotes={notes.data}
+        folders={folders.data}
+        currentFolder={folder ?? null}
+        shownFolders={shownFolders}
+        showFolderName={!folder}
+        emptyMessage={folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
+        empty={
+          <EmptyState
+            icon={<Notebook />}
+            title={folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
+            description="「新しいノート」から書き始められます。右クリックでフォルダも作れます。"
+            action={addButton}
+          />
+        }
+      />
     </PageContainer>
   );
 }

@@ -203,3 +203,41 @@ test('ノートのカードをフォルダのカードへドラッグすると�
   await expect(folderCard).toContainText('ノート 1 件');
   await expect(card).toContainText('資料');
 });
+
+test('ノートの一覧で右クリックすると、作る・移す・消すができる', async ({ page }) => {
+  await nav(page)
+    .getByRole('link', { name: /^すべてのノート/ })
+    .click();
+  const main = page.getByRole('main');
+
+  // カードのない所の右クリックで、フォルダとノートを作る
+  await main.getByText('ノートはまだありません').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
+  await nameFolder(page, 'フォルダを追加', '旅行');
+  await main.getByRole('heading', { name: 'フォルダ', exact: true }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '新しいノート' }).click();
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+  await page.keyboard.type('持ち物');
+  await page.keyboard.press('Enter');
+
+  // ノートのカードの右クリックで、フォルダへ移す
+  await nav(page)
+    .getByRole('link', { name: /^すべてのノート/ })
+    .click();
+  const card = main
+    .getByRole('list', { name: 'すべてのノートのノート' })
+    .getByRole('link', { name: /^持ち物/ });
+  await card.click({ button: 'right' });
+  await expect(page.getByRole('menu', { name: 'ノート「持ち物」の操作' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'フォルダへ移動' }).click();
+  await page.getByRole('menuitem', { name: '旅行' }).click();
+  await expect(page.getByText('「持ち物」をフォルダ「旅行」に移しました')).toBeVisible();
+  await expect(main.getByRole('link', { name: /^旅行/ })).toContainText('ノート 1 件');
+
+  // 削除は確認してから
+  await card.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '削除' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: '削除する' }).click();
+  await expect(card).toHaveCount(0);
+  await expect(main.getByText('ノートはまだありません')).toBeVisible();
+});
