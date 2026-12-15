@@ -186,16 +186,12 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
 
 function NoteCard({ note, folderName }: { note: Note; folderName: string | undefined }) {
   const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
-  const titleId = useId();
-  const describedBy = useId();
   const text = excerpt(note.body, 240);
   return (
     <Link
       ref={setNodeRef}
       to={`/notes/${note.id}`}
-      // 名前はタイトル、書き出しや更新日時は説明として読ませる（見えている文字と名前をそろえる）
-      aria-labelledby={titleId}
-      aria-describedby={describedBy}
+      // 名前はカードの中の文字そのもの（タイトルが先頭。見えている文字と名前を食い違わせない）
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
       style={{ transform: CSS.Translate.toString(transform) }}
@@ -204,16 +200,12 @@ function NoteCard({ note, folderName }: { note: Note; folderName: string | undef
         isDragging && 'relative z-20 cursor-grabbing opacity-90 shadow-lg',
       )}
     >
-      <span id={titleId} className="line-clamp-2 text-sm font-medium text-ink">
-        {noteTitle(note)}
-      </span>
-      <span id={describedBy} className="contents">
-        <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
-        <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-          <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
-          {folderName !== undefined && <span>{folderName}</span>}
-          {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
-        </span>
+      <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
+      <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
+      <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+        <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
+        {folderName !== undefined && <span>{folderName}</span>}
+        {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
       </span>
     </Link>
   );
