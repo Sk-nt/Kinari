@@ -176,31 +176,29 @@ function CollectionBody({
     );
   }
 
-  switch (settings.layout) {
-    case 'board':
-      if (boardAsCards) {
-        return (
-          <Suspense fallback={<LoadingState />}>
-            <TaskCardGrid
-              tasks={result.tasks}
-              statuses={statuses.data}
-              tags={tags.data}
-              label={label}
-            />
-          </Suspense>
-        );
-      }
-      return (
-        <Suspense fallback={<LoadingState />}>
-          <TaskBoardView
-            tasks={result.tasks}
-            statuses={statuses.data}
-            tags={tags.data}
-            label={label}
-            sorted={select !== undefined || settings.query.sorts.length > 0}
-            doneZone={hideDone}
-          />
-        </Suspense>
-      );
+  // ここまでで calendar・timeline は返しているので、残りはボード
+  if (boardAsCards) {
+    return (
+      <Suspense fallback={<LoadingState />}>
+        <TaskCardGrid
+          tasks={result.tasks}
+          statuses={statuses.data}
+          tags={tags.data}
+          label={label}
+        />
+      </Suspense>
+    );
   }
+  return (
+    <Suspense fallback={<LoadingState />}>
+      <TaskBoardView
+        tasks={result.tasks}
+        statuses={statuses.data}
+        tags={tags.data}
+        label={label}
+        sorted={select !== undefined || settings.query.sorts.length > 0}
+        doneZone={hideDone}
+      />
+    </Suspense>
+  );
 }
