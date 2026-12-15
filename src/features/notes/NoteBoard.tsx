@@ -12,7 +12,7 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { useId, useMemo, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FolderSimpleIcon as Folder } from '../../components/icons';
 import { noteTitle } from '../../domain/notes';
@@ -51,14 +51,25 @@ export function NoteBoard({
   emptyNotes: ReactNode;
 }) {
   const repositories = useRepositories();
-  // 置いた直後のクリック（カードの上で指を離したときに起きる）でノートを開かないよう、少しのあいだ無視する
+  // ドラッグ中と置いた直後のクリック（カードの上でボタンを離すと起きる）でノートを開かないようにする。
+  // dnd-kit はこのクリックを document で止めるので React の onClick には届かないが、カードはリンクなので
+  // ブラウザがそのまま移動してしまう。document より先に通る window の捕捉で既定の動きを止める
   const ignoreClickUntilRef = useRef(0);
+  const ignoreClicksWhileDragging = () => {
+    ignoreClickUntilRef.current = Number.POSITIVE_INFINITY;
+  };
   const ignoreNextClick = () => {
     ignoreClickUntilRef.current = Date.now() + 400;
   };
-  const handleCardClick = (event: MouseEvent) => {
-    if (Date.now() < ignoreClickUntilRef.current) event.preventDefault();
-  };
+  useEffect(() => {
+    const blockClick = (event: globalThis.MouseEvent) => {
+      if (Date.now() < ignoreClickUntilRef.current) event.preventDefault();
+    };
+    window.addEventListener('click', blockClick, true);
+    return () => {
+      window.removeEventListener('click', blockClick, true);
+    };
+  }, []);
   const folderHeadingId = useId();
   const noteHeadingId = useId();
 
@@ -125,6 +136,7 @@ export function NoteBoard({
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
+      onDragStart={ignoreClicksWhileDragging}
       onDragEnd={handleDragEnd}
       onDragCancel={ignoreNextClick}
       accessibility={{ announcements }}
@@ -160,7 +172,6 @@ export function NoteBoard({
                 <li key={note.id}>
                   <NoteCard
                     note={note}
-                    onClick={handleCardClick}
                     folderName={
                       showFolderName && note.folderId !== null
                         ? folderNames.get(note.folderId)
@@ -195,15 +206,7 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
   );
 }
 
-function NoteCard({
-  note,
-  folderName,
-  onClick,
-}: {
-  note: Note;
-  folderName: string | undefined;
-  onClick: (event: MouseEvent) => void;
-}) {
+function NoteCard({ note, folderName }: { note: Note; folderName: string | undefined }) {
   const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
   const text = excerpt(note.body, 240);
   return (
@@ -213,7 +216,6 @@ function NoteCard({
       // 名前はカードの中の文字そのもの（タイトルが先頭。見えている文字と名前を食い違わせない）
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
-      onClick={onClick}
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cx(
         'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border border-line bg-paper-raised p-4 transition-shadow hover:shadow-md',
