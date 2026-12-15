@@ -27,7 +27,7 @@ import { NoteLinks } from '../notes/NoteSidebar';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
-const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'overdue', 'done'];
+const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'done', 'overdue'];
 
 const SMART_VIEW_ICONS: Partial<Record<SmartViewId, ReactNode>> = {
   open: <Circle />,
@@ -59,7 +59,7 @@ function AllTasksLink({ onNavigate }: SidebarProps) {
   );
 }
 
-/** 「未完了」「期限切れ」「完了」。未完了・期限切れには件数を添える（完了は増える一方なので数えない） */
+/** 「未完了」「完了」「期限切れ」。未完了・期限切れには件数を添える（完了は増える一方なので数えない） */
 function SmartViewLinks({ onNavigate }: SidebarProps) {
   const tasks = useTasks();
   const statuses = useStatuses();

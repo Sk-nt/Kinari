@@ -151,20 +151,20 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         run: go('/open'),
       },
       {
-        id: 'go-overdue',
-        section: '移動',
-        label: '期限切れ',
-        keywords: 'overdue きげんぎれ',
-        icon: <AlertCircle />,
-        run: go('/overdue'),
-      },
-      {
         id: 'go-done',
         section: '移動',
         label: '完了',
         keywords: 'done completed かんりょう',
         icon: <CheckCircle />,
         run: go('/done'),
+      },
+      {
+        id: 'go-overdue',
+        section: '移動',
+        label: '期限切れ',
+        keywords: 'overdue きげんぎれ',
+        icon: <AlertCircle />,
+        run: go('/overdue'),
       },
     ];
     if (projects.status === 'ready') {
