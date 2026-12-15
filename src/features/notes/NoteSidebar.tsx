@@ -1,5 +1,5 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import {
   CaretDownIcon as ChevronDown,
@@ -43,6 +43,9 @@ export function NoteLinks({
   const [action, setAction] = useState<FolderAction | null>(null);
   // 閉じたフォルダ（初めは全部開いている）
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  // メニューから別の画面へ移るときは、閉じたメニューがフォルダへフォーカスを戻さないようにする
+  // （戻すと、開いたノートのタイトル欄からフォーカスが奪われ、打った文字が入らない）
+  const leavingRef = useRef(false);
 
   const noteList = notes.status === 'ready' ? notes.data : [];
   const folderList = folders.status === 'ready' ? folders.data : [];
@@ -108,11 +111,17 @@ export function NoteLinks({
                 <ContextMenu.Portal>
                   <ContextMenu.Content
                     aria-label={`フォルダ「${folder.name}」の操作`}
+                    onCloseAutoFocus={(event) => {
+                      if (!leavingRef.current) return;
+                      leavingRef.current = false;
+                      event.preventDefault();
+                    }}
                     collisionPadding={8}
                     className="z-40 min-w-44 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line"
                   >
                     <ContextMenu.Item
                       onSelect={() => {
+                        leavingRef.current = true;
                         newNote(folder.id);
                       }}
                       className={MENU_ITEM_CLASS}

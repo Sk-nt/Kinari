@@ -123,7 +123,9 @@ test('タスクの詳細パネルから、紐づいたノートを作れる', as
   await page.keyboard.type('持ち物リスト');
   await page.keyboard.press('Enter');
   await expect(
-    page.getByRole('list', { name: '関連タスク' }).getByRole('button', { name: '旅行の計画' }),
+    page
+      .getByRole('list', { name: '関連タスク' })
+      .getByRole('button', { name: '旅行の計画', exact: true }),
   ).toBeVisible();
 
   // コマンドパレットからも探せる
