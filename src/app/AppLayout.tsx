@@ -60,14 +60,16 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
     <header className="z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
         <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
-          <Dialog.Root open={open} onOpenChange={setOpen}>
+          {/* メニューはモーダルにしない（中で開く確認の小窓と重なっても、閉じたあと画面が操作できなくならないように）。
+              外を押す・Esc・フォーカスが外へ出ると閉じる */}
+          <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
             <Dialog.Trigger asChild>
               <Button variant="ghost" aria-label="メニューを開く" className="shrink-0 px-2">
                 <Menu aria-hidden="true" className="size-5" />
               </Button>
             </Dialog.Trigger>
             <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
+              {open && <div aria-hidden="true" className="fixed inset-0 z-40 bg-scrim" />}
               <Dialog.Content
                 aria-describedby={undefined}
                 // 画面が移って閉じたときは、メニューのボタンへフォーカスを戻さない
