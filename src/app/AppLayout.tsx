@@ -64,7 +64,11 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
               外を押す・Esc・フォーカスが外へ出ると閉じる */}
           <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
             <Dialog.Trigger asChild>
-              <Button variant="ghost" aria-label="メニューを開く" className="shrink-0 px-2 md:hidden">
+              <Button
+                variant="ghost"
+                aria-label="メニューを開く"
+                className="shrink-0 px-2 md:hidden"
+              >
                 <Menu aria-hidden="true" className="size-5" />
               </Button>
             </Dialog.Trigger>
