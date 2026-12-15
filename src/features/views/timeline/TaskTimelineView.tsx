@@ -678,7 +678,7 @@ export function TaskTimelineView({
                   >
                     {date === today ? (
                       // 今日の日付は、塗りの丸で示す（Google カレンダーにならう）
-                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ai font-medium text-on-ai">
+                      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-ai-fill font-semibold text-on-ai-fill">
                         {String(day.getDate())}
                       </span>
                     ) : (

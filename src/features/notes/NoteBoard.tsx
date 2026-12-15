@@ -172,8 +172,14 @@ export function NoteBoard({
     selectIds(next);
   }
 
-  /** Ctrl（Mac は ⌘）＋クリックで 1 枚ずつ、Shift＋クリックで起点からの範囲を選ぶ（ノートは開かない） */
+  /**
+   * マウスのクリックはノートを選ぶだけ（開くのはダブルクリック）。Ctrl（Mac は ⌘）＋クリックで 1 枚ずつ足し外し、
+   * Shift＋クリックで起点からの範囲を選ぶ。キーボードの Enter と指のタップは、これまでどおりノートを開く
+   */
   function handleCardClick(event: MouseEvent<HTMLAnchorElement>, note: Note) {
+    const native = event.nativeEvent as globalThis.MouseEvent & { pointerType?: string };
+    const byMouse = event.detail > 0 && (native.pointerType ?? 'mouse') === 'mouse';
+    if (!byMouse) return;
     if (event.ctrlKey || event.metaKey) {
       event.preventDefault();
       toggleSelected(note.id);
@@ -188,6 +194,10 @@ export function NoteBoard({
       }
       const range = noteIds.slice(Math.min(from, to), Math.max(from, to) + 1);
       selectIds([...selected, ...range]);
+    } else {
+      event.preventDefault();
+      anchorRef.current = note.id;
+      selectIds([note.id]);
     }
   }
 
@@ -472,7 +482,7 @@ export function NoteBoard({
                   <div
                     className={cx(
                       'sticky top-0 z-20 -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1',
-                      selected.size > 0 ? 'bg-ai-soft ring-1 ring-ai' : 'bg-paper',
+                      selected.size > 0 ? 'bg-ai-soft' : 'bg-paper',
                     )}
                   >
                     <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
@@ -564,6 +574,10 @@ export function NoteBoard({
                                   selected={selected.has(note.id)}
                                   onClick={(event) => {
                                     handleCardClick(event, note);
+                                  }}
+                                  onDoubleClick={(event) => {
+                                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                                    open(`/notes/${note.id}`);
                                   }}
                                 />
                                 {/* キーボードや指でも選べるよう、角にチェックを置く（ふだんは触れたときだけ見せる） */}
@@ -757,11 +771,13 @@ function NoteCard({
   folderName,
   selected,
   onClick,
+  onDoubleClick,
 }: {
   note: Note;
   folderName: string | undefined;
   selected: boolean;
   onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onDoubleClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
   const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
   const text = excerpt(note.body, 240);
@@ -773,11 +789,12 @@ function NoteCard({
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
       onClick={onClick}
+      onDoubleClick={onDoubleClick}
       data-note-id={note.id}
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cx(
         'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border p-4 pr-10 transition-shadow hover:shadow-md',
-        selected ? 'border-ai bg-ai-soft ring-2 ring-ai' : 'border-line bg-paper-raised',
+        selected ? 'border-ai bg-ai-soft ring-1 ring-ai' : 'border-line bg-paper-raised',
         isDragging && 'relative z-20 cursor-grabbing opacity-90 shadow-lg',
       )}
     >

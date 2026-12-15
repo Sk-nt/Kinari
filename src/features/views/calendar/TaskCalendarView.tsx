@@ -150,7 +150,7 @@ function DayCell({
         aria-hidden="true"
         className={cx(
           'pointer-events-none relative m-1 inline-flex size-6 items-center justify-center rounded-full text-xs tabular-nums',
-          today ? 'bg-ai font-medium text-on-ai' : outside ? 'text-ink-muted' : 'text-ink',
+          today ? 'bg-ai-fill font-semibold text-on-ai-fill' : outside ? 'text-ink-muted' : 'text-ink',
         )}
       >
         {String(day)}

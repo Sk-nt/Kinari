@@ -2,7 +2,7 @@
 
 /*
  * デザイントークン
- * 白（メイン）と薄いグレーのサイドバー、黒に近いグレーの文字、藍色のアクセント 1 色。
+ * 白（メイン）と薄いグレーのサイドバー、黒に近いグレーの文字、薄い青（#c2e7ff）を基調にしたアクセント。
  * ダークモードではこの値を差し替える（下の html.dark）。
  */
 @theme {
@@ -12,9 +12,15 @@
   --color-ink: #1f2328;
   --color-ink-muted: #5d6470;
   --color-line: #e6e7ea;
-  --color-ai: #3346a8;
-  --color-ai-soft: #eceef4;
-  /* 藍色の上に置く文字 */
+  /* 青の文字・枠線・フォーカスの線（白い背景と薄い青の上で 4.5:1 以上） */
+  --color-ai: #0b57d0;
+  /* 選んでいるもの・押している状態・ドロップ先などの薄い青の背景 */
+  --color-ai-soft: #dcefff;
+  /* 塗りのボタン・今日の丸など（「新しいタスク」と同じ水色に黒い文字。ダークモードでも同じ） */
+  --color-ai-fill: #c2e7ff;
+  --color-ai-fill-hover: #b0dcf9;
+  --color-on-ai-fill: #000000;
+  /* 青の上に置く文字 */
   --color-on-ai: #ffffff;
   /* ダイアログの後ろを暗くする幕 */
   --color-scrim: rgb(17 24 39 / 0.3);
@@ -50,9 +56,9 @@ html.dark {
   --color-ink: #ececef;
   --color-ink-muted: #a1a1aa;
   --color-line: #34343a;
-  --color-ai: #9aa8f0;
-  --color-ai-soft: #262a3d;
-  --color-on-ai: #141d30;
+  --color-ai: #a8c7fa;
+  --color-ai-soft: #1d3147;
+  --color-on-ai: #0b1d33;
   --color-scrim: rgb(0 0 0 / 0.55);
   /* ノート本文の文字色（暗い背景で 4.5:1 以上） */
   --note-red: #fca5a5;

@@ -159,7 +159,7 @@ export function RecurrenceField({
                       className={cx(
                         'size-8 rounded-full text-xs ring-1 transition-colors disabled:cursor-not-allowed',
                         pressed
-                          ? 'bg-ai text-on-ai ring-ai'
+                          ? 'bg-ai-fill text-on-ai-fill ring-ai'
                           : 'text-ink-muted ring-line hover:text-ink',
                       )}
                     >

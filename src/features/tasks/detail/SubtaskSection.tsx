@@ -172,7 +172,7 @@ export function SubtaskSection({
             onMouseDown={(event) => {
               event.preventDefault();
             }}
-            className="min-h-8 shrink-0 rounded-md bg-ai px-3 text-xs font-medium text-on-ai hover:bg-ai/90"
+            className="min-h-8 shrink-0 rounded-md bg-ai-fill px-3 text-xs font-medium text-on-ai-fill hover:bg-ai-fill-hover"
           >
             追加
           </button>
