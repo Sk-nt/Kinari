@@ -1,5 +1,12 @@
 /** 同期するテーブル（IndexedDB と Firestore で同じ名前を使う）。表示の好みは端末ごとなので同期しない */
-export const SYNC_TABLES = ['tasks', 'statuses', 'tags', 'projects', 'notes', 'noteFolders'] as const;
+export const SYNC_TABLES = [
+  'tasks',
+  'statuses',
+  'tags',
+  'projects',
+  'notes',
+  'noteFolders',
+] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];
 

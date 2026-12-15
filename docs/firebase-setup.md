@@ -25,12 +25,12 @@ Ledger は、Google アカウントでログインすると、タスク・プロ
 
 GitHub のリポジトリ（Sk-nt/Ledger）→「Settings」→「Secrets and variables」→「Actions」→「Variables」タブ →「New repository variable」で、次の 4 つを登録する。
 
-| 名前 | 値 |
-|---|---|
-| `VITE_FIREBASE_API_KEY` | `apiKey` |
+| 名前                        | 値           |
+| --------------------------- | ------------ |
+| `VITE_FIREBASE_API_KEY`     | `apiKey`     |
 | `VITE_FIREBASE_AUTH_DOMAIN` | `authDomain` |
-| `VITE_FIREBASE_PROJECT_ID` | `projectId` |
-| `VITE_FIREBASE_APP_ID` | `appId` |
+| `VITE_FIREBASE_PROJECT_ID`  | `projectId`  |
+| `VITE_FIREBASE_APP_ID`      | `appId`      |
 
 - これらはブラウザに配られる公開の識別子で、パスワードではない（データはログインと手順 3 のルールで守る）。それでもリポジトリのファイルには書かない。
 - 登録したら「Actions」→「CI」→「Run workflow」で作り直すと、公開版の「設定」→「同期」に「Google でログイン」が出る。

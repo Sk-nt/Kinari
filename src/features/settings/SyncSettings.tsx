@@ -34,7 +34,8 @@ export function SyncSettings() {
   return (
     <div className="space-y-3">
       <p className="text-sm text-ink-muted">
-        Google アカウントでログインすると、タスク・プロジェクト・ステータス・タグ・ノートを、ほかの端末と同じものにそろえます。
+        Google
+        アカウントでログインすると、タスク・プロジェクト・ステータス・タグ・ノートを、ほかの端末と同じものにそろえます。
         表示の好み（ダークモードなど）は端末ごとです。ログインしていない間は、この端末だけに保存します。
       </p>
 

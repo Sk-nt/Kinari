@@ -10,7 +10,9 @@ export interface FirebaseConfig {
   appId: string;
 }
 
-export function readFirebaseConfig(env: Record<string, unknown> = import.meta.env): FirebaseConfig | null {
+export function readFirebaseConfig(
+  env: Record<string, unknown> = import.meta.env,
+): FirebaseConfig | null {
   const value = (key: string) => {
     const v = env[key];
     return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
