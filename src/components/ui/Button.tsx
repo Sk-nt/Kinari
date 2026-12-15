@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes } from 'react';
 import { cx } from '../../lib/cx';
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost';
+type ButtonVariant = 'primary' | 'danger' | 'secondary' | 'ghost';
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
@@ -9,6 +9,8 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary: 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover',
+  // 元に戻せない操作（ライトでは濃い赤に白い文字、ダークでは薄い赤に暗い文字）
+  danger: 'bg-red-700 font-medium text-on-ai hover:bg-red-700/90',
   secondary: 'border border-line bg-paper-raised text-ink hover:bg-paper-sunken',
   ghost: 'text-ink-muted hover:bg-paper-sunken hover:text-ink',
 };

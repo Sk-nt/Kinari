@@ -59,8 +59,7 @@ function ConfirmBody({
           <Button variant="ghost">キャンセル</Button>
         </Dialog.Close>
         <Button
-          variant="primary"
-          className={danger ? 'bg-red-700 hover:bg-red-700/90' : undefined}
+          variant={danger ? 'danger' : 'primary'}
           disabled={running}
           onClick={() => {
             void confirm();
