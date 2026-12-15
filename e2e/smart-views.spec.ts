@@ -33,10 +33,11 @@ test.beforeEach(async ({ page }) => {
   await addTask(page, 'いつかやる', null);
 });
 
-test('サイドバーには「未完了」「期限切れ」が件数付きで出て、「今日」「今週」はない', async ({
+test('サイドバーには「完了」と件数付きの「期限切れ」が出て、「未完了」「今日」「今週」はない', async ({
   page,
 }) => {
-  await expect(nav(page).getByRole('link', { name: /^未完了\s*（\s*3\s*件）$/ })).toBeVisible();
+  await expect(nav(page).getByRole('link', { name: '完了', exact: true })).toBeVisible();
+  await expect(nav(page).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
   await expect(
     nav(page).getByRole('link', { name: /^期限切れ\s*（未完了\s*1\s*件）$/ }),
   ).toBeVisible();

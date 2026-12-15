@@ -105,15 +105,15 @@ test('チェックボックスで完了・未完了を切り替えられる', as
   await page.getByRole('checkbox', { name: '「洗濯」を完了にする' }).click();
   // 完了にすると「すべてのタスク」から消え、「完了」に出る
   await expect(page.getByRole('checkbox', { name: /洗濯/ })).toHaveCount(0);
-  const nav = page.getByRole('navigation', { name: 'メインメニュー' });
-  await nav.getByRole('link', { name: '完了', exact: true }).click();
+  // この幅ではサイドバーが畳まれているので、アドレスで移る
+  await page.goto('./#/done');
   const undo = page.getByRole('checkbox', { name: '「洗濯」を未完了に戻す' });
   await expect(undo).toBeChecked();
 
   // 「完了」で戻すと、「すべてのタスク」に戻る
   await undo.click();
   await expect(page.getByRole('checkbox', { name: /洗濯/ })).toHaveCount(0);
-  await nav.getByRole('link', { name: 'すべてのタスク' }).click();
+  await page.goto('./');
   await expect(page.getByRole('checkbox', { name: '「洗濯」を完了にする' })).not.toBeChecked();
   await expect(taskList(page).getByText('未着手', { exact: true })).toBeVisible();
 });
