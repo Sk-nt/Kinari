@@ -286,15 +286,15 @@ function TitleInput({
 
   return (
     <input
-        ref={ref}
-        value={draft}
-        placeholder="無題のノート"
-        aria-label="ノートのタイトル"
-        onChange={(event) => {
-          setDraft(event.target.value);
-        }}
-        onBlur={commit}
-        onKeyDown={handleKeyDown}
+      ref={ref}
+      value={draft}
+      placeholder="無題のノート"
+      aria-label="ノートのタイトル"
+      onChange={(event) => {
+        setDraft(event.target.value);
+      }}
+      onBlur={commit}
+      onKeyDown={handleKeyDown}
       className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
     />
   );

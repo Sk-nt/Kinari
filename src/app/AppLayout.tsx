@@ -164,11 +164,7 @@ export function AppLayout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader onSlot={setSlot} />
-        <main
-          id="main"
-          tabIndex={-1}
-          className="min-h-0 flex-1 overflow-y-auto focus:outline-none"
-        >
+        <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto focus:outline-none">
           <HeaderSlotProvider slot={slot}>
             {/* 画面を移動したらエラー表示をリセットする */}
             <AppErrorBoundary

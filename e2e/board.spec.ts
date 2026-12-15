@@ -141,9 +141,7 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   ).toBeVisible();
   await expect(card(page, '終わらせる')).toHaveCount(0);
 
-  await (await menu(page))
-    .getByRole('link', { name: '完了', exact: true })
-    .click();
+  await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
   await page.getByRole('button', { name: 'リスト', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: '「終わらせる」を未完了に戻す' })).toBeChecked();
 });

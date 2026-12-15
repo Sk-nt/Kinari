@@ -12,7 +12,6 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-
 async function openSettings(page: Page) {
   await page.getByRole('link', { name: '設定' }).click();
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();

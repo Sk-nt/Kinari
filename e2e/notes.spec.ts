@@ -18,7 +18,6 @@ async function expectAccessible(page: Page, screen: string) {
   expect(problems, `${screen}でアクセシビリティの問題が見つかりました`).toEqual([]);
 }
 
-
 async function addTask(page: Page, title: string) {
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('q');
@@ -111,7 +110,9 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await expect(body.locator('strong')).toHaveText('予算');
 
   // タイトルは上のバー（検索窓の反対側）、フォルダや関連タスクは右のパネルにある
-  await expect(page.getByRole('banner').getByRole('textbox', { name: 'ノートのタイトル' })).toBeVisible();
+  await expect(
+    page.getByRole('banner').getByRole('textbox', { name: 'ノートのタイトル' }),
+  ).toBeVisible();
   const settings = page.getByRole('complementary', { name: 'ノートの設定' });
   await expect(settings.getByRole('list', { name: '関連タスク' })).toBeVisible();
 
@@ -144,7 +145,9 @@ test('フォルダを消すと、中のノートは残ってフォルダなし�
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('残したいメモ');
   await page.keyboard.press('Enter');
-  await expect((await menu(page)).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ })).toBeVisible();
+  await expect(
+    (await menu(page)).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ }),
+  ).toBeVisible();
 
   await (await menu(page)).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: '削除' }).click();
@@ -153,9 +156,7 @@ test('フォルダを消すと、中のノートは残ってフォルダなし�
   await confirm.getByRole('button', { name: '削除する' }).click();
 
   await expect((await menu(page)).getByRole('link', { name: /^一時/ })).toHaveCount(0);
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのノート/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
   await expect(page.getByRole('list', { name: 'すべてのノートのノート' })).toContainText(
     '残したいメモ',
   );
@@ -192,9 +193,7 @@ test('ノートのカードをフォルダのカードへドラッグすると�
   await page.keyboard.type('あとで読む');
   await page.keyboard.press('Enter');
 
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのノート/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
   const main = page.getByRole('main');
   const folderCard = main.getByRole('link', { name: /^資料/ });
   const card = main
@@ -210,9 +209,7 @@ test('ノートのカードをフォルダのカードへドラッグすると�
 });
 
 test('ノートの一覧で右クリックすると、作る・移す・消すができる', async ({ page }) => {
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのノート/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
   const main = page.getByRole('main');
 
   // カードのない所の右クリックで、フォルダとノートを作る
@@ -226,9 +223,7 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
   await page.keyboard.press('Enter');
 
   // ノートのカードの右クリックで、フォルダへ移す
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのノート/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
   const card = main
     .getByRole('list', { name: 'すべてのノートのノート' })
     .getByRole('link', { name: /^持ち物/ });

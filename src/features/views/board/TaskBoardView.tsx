@@ -324,7 +324,6 @@ export function TaskBoardView({
 
   const activeTask = activeId === null ? undefined : shownTasks.find((t) => t.id === activeId);
 
-
   return (
     <DndContext
       sensors={sensors}

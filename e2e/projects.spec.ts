@@ -13,7 +13,6 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-
 async function createProject(page: Page, name: string, icon: string) {
   await (await menu(page)).getByRole('button', { name: 'プロジェクトを追加' }).click();
   const dialog = page.getByRole('dialog', { name: 'プロジェクトを追加' });
@@ -90,16 +89,16 @@ test('リストにプロジェクトの列を出し、セルで変えられる',
   await page.getByRole('checkbox', { name: 'プロジェクト' }).check();
   await page.keyboard.press('Escape');
   await page.getByLabel('「請求書」のプロジェクト').selectOption({ label: '💼 仕事' });
-  await expect((await menu(page)).getByRole('link', { name: /^仕事\s*（未完了\s*1\s*件）$/ })).toBeVisible();
+  await expect(
+    (await menu(page)).getByRole('link', { name: /^仕事\s*（未完了\s*1\s*件）$/ }),
+  ).toBeVisible();
 });
 
 test('サイドバーのプロジェクトを右クリックして削除できる。タスクは残る', async ({ page }) => {
   await createProject(page, '片付け', '🧹');
   await addTask(page, '棚を拭く');
 
-  await (await menu(page))
-    .getByRole('link', { name: /^片付け/ })
-    .click({ button: 'right' });
+  await (await menu(page)).getByRole('link', { name: /^片付け/ }).click({ button: 'right' });
   await page
     .getByRole('menu', { name: 'プロジェクト「片付け」の操作' })
     .getByRole('menuitem', { name: '削除' })

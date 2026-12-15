@@ -92,9 +92,7 @@ test.describe('PC', () => {
 
     await table(page).getByRole('checkbox', { name: '「提出」を完了にする' }).click();
     // 完了したタスクは「完了」に移る。列の設定は共通なので、完了日時もそこで見える
-    await (await menu(page))
-      .getByRole('link', { name: '完了', exact: true })
-      .click();
+    await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
     const done = page.getByRole('table', { name: '完了' });
     await expect(done.getByRole('checkbox', { name: '「提出」を未完了に戻す' })).toBeChecked();
     await expect(done.getByText(/^\d{4}\/\d{2}\/\d{2} \d{2}:\d{2}$/)).toBeVisible();

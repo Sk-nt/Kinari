@@ -159,9 +159,7 @@ test('親を完了にすると、サブタスクも完了になる', async ({ pa
   await list(page).getByRole('checkbox', { name: '「旅行の準備」を完了にする' }).click();
   // 親ごと「すべてのタスク」から消え、「完了」で親とサブタスクがそろって見える
   await expect(list(page).getByRole('checkbox', { name: /旅行の準備/ })).toHaveCount(0);
-  await (await menu(page))
-    .getByRole('link', { name: '完了', exact: true })
-    .click();
+  await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
   const done = page.getByRole('table', { name: '完了' });
   await expect(done.getByRole('checkbox', { name: '「宿を取る」を未完了に戻す' })).toBeChecked();
   await expect(done.getByRole('checkbox', { name: '「切符を買う」を未完了に戻す' })).toBeChecked();

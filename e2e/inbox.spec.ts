@@ -28,12 +28,9 @@ async function addTask(
   await expect(dialog).toBeHidden();
 }
 
-
 /** 「すべてのタスク」の上の未分類の欄を開く */
 async function openInbox(page: Page) {
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのタスク/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのタスク/ }).click();
   await page.getByRole('button', { name: '仕分ける', exact: true }).click();
   await expect(page.getByRole('heading', { level: 3, name: '未分類のタスク' })).toBeVisible();
 }
@@ -44,9 +41,7 @@ async function expectNoUntriaged(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await (await menu(page))
-    .getByRole('link', { name: /^すべてのタスク/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^すべてのタスク/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 }
 

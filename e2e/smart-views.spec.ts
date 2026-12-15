@@ -23,7 +23,6 @@ async function addTask(page: Page, title: string, due: string | null) {
   }
 }
 
-
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await addTask(page, '去年の宿題', dateFromToday(-400));
@@ -48,14 +47,14 @@ test('サイドバーには「完了」と件数付きの「期限切れ」が�
 });
 
 test('「期限切れ」で完了にすると一覧と件数から消える', async ({ page }) => {
-  await (await menu(page))
-    .getByRole('link', { name: /^期限切れ/ })
-    .click();
+  await (await menu(page)).getByRole('link', { name: /^期限切れ/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '期限切れ' })).toBeVisible();
   // 完了にすると一覧から消えるので、check() ではなく click() で押す
   await page.getByRole('checkbox', { name: '「去年の宿題」を完了にする' }).click();
   await expect(page.getByText('期限切れのタスクはありません')).toBeVisible();
-  await expect((await menu(page)).getByRole('link', { name: '期限切れ', exact: true })).toBeVisible();
+  await expect(
+    (await menu(page)).getByRole('link', { name: '期限切れ', exact: true }),
+  ).toBeVisible();
 });
 
 test('「すべてのタスク」に完了したタスクは出ず、「完了」に出る（「未完了」はない）', async ({

@@ -20,9 +20,7 @@ async function openSettings(page: Page) {
 }
 
 async function openAllTasks(page: Page) {
-  await (await menu(page))
-    .getByRole('link', { name: 'すべてのタスク' })
-    .click();
+  await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 }
 
