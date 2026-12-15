@@ -3,21 +3,17 @@ import { expect, test } from '@playwright/test';
 test.describe('パソコンの画面幅', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('サイドバーはメニューに収まり、設定は上のバーから開ける', async ({ page }) => {
+  test('サイドバーが常に表示され、設定へ移動できる', async ({ page }) => {
     await page.goto('./');
-    // サイドバーは、パソコンの画面幅でもメニューの中
+    // パソコンの画面幅では、サイドバーは左に常に出ていて、メニューのボタンはない
     const nav = page.getByRole('navigation', { name: 'メインメニュー' });
-    await expect(nav).toBeHidden();
-    await page.getByRole('button', { name: 'メニューを開く' }).click();
     await expect(nav.getByRole('link', { name: 'すべてのタスク' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await page.keyboard.press('Escape');
-    await expect(nav).toBeHidden();
-    await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeFocused();
+    await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeHidden();
 
-    await page.getByRole('link', { name: '設定' }).click();
+    await nav.getByRole('link', { name: '設定' }).click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
     for (const name of ['未着手', '進行中', '完了', '保留']) {

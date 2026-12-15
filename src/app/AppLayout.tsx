@@ -37,8 +37,8 @@ function showsTaskCollection(pathname: string): boolean {
 }
 
 /**
- * 画面上部のバー（どの画面でも同じ）。左にメニュー（サイドバーはここに収める）とロゴと画面ごとの差し込み口、
- * 中央に表示形式のタブ、右に検索窓と設定。表示形式を一覧のない画面（設定など）で選ぶと、
+ * 画面上部のバー（どの画面でも同じ）。左に画面ごとの差し込み口（スマホではその前にメニューとロゴ）、
+ * 中央に表示形式のタブ、右に検索窓（スマホでは設定も。PC では左のサイドバーにある）。表示形式を一覧のない画面（設定など）で選ぶと、
  * その形式で「すべてのタスク」を開く。ノートの画面ではタブを出さない
  */
 function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => void }) {
@@ -64,7 +64,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
               外を押す・Esc・フォーカスが外へ出ると閉じる */}
           <Dialog.Root open={open} onOpenChange={setOpen} modal={false}>
             <Dialog.Trigger asChild>
-              <Button variant="ghost" aria-label="メニューを開く" className="shrink-0 px-2">
+              <Button variant="ghost" aria-label="メニューを開く" className="shrink-0 px-2 md:hidden">
                 <Menu aria-hidden="true" className="size-5" />
               </Button>
             </Dialog.Trigger>
@@ -100,9 +100,9 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
               </Dialog.Content>
             </Dialog.Portal>
           </Dialog.Root>
-          <span className="flex shrink-0 items-center gap-2 font-semibold text-ink">
+          <span className="flex shrink-0 items-center gap-2 font-semibold text-ink md:hidden">
             <LogoMark />
-            <span className={cx(onNotes ? 'hidden lg:inline' : 'hidden sm:inline')}>Ledger</span>
+            <span className={cx(onNotes ? 'hidden' : 'hidden sm:inline')}>Ledger</span>
           </span>
           {/* ノートを開いているときは、ここにタイトルが入る */}
           <div ref={onSlot} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
@@ -129,7 +129,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
             to="/settings"
             aria-label="設定"
             title="設定"
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink md:hidden"
           >
             <Gear aria-hidden="true" className="size-5" />
           </Link>
@@ -139,7 +139,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
   );
 }
 
-/** 上のバー＋メイン領域。サイドバーは、どの画面の幅でもメニュー（ドロワー）に収める */
+/** 左のサイドバー＋上のバー＋メイン領域。スマホの幅ではサイドバーをメニュー（ドロワー）に収める */
 export function AppLayout() {
   const location = useLocation();
   useQuickAddShortcut();
@@ -164,6 +164,10 @@ export function AppLayout() {
       >
         メインコンテンツへ移動
       </a>
+
+      <aside className="hidden h-full w-60 shrink-0 border-r border-line bg-paper-sunken md:block">
+        <Sidebar />
+      </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
         <AppHeader onSlot={setSlot} />
