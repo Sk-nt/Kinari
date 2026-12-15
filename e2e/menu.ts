@@ -9,6 +9,8 @@ import type { Locator, Page } from '@playwright/test';
  */
 export async function menu(page: Page): Promise<Locator> {
   const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+  // 画面が描かれるのを待ってから、サイドバーとメニューのボタンのどちらが見えているかを見る
+  await page.locator('#main').waitFor();
   if (await nav.isVisible()) return nav;
   const opened = page.locator('button[aria-label="メニューを開く"][aria-expanded="true"]');
   const toggle = page.getByRole('button', { name: 'メニューを開く' });
