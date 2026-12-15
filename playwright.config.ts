@@ -8,11 +8,13 @@ export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
   forbidOnly: isCI,
-  retries: isCI ? 2 : 0,
+  retries: 0, // 一時的（調査中）。終わったら isCI ? 2 : 0 に戻す
   reporter: isCI ? [['github'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL: `http://localhost:${String(PORT)}/Ledger/`,
     trace: 'on-first-retry',
+    // 1 つの操作が止まったときに、テスト全体の時間切れではなく、その操作の場所で失敗させる
+    actionTimeout: 10_000,
     // Service Worker はテストの邪魔にならないよう止める（pwa.spec.ts だけで動かす）
     serviceWorkers: 'block',
   },
