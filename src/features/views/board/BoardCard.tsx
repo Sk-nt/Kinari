@@ -252,6 +252,34 @@ export function BoardCard({
   );
 }
 
+/**
+ * 動かさないカード（「完了」の画面で、ステータスの列に分けずに並べる）。押す（Enter）と詳細を開く
+ */
+export function StaticTaskCard({
+  task,
+  statuses,
+  tags,
+  now,
+  onOpen,
+}: CardContentProps & { onOpen: (id: string) => void }) {
+  return (
+    <TaskContextMenu task={task}>
+      <li className="flex">
+        <button
+          type="button"
+          data-task-opener={task.id}
+          onClick={() => {
+            onOpen(task.id);
+          }}
+          className={cx(cardClass, 'w-full text-left transition-shadow hover:shadow-md hover:ring-line')}
+        >
+          <CardBody task={task} statuses={statuses} tags={tags} now={now} />
+        </button>
+      </li>
+    </TaskContextMenu>
+  );
+}
+
 /** ドラッグ中に指先（マウス）について動くカード */
 export function CardOverlay(props: CardContentProps) {
   return (

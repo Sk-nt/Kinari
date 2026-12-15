@@ -142,6 +142,10 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   await expect(card(page, '終わらせる')).toHaveCount(0);
 
   await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
+  // 「完了」のボードは、未着手などの列に分けず、完了したタスクのカードを並べる
+  const doneCards = page.getByRole('list', { name: '完了', exact: true });
+  await expect(doneCards.getByRole('button', { name: '終わらせる', exact: true })).toBeVisible();
+  await expect(page.getByRole('list', { name: '未着手', exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'リスト', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: '「終わらせる」を未完了に戻す' })).toBeChecked();
 });

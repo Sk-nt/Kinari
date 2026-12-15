@@ -60,6 +60,8 @@ export function SmartViewPage({ view }: { view: SmartViewId }) {
         settings={settings}
         label={label}
         select={SMART_VIEW_SELECTORS[view]}
+        // 「完了」はステータスの列（未着手など）が要らないので、ボードではカードを並べるだけにする
+        boardAsCards={view === 'done'}
         emptyState={
           <EmptyState icon={empty.icon} title={empty.title} description={empty.description} />
         }

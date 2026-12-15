@@ -23,6 +23,9 @@ import type { ViewSettings } from './viewSettings';
 const TaskBoardView = lazy(() =>
   import('./board/TaskBoardView').then((m) => ({ default: m.TaskBoardView })),
 );
+const TaskCardGrid = lazy(() =>
+  import('./board/TaskCardGrid').then((m) => ({ default: m.TaskCardGrid })),
+);
 const TaskCalendarView = lazy(() =>
   import('./calendar/TaskCalendarView').then((m) => ({ default: m.TaskCalendarView })),
 );
@@ -47,6 +50,8 @@ interface TaskCollectionProps {
    * ボードでは完了の列の代わりに、上に「完了にする」の受け皿を出す
    */
   hideDone?: boolean;
+  /** ボードを選んでいるとき、ステータスの列に分けずにカードを並べる（「完了」の画面） */
+  boardAsCards?: boolean;
 }
 
 /**
@@ -55,7 +60,7 @@ interface TaskCollectionProps {
  * ボードは列ごとにスクロールするので、ここではスクロールしない（狭い画面で列を縦に積むときを除く）
  */
 export function TaskCollection(props: TaskCollectionProps) {
-  const board = props.settings.layout === 'board';
+  const board = props.settings.layout === 'board' && props.boardAsCards !== true;
   return (
     <div
       className={cx(
@@ -76,6 +81,7 @@ function CollectionBody({
   emptyState,
   projectId = null,
   hideDone = false,
+  boardAsCards = false,
 }: TaskCollectionProps) {
   const tasks = useTasks();
   const statuses = useStatuses();
@@ -200,6 +206,18 @@ function CollectionBody({
         />
       );
     case 'board':
+      if (boardAsCards) {
+        return (
+          <Suspense fallback={<LoadingState />}>
+            <TaskCardGrid
+              tasks={result.tasks}
+              statuses={statuses.data}
+              tags={tags.data}
+              label={label}
+            />
+          </Suspense>
+        );
+      }
       return (
         <Suspense fallback={<LoadingState />}>
           <TaskBoardView
