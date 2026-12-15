@@ -12,7 +12,7 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import { CSS } from '@dnd-kit/utilities';
-import { useId, useMemo, type ReactNode } from 'react';
+import { useId, useMemo, useRef, type MouseEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { FolderSimpleIcon as Folder } from '../../components/icons';
 import { noteTitle } from '../../domain/notes';
@@ -51,6 +51,14 @@ export function NoteBoard({
   emptyNotes: ReactNode;
 }) {
   const repositories = useRepositories();
+  // 置いた直後のクリック（カードの上で指を離したときに起きる）でノートを開かないよう、少しのあいだ無視する
+  const ignoreClickUntilRef = useRef(0);
+  const ignoreNextClick = () => {
+    ignoreClickUntilRef.current = Date.now() + 400;
+  };
+  const handleCardClick = (event: MouseEvent) => {
+    if (Date.now() < ignoreClickUntilRef.current) event.preventDefault();
+  };
   const folderHeadingId = useId();
   const noteHeadingId = useId();
 
@@ -97,6 +105,7 @@ export function NoteBoard({
   };
 
   function handleDragEnd({ active, over }: DragEndEvent) {
+    ignoreNextClick();
     if (!over) return;
     const folderId = String(over.id).slice(FOLDER_PREFIX.length);
     const note = notes.find((n) => n.id === String(active.id));
@@ -117,6 +126,7 @@ export function NoteBoard({
       sensors={sensors}
       collisionDetection={pointerWithin}
       onDragEnd={handleDragEnd}
+      onDragCancel={ignoreNextClick}
       accessibility={{ announcements }}
     >
       <div className="space-y-8">
@@ -150,6 +160,7 @@ export function NoteBoard({
                 <li key={note.id}>
                   <NoteCard
                     note={note}
+                    onClick={handleCardClick}
                     folderName={
                       showFolderName && note.folderId !== null
                         ? folderNames.get(note.folderId)
@@ -184,7 +195,15 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
   );
 }
 
-function NoteCard({ note, folderName }: { note: Note; folderName: string | undefined }) {
+function NoteCard({
+  note,
+  folderName,
+  onClick,
+}: {
+  note: Note;
+  folderName: string | undefined;
+  onClick: (event: MouseEvent) => void;
+}) {
   const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
   const text = excerpt(note.body, 240);
   return (
@@ -194,6 +213,7 @@ function NoteCard({ note, folderName }: { note: Note; folderName: string | undef
       // 名前はカードの中の文字そのもの（タイトルが先頭。見えている文字と名前を食い違わせない）
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
+      onClick={onClick}
       style={{ transform: CSS.Translate.toString(transform) }}
       className={cx(
         'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border border-line bg-paper-raised p-4 transition-shadow hover:shadow-md',
