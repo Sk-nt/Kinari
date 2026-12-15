@@ -1,17 +1,19 @@
 import type { Locator, Page } from '@playwright/test';
 
 /**
- * サイドバー（どの画面の幅でも、上のバーの「メニューを開く」の中にある）。
- * 閉じていれば開いてから返す。リンクを押すとメニューは閉じる。
+ * サイドバー（PC の幅では左に常にある。スマホの幅では上のバーの「メニューを開く」の中）。
+ * 見えていなければメニューを開いてから返す。リンクを押すとメニューは閉じる。
  *
- * 開いているかは、ボタンの aria-expanded で見る。メニューの中で開いた確認の小窓が閉じる途中は、
+ * メニューが開いているかは、ボタンの aria-expanded でも見る。メニューの中で開いた確認の小窓が閉じる途中は、
  * メニューが一瞬だけ読み上げの対象外になり、役割（navigation）では見つからないため
  */
 export async function menu(page: Page): Promise<Locator> {
   const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+  if (await nav.isVisible()) return nav;
   const opened = page.locator('button[aria-label="メニューを開く"][aria-expanded="true"]');
-  if ((await opened.count()) === 0) {
-    await page.getByRole('button', { name: 'メニューを開く' }).click();
+  const toggle = page.getByRole('button', { name: 'メニューを開く' });
+  if ((await opened.count()) === 0 && (await toggle.isVisible())) {
+    await toggle.click();
   }
   await nav.waitFor();
   return nav;
