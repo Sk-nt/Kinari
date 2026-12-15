@@ -29,7 +29,6 @@ import {
   FileTextIcon as PhFileText,
   FolderOpenIcon as PhFolderOpen,
   FolderSimpleIcon as PhFolderSimple,
-  NoteIcon as PhNote,
   FunnelIcon as PhFunnel,
   GearSixIcon as PhGearSix,
   KeyboardIcon as PhKeyboard,
@@ -104,6 +103,43 @@ export const AlignLeftIcon: Icon = forwardRef<SVGSVGElement, IconProps>(
     ),
 );
 AlignLeftIcon.displayName = 'AlignLeftIcon';
+
+/**
+ * ノートのアイコン：右下を折った紙と 3 本の行。Phosphor の Note は 16px だと行と折り目が半ピクセルに
+ * かかってにじむので、16px の格子（256 の 16 単位 = 1px）に合わせて描き直した。
+ * 外枠は 2〜14px、行は 5・7・9px の高さ 1px、折り目は 10px から。にじむのは折り目の斜めの線だけ（16px で 6 画素）
+ */
+const NOTE_PATH =
+  // 外枠（右下を斜めに切り落とした紙）
+  'M48,32H208Q224,32,224,48V176L176,224H48Q32,224,32,208V48Q32,32,48,32Z' +
+  // 内側をくり抜く（右下は折り目の L 字を残す）
+  'M48,48V208H160V176Q160,160,176,160H208V48Z' +
+  // 折り目と斜めの線の間の三角をくり抜く
+  'M176,176H201L176,201Z' +
+  // 行（2 本の長い行と、折り目の手前で終わる短い行）
+  'M80,80H176V96H80Z' +
+  'M80,112H176V128H80Z' +
+  'M80,144H128V160H80Z';
+
+export const NoteIcon: Icon = forwardRef<SVGSVGElement, IconProps>(
+  // Phosphor 専用の指定（太さ・大きさなど）は使わないので、svg に渡さない
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  ({ weight, size, color, mirrored, alt, ...props }, ref) =>
+    createElement(
+      'svg',
+      {
+        ref,
+        xmlns: 'http://www.w3.org/2000/svg',
+        width: '1em',
+        height: '1em',
+        viewBox: '0 0 256 256',
+        fill: 'currentColor',
+        ...props,
+      },
+      createElement('path', { d: NOTE_PATH, fillRule: 'evenodd' }),
+    ),
+);
+NoteIcon.displayName = 'NoteIcon';
 export const ArchiveIcon = PhArchive;
 export const ArrowCounterClockwiseIcon = PhArrowCounterClockwise;
 export const ArrowDownIcon = aligned(PhArrowDown, -8, 0, 'ArrowDownIcon');
@@ -136,8 +172,6 @@ export const FileTextIcon = aligned(PhFileText, -8, -8, 'FileTextIcon');
 export const FolderOpenIcon = aligned(PhFolderOpen, -8, -8, 'FolderOpenIcon');
 // 縦の辺（24〜40・216〜232）と上下の辺（72〜88・200〜216）が半ピクセルにかかるので、両方 8 ずらす
 export const FolderSimpleIcon = aligned(PhFolderSimple, -8, -8, 'FolderSimpleIcon');
-// 外枠の辺はもともと 16 の倍数にそろっている（中の線よりも外枠のくっきりさを優先してずらさない）
-export const NoteIcon = PhNote;
 export const FunnelIcon = aligned(PhFunnel, 0, -8, 'FunnelIcon');
 export const GearSixIcon = PhGearSix;
 export const KeyboardIcon = PhKeyboard;
