@@ -20,10 +20,13 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
-import { useMemo, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router';
 import { ColorBadge } from '../../../components/ColorBadge';
-import { CheckCircleIcon as CheckCircle } from '../../../components/icons';
+import {
+  ArrowUpIcon as ArrowUp,
+  CheckCircleIcon as CheckCircle,
+} from '../../../components/icons';
 import {
   groupTasksByStatus,
   planCardMove,
@@ -138,11 +141,25 @@ function BoardColumnView({
     data: { type: 'column' },
   });
   const { status, tasks } = column;
+  // 列の中をスクロールして、先頭のカードが見えなくなったら「先頭へ」を出す
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const [scrolled, setScrolled] = useState(false);
+
+  function backToTop() {
+    const list = listRef.current;
+    if (!list) return;
+    // ボタンは消えるので、フォーカスは先頭のカードへ移す
+    list.querySelector<HTMLElement>('[role="button"], button')?.focus({ preventScroll: true });
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    list.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+  }
 
   return (
     <section
       aria-label={`${status.name}（${String(tasks.length)}件）`}
-      className="flex min-w-0 flex-col rounded-xl bg-paper-sunken/70 p-2"
+      // PC では画面の下まで（--board-top はボードの上端）、それより狭い画面では画面の 7 割までの高さにして、
+      // カードが多いときは列の中でスクロールする
+      className="relative flex max-h-[70dvh] min-w-0 flex-col rounded-xl bg-paper-sunken/70 p-2 lg:h-[calc(100dvh-var(--board-top,0px)-1rem)] lg:max-h-none lg:min-h-80"
     >
       <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5">
         <ColorBadge color={status.color}>{status.name}</ColorBadge>
@@ -150,10 +167,16 @@ function BoardColumnView({
       </header>
       <SortableContext items={tasks.map((t) => t.id)} strategy={verticalListSortingStrategy}>
         <ul
-          ref={setNodeRef}
+          ref={(node) => {
+            setNodeRef(node);
+            listRef.current = node;
+          }}
           aria-label={status.name}
+          onScroll={(event) => {
+            setScrolled(event.currentTarget.scrollTop > 0);
+          }}
           className={cx(
-            'flex min-h-24 flex-1 flex-col gap-2 rounded-lg p-0.5 transition-colors',
+            'flex min-h-24 flex-1 flex-col gap-2 overflow-y-auto overscroll-contain rounded-lg p-1 transition-colors',
             isOver && 'bg-ai-soft/70',
           )}
         >
@@ -175,6 +198,17 @@ function BoardColumnView({
           )}
         </ul>
       </SortableContext>
+      {scrolled && (
+        <button
+          type="button"
+          onClick={backToTop}
+          aria-label={`「${status.name}」の先頭へ戻る`}
+          title="先頭へ戻る"
+          className="absolute top-12 left-1/2 z-10 flex size-9 -translate-x-1/2 items-center justify-center rounded-full border border-line bg-paper-raised text-ink shadow-md hover:bg-paper-sunken"
+        >
+          <ArrowUp aria-hidden="true" className="size-4" />
+        </button>
+      )}
     </section>
   );
 }
@@ -293,6 +327,26 @@ export function TaskBoardView({
 
   const activeTask = activeId === null ? undefined : shownTasks.find((t) => t.id === activeId);
 
+  // 列の高さを画面の下までにするため、ボードの上端の位置を CSS 変数に入れる。
+  // 上の欄（未分類・完了にする など）の開閉で位置が変わるので、ページの大きさが変わるたびに測り直す
+  const gridRef = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!grid) return;
+    const measure = () => {
+      const top = grid.getBoundingClientRect().top + window.scrollY;
+      grid.style.setProperty('--board-top', `${String(Math.round(top))}px`);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(document.body);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
   return (
     <DndContext
       sensors={sensors}
@@ -314,10 +368,11 @@ export function TaskBoardView({
       {/* 横にスクロールしなくても全部の列が見えるよう、画面幅に合わせて並べる。
           スマホは縦に積み、タブレットは 2 列、PC はステータスの数だけ横に並べる */}
       <div
+        ref={gridRef}
         role="region"
         aria-label={label}
         style={{ '--board-columns': String(columns.length) } as CSSProperties}
-        className="grid grid-cols-1 items-stretch gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-[repeat(var(--board-columns),minmax(0,1fr))]"
+        className="grid grid-cols-1 items-start gap-3 pb-4 sm:grid-cols-2 lg:grid-cols-[repeat(var(--board-columns),minmax(0,1fr))]"
       >
         {columns.map((column) => (
           <BoardColumnView

@@ -185,6 +185,34 @@ test('列は横にスクロールしなくても、すべて画面に収まる',
   }
 });
 
+test('列の高さは画面に合わせて決まり、多いときは列の中でスクロールして、矢印で先頭に戻れる', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1400, height: 640 });
+  for (let i = 1; i <= 10; i += 1) await addTask(page, `カード${String(i)}`);
+  await page.getByRole('button', { name: 'ボード', exact: true }).click();
+  const todo = column(page, '未着手');
+  await expect(todo.getByRole('button', { name: /^カード/ })).toHaveCount(10);
+
+  // 画面の下で止まり、列の中だけがスクロールできる
+  const box = await todo.boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(640);
+  expect(await todo.evaluate((el) => el.scrollHeight > el.clientHeight)).toBe(true);
+  const back = page.getByRole('button', { name: '「未着手」の先頭へ戻る' });
+  await expect(back).toBeHidden();
+
+  await todo.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await expect(back).toBeVisible();
+  const first = todo.getByRole('button', { name: /^カード/ }).first();
+  await expect(first).not.toBeInViewport();
+  await back.click();
+  await expect(first).toBeInViewport();
+  await expect(back).toBeHidden();
+  await expect(first).toBeFocused();
+});
+
 test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({
   page,
 }) => {
