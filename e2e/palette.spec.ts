@@ -50,9 +50,9 @@ test('タイトルはカタカナ・ひらがなを区別せずに探せ、選�
   await expect(option).toBeVisible();
   await expect(palette(page).getByRole('option', { name: /買い物/ })).toHaveCount(0);
   await option.click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    'カイギの資料',
-  );
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
+  ).toHaveValue('カイギの資料');
 });
 
 test('メモの中身でも探せ、抜粋を表示する', async ({ page }) => {

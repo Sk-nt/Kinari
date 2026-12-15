@@ -79,7 +79,9 @@ test('詳細パネルと同じ項目・メモ・サブタスクを指定して�
   await expect(dialog).toBeHidden();
 
   const panel = await openTask(page, '出張の準備');
-  await expect(panel.getByLabel('ステータス', { exact: true }).locator('option:checked')).toHaveText('進行中');
+  await expect(
+    panel.getByLabel('ステータス', { exact: true }).locator('option:checked'),
+  ).toHaveText('進行中');
   await expect(panel.getByLabel('開始日', { exact: true })).toHaveValue('2030-02-01');
   await expect(panel.getByLabel('期日', { exact: true })).toHaveValue('2030-02-03');
   await expect(panel.getByRole('radio', { name: 'グリーン' })).toBeChecked();

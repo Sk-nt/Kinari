@@ -50,11 +50,17 @@ test('詳細パネルでサブタスクを追加し、完了にすると進み�
   // 1 回押しただけでは移動せず、ダブルクリックで移動する
   const ticket = section.getByText('切符を買う', { exact: true });
   await ticket.click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '旅行の準備',
+  );
   await ticket.dblclick();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('切符を買う');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '切符を買う',
+  );
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '旅行の準備',
+  );
 });
 
 test('ボードでは親のカードの中に並び、折りたたみはリロード後も残る', async ({ page }) => {
@@ -83,7 +89,9 @@ test('ボードでは親のカードの中に並び、折りたたみはリロ�
 
 test('親を削除するとサブタスクも一緒に消える', async ({ page }) => {
   await page.keyboard.press('Escape');
-  await expect(list(page).getByRole('button', { name: '「旅行の準備」のサブタスク' })).toBeVisible();
+  await expect(
+    list(page).getByRole('button', { name: '「旅行の準備」のサブタスク' }),
+  ).toBeVisible();
 
   await cardMenu(page, '旅行の準備', '削除');
   await expect(page.getByText('（サブタスク 2 件も含む）', { exact: false })).toBeVisible();
@@ -113,7 +121,9 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
 test('詳細パネルのサブタスクは、矢印で移動でき、右クリックで削除できる', async ({ page }) => {
   const section = panel(page).getByRole('list', { name: 'サブタスク' });
   await section.getByRole('button', { name: '「切符を買う」へ移動' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('切符を買う');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '切符を買う',
+  );
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
 
   await section.getByText('宿を取る', { exact: true }).click({ button: 'right' });
@@ -136,7 +146,9 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
   await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
   // 親は残っている
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '旅行の準備',
+  );
 
   // パネルを開いている間、通知は読み上げの対象外になるので、閉じてから「元に戻す」を押す
   await page.keyboard.press('Escape');

@@ -137,7 +137,9 @@ export function MarkdownEditor({
             }
             className={cx(
               'w-full rounded-md border border-line bg-paper-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/60',
-              fill ? 'min-h-0 flex-1 resize-none' : cx('field-sizing-content resize-y', minHeightClass),
+              fill
+                ? 'min-h-0 flex-1 resize-none'
+                : cx('field-sizing-content resize-y', minHeightClass),
             )}
           />
           <p className="text-xs text-ink-muted">入力した内容は自動で保存されます。</p>
@@ -147,7 +149,9 @@ export function MarkdownEditor({
           {`${heading}はまだありません。「編集」から書けます。`}
         </p>
       ) : (
-        <div className={cx('markdown rounded-md px-1 py-1', fill && 'min-h-0 flex-1 overflow-y-auto')}>
+        <div
+          className={cx('markdown rounded-md px-1 py-1', fill && 'min-h-0 flex-1 overflow-y-auto')}
+        >
           <Suspense fallback={<p className="text-sm text-ink-muted">読み込み中…</p>}>
             <MarkdownPreview source={draft} />
           </Suspense>

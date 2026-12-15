@@ -135,7 +135,9 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   await expect(page.getByRole('list', { name: '未着手', exact: true })).toHaveCount(0);
 });
 
-test('カードをダブルクリックすると詳細が開き、閉じるとカードにフォーカスが戻る', async ({ page }) => {
+test('カードをダブルクリックすると詳細が開き、閉じるとカードにフォーカスが戻る', async ({
+  page,
+}) => {
   await addTask(page, '詳しく見る');
   const panel = page.getByRole('dialog');
   // 1 回のクリックでは開かない
@@ -143,14 +145,18 @@ test('カードをダブルクリックすると詳細が開き、閉じると�
   await page.waitForTimeout(300);
   await expect(panel).toBeHidden();
   await card(page, '詳しく見る').dblclick();
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('詳しく見る');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '詳しく見る',
+  );
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(card(page, '詳しく見る')).toBeFocused();
 
   // キーボードでは Enter で開く
   await page.keyboard.press('Enter');
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('詳しく見る');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '詳しく見る',
+  );
 });
 
 test('つかんで動かしたときは詳細パネルを開かない', async ({ page }) => {

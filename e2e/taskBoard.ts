@@ -35,7 +35,9 @@ export function detail(page: Page) {
 /** カードをダブルクリックして詳細を開く */
 export async function openTask(page: Page, title: string) {
   await card(page, title).dblclick();
-  await expect(detail(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(title);
+  await expect(detail(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    title,
+  );
   return detail(page);
 }
 

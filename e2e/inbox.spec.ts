@@ -199,9 +199,9 @@ test('一覧から選んだタスクを先に仕分けられる', async ({ page 
     .getByRole('list', { name: '未分類のタスク' })
     .getByRole('button', { name: '「先に追加」の詳細を開く' })
     .click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '先に追加',
-  );
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
+  ).toHaveValue('先に追加');
 });
 
 test('仕分け中のタスクや一覧のタスクをダブルクリックすると詳細が開く', async ({ page }) => {
@@ -209,12 +209,16 @@ test('仕分け中のタスクや一覧のタスクをダブルクリックす�
   await openInbox(page);
   await page.getByRole('heading', { level: 3, name: 'ダブルクリック' }).dblclick();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('ダブルクリック');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    'ダブルクリック',
+  );
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 
   await page.getByRole('button', { name: '「ダブルクリック」を仕分ける' }).dblclick();
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('ダブルクリック');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    'ダブルクリック',
+  );
 });
 
 test('未分類のタスクを完了にすると、印と欄が消える', async ({ page }) => {

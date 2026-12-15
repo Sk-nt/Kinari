@@ -101,9 +101,9 @@ test('日付のないタスクは行に件数が出て、押すと一覧から�
     .getByRole('button', { name: /日付なし\s*1\s*件/ })
     .click();
   await page.getByRole('button', { name: '日付なしの用事' }).click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '日付なしの用事',
-  );
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
+  ).toHaveValue('日付なしの用事');
 });
 
 test('Alt＋矢印キーで帯を動かすと、日付とプロジェクトが変わる', async ({ page }) => {

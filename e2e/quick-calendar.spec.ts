@@ -32,9 +32,9 @@ test('広い画面では右にクイックカレンダーが出て、今日の�
   const item = calendar.getByRole('button', { name: '09:30 朝会' });
   await expect(item).toBeVisible();
   await item.click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '朝会',
-  );
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
+  ).toHaveValue('朝会');
   await page.keyboard.press('Escape');
 
   await calendar.getByRole('button', { name: '次の週' }).click();

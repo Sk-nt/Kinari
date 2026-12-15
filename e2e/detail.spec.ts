@@ -25,7 +25,9 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('カードをダブルクリックすると詳細が全画面で開き、URL に残ってリロードしても開いたまま', async ({ page }) => {
+test('カードをダブルクリックすると詳細が全画面で開き、URL に残ってリロードしても開いたまま', async ({
+  page,
+}) => {
   await addTask(page, '企画書を書く');
   // 1 回のクリックでは開かない
   await card(page, '企画書を書く').click();
@@ -35,11 +37,15 @@ test('カードをダブルクリックすると詳細が全画面で開き、UR
   // メモは中央に広く、ステータスなどは右の「タスクの設定」にある
   await expect(panel(page).getByRole('textbox', { name: 'メモ（Markdown）' })).toBeVisible();
   await expect(
-    panel(page).getByRole('complementary', { name: 'タスクの設定' }).getByLabel('ステータス', { exact: true }),
+    panel(page)
+      .getByRole('complementary', { name: 'タスクの設定' })
+      .getByLabel('ステータス', { exact: true }),
   ).toBeVisible();
 
   await page.reload();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('企画書を書く');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    '企画書を書く',
+  );
 
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();

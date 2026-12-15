@@ -27,9 +27,9 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await expect(title).toHaveValue('キーボードのタスク');
   await panel.getByLabel('優先度', { exact: true }).focus();
   await page.keyboard.press('ArrowDown');
-  await expect(panel.getByLabel('優先度', { exact: true }).locator('option:checked')).not.toHaveText(
-    '—',
-  );
+  await expect(
+    panel.getByLabel('優先度', { exact: true }).locator('option:checked'),
+  ).not.toHaveText('—');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(target).toBeFocused();
@@ -38,9 +38,9 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await page.keyboard.press('Enter');
   await panel.getByLabel('ステータス', { exact: true }).focus();
   await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '完了' });
-  await expect(panel.getByLabel('ステータス', { exact: true }).locator('option:checked')).toHaveText(
-    '完了',
-  );
+  await expect(
+    panel.getByLabel('ステータス', { exact: true }).locator('option:checked'),
+  ).toHaveText('完了');
   // 閉じると、完了にしたタスクは「すべてのタスク」から消えている
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
