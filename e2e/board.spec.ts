@@ -51,9 +51,8 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('ボードに切り替えると、ステータスごとの列にカードが並ぶ', async ({ page }) => {
+test('はじめからボードで、ステータスごとの列にカードが並ぶ', async ({ page }) => {
   await addTask(page, 'カード1');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   for (const name of ['未着手', '進行中', '保留']) {
     await expect(column(page, name)).toBeVisible();
   }
@@ -71,7 +70,6 @@ test('ボードに切り替えると、ステータスごとの列にカード�
 
 test('マウスで別の列へ動かすとステータスが変わり、リロードしても残る', async ({ page }) => {
   await addTask(page, '動かすカード');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
 
   await drag(page, card(page, '動かすカード'), column(page, '進行中'));
   await expect(
@@ -89,7 +87,6 @@ test('マウスで同じ列の中の順番を入れ替えられる', async ({ pa
   await addTask(page, 'カードA');
   await addTask(page, 'カードB');
   await addTask(page, 'カードC');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   const todo = column(page, '未着手');
   await expect(todo.getByRole('listitem')).toContainText(['カードA', 'カードB', 'カードC']);
 
@@ -101,22 +98,13 @@ test('マウスで同じ列の中の順番を入れ替えられる', async ({ pa
   );
   await expect(todo.getByRole('listitem')).toContainText(['カードC', 'カードA', 'カードB']);
 
-  // 保存されたデータで確かめる（リストは保存済みの順に表示する）
-  await page.getByRole('button', { name: 'リスト', exact: true }).click();
-  const titles = () =>
-    page
-      .getByRole('table', { name: 'すべてのタスク' })
-      .getByRole('textbox', { name: /のタイトル$/ })
-      .evaluateAll((inputs) => inputs.map((input) => (input as HTMLInputElement).value));
-  await expect.poll(titles).toEqual(['カードC', 'カードA', 'カードB']);
-
+  // 保存されたデータで確かめる（リロードしても同じ順）
   await page.reload();
-  await expect.poll(titles).toEqual(['カードC', 'カードA', 'カードB']);
+  await expect(todo.getByRole('listitem')).toContainText(['カードC', 'カードA', 'カードB']);
 });
 
 test('キーボードでも別の列へ動かせる', async ({ page }) => {
   await addTask(page, 'キーで動かす');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
 
   await card(page, 'キーで動かす').focus();
   // dnd-kit は持ち上げた直後からキーを受け付けるまでに少し時間がかかる
@@ -134,7 +122,6 @@ test('キーボードでも別の列へ動かせる', async ({ page }) => {
 
 test('上の「完了にする」へ入れると完了になり、「完了」へ移る', async ({ page }) => {
   await addTask(page, '終わらせる');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   await drag(page, card(page, '終わらせる'), page.getByRole('region', { name: '完了にする' }));
   await expect(
     page.getByText('「終わらせる」を完了にしました。「完了」で見られます'),
@@ -146,28 +133,28 @@ test('上の「完了にする」へ入れると完了になり、「完了」�
   const doneCards = page.getByRole('list', { name: '完了', exact: true });
   await expect(doneCards.getByRole('button', { name: '終わらせる', exact: true })).toBeVisible();
   await expect(page.getByRole('list', { name: '未着手', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'リスト', exact: true }).click();
-  await expect(page.getByRole('checkbox', { name: '「終わらせる」を未完了に戻す' })).toBeChecked();
 });
 
-test('カードを押すと詳細パネルが開き、閉じるとカードにフォーカスが戻る', async ({ page }) => {
+test('カードをダブルクリックすると詳細が開き、閉じるとカードにフォーカスが戻る', async ({ page }) => {
   await addTask(page, '詳しく見る');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
-  await card(page, '詳しく見る').click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('詳しく見る');
+  // 1 回のクリックでは開かない
+  await card(page, '詳しく見る').click();
+  await page.waitForTimeout(300);
+  await expect(panel).toBeHidden();
+  await card(page, '詳しく見る').dblclick();
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('詳しく見る');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(card(page, '詳しく見る')).toBeFocused();
 
   // キーボードでは Enter で開く
   await page.keyboard.press('Enter');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('詳しく見る');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('詳しく見る');
 });
 
 test('つかんで動かしたときは詳細パネルを開かない', async ({ page }) => {
   await addTask(page, '開かずに動かす');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   await drag(page, card(page, '開かずに動かす'), column(page, '保留'));
   await expect(column(page, '保留').getByRole('button', { name: '開かずに動かす' })).toBeVisible();
   await expect(page.getByRole('dialog')).toBeHidden();
@@ -175,7 +162,6 @@ test('つかんで動かしたときは詳細パネルを開かない', async ({
 
 test('列は横にスクロールしなくても、すべて画面に収まる', async ({ page }) => {
   await addTask(page, '幅の確認');
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   const board = page.getByRole('region', { name: 'すべてのタスク' });
   const overflow = await board.evaluate((element) => element.scrollWidth - element.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
@@ -192,7 +178,6 @@ test('列の高さは画面に合わせて決まり、多いときは列の中�
 }) => {
   await page.setViewportSize({ width: 1400, height: 640 });
   for (let i = 1; i <= 10; i += 1) await addTask(page, `カード${String(i)}`);
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   const todo = column(page, '未着手');
   await expect(todo.getByRole('button', { name: /^カード/ })).toHaveCount(10);
 
@@ -214,20 +199,16 @@ test('列の高さは画面に合わせて決まり、多いときは列の中�
   await expect(back).toBeHidden();
   await expect(first).toBeFocused();
 
-  // 画面の大枠（メインの領域）はスクロールしない。リストでも、表の中だけがスクロールする
+  // 画面の大枠（メインの領域）はスクロールしない
   const main = page.getByRole('main');
-  const mainOverflow = () => main.evaluate((el) => el.scrollHeight - el.clientHeight);
-  expect(await mainOverflow()).toBeLessThanOrEqual(0);
-  await page.getByRole('button', { name: 'リスト', exact: true }).click();
-  await expect(page.getByRole('table', { name: 'すべてのタスク' })).toBeVisible();
-  expect(await mainOverflow()).toBeLessThanOrEqual(0);
+  expect(await main.evaluate((el) => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(0);
 });
 
 test('サブタスクは別のカードにならず、親のカードの中で折りたため、完了にできる', async ({
   page,
 }) => {
   await addTask(page, '引っ越し');
-  await page.getByRole('button', { name: '「引っ越し」を開く' }).click();
+  await card(page, '引っ越し').dblclick();
   const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
   await input.fill('見積もりを取る');
   await input.press('Enter');
@@ -235,7 +216,6 @@ test('サブタスクは別のカードにならず、親のカードの中で�
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   const todo = column(page, '未着手');
   await expect(todo.getByRole('button', { name: '引っ越し', exact: true })).toBeVisible();
   // サブタスクのカードは並ばない
@@ -258,7 +238,7 @@ test('ボードのサブタスクを右クリックすると、そのサブタ�
   page,
 }) => {
   await addTask(page, '大掃除');
-  await page.getByRole('button', { name: '「大掃除」を開く' }).click();
+  await card(page, '大掃除').dblclick();
   const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
   await input.fill('窓を拭く');
   await input.press('Enter');
@@ -266,7 +246,6 @@ test('ボードのサブタスクを右クリックすると、そのサブタ�
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
 
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   const todo = column(page, '未着手');
   await todo.getByRole('button', { name: '窓を拭く', exact: true }).click({ button: 'right' });
   await page

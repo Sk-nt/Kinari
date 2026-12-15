@@ -13,6 +13,7 @@ import { cx } from '../../../lib/cx';
 import { formatDue } from '../../../lib/date';
 import { PRIORITY_COLORS, PRIORITY_LABELS } from '../../tasks/labels';
 import { reportActionError, saveTaskPatch } from '../../tasks/taskActions';
+import { RecurrenceBadge } from '../../tasks/RecurrenceBadge';
 import { TaskContextMenu } from '../../tasks/TaskContextMenu';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { toggleCollapsed, useCollapsedIds } from '../../../state/collapsedTasks';
@@ -50,6 +51,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
       </p>
       {((task.inbox && !done) ||
         task.dueDate !== null ||
+        task.recurrence !== null ||
         task.priority !== null ||
         assigned.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
@@ -74,6 +76,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
               {overdue && <span className="sr-only">（期限切れ）</span>}
             </span>
           )}
+          <RecurrenceBadge recurrence={task.recurrence} />
           {task.priority !== null && (
             <ColorBadge color={PRIORITY_COLORS[task.priority]}>
               {`優先度：${PRIORITY_LABELS[task.priority]}`}
@@ -194,8 +197,15 @@ function SubtaskList({
   );
 }
 
+/** マウスのクリックか（指のタップ・ペン・キーボードではない） */
+function isMouseClick(event: MouseEvent): boolean {
+  const pointerType = (event as MouseEvent & { pointerType?: string }).pointerType ?? 'mouse';
+  return event.detail > 0 && pointerType === 'mouse';
+}
+
 /**
- * ボードのカード。クリック（Enter）で詳細を開き、つかんで動かすと移動する。
+ * ボードのカード。ダブルクリックで詳細を開き（キーボードでは Enter、指では 1 回のタップ）、
+ * つかんで動かすと移動する。
  * キーボードでは Space で持ち上げ、矢印キーで動かし、もう一度 Space で置く
  */
 export function BoardCard({
@@ -236,7 +246,11 @@ export function BoardCard({
             {...attributes}
             {...listeners}
             data-task-opener={task.id}
-            onClick={() => {
+            data-task-card=""
+            onClick={(event) => {
+              if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
+            }}
+            onDoubleClick={() => {
               onOpen(task.id);
             }}
             className="flex cursor-grab p-2.5 text-left active:cursor-grabbing"
@@ -253,7 +267,7 @@ export function BoardCard({
 }
 
 /**
- * 動かさないカード（「完了」の画面で、ステータスの列に分けずに並べる）。押す（Enter）と詳細を開く
+ * 動かさないカード（「完了」の画面で、ステータスの列に分けずに並べる）。ダブルクリック（Enter）で詳細を開く
  */
 export function StaticTaskCard({
   task,
@@ -268,7 +282,12 @@ export function StaticTaskCard({
         <button
           type="button"
           data-task-opener={task.id}
-          onClick={() => {
+          data-task-card=""
+          // マウスはダブルクリックで開く。キーボード（Enter・Space）と指では 1 回で開く
+          onClick={(event) => {
+            if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
+          }}
+          onDoubleClick={() => {
             onOpen(task.id);
           }}
           className={cx(

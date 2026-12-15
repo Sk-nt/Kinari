@@ -114,7 +114,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
         {!onNotes && (
           <div className="order-last w-full min-w-0 md:order-none md:w-auto">
             <LayoutSwitcher
-              value={prefs.layout ?? 'table'}
+              value={prefs.layout ?? 'board'}
               onChange={(layout) => {
                 prefs.setLayout(layout);
                 if (!onCollection) void navigate('/');

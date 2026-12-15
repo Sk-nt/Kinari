@@ -28,7 +28,7 @@ import { PageContainer } from './PageContainer';
 
 type DialogKind = 'edit' | 'delete' | null;
 
-/** プロジェクトのページ。表示形式と列は「すべてのタスク」と共通、絞り込みはこのページだけ */
+/** プロジェクトのページ。表示形式は「すべてのタスク」と共通、絞り込みはこのページだけ */
 function ProjectEditor({ project }: { project: Project }) {
   const repositories = useRepositories();
   const navigate = useNavigate();
@@ -40,8 +40,7 @@ function ProjectEditor({ project }: { project: Project }) {
 
   const title = project.icon === '' ? project.name : `${project.icon} ${project.name}`;
   const settings: ViewSettings = {
-    layout: prefs.layout ?? 'table',
-    visibleColumns: prefs.visibleColumns,
+    layout: prefs.layout ?? 'board',
     query,
   };
   const taskCount =
@@ -49,8 +48,6 @@ function ProjectEditor({ project }: { project: Project }) {
 
   function update(next: ViewSettings) {
     if (next.layout !== settings.layout) prefs.setLayout(next.layout);
-    if (next.visibleColumns !== settings.visibleColumns)
-      prefs.setVisibleColumns(next.visibleColumns);
     setQuery(next.query);
   }
 

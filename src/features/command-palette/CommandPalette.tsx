@@ -7,7 +7,7 @@ import {
   FolderOpenIcon as FolderOpen,
   TrayIcon as Inbox,
   KeyboardIcon as Keyboard,
-  ListChecksIcon as ListTodo,
+  ListDashesIcon as ListTodo,
   PlusIcon as Plus,
   MagnifyingGlassIcon as Search,
   NoteIcon as Notebook,

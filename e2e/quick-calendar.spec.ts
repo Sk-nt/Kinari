@@ -25,14 +25,14 @@ test('広い画面では右にクイックカレンダーが出て、今日の�
   const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   await dialog.getByLabel('期日', { exact: true }).fill(today);
   await dialog.getByLabel('期日の時刻').fill('09:30');
-  await dialog.getByLabel('優先度').selectOption({ label: '高' });
+  await dialog.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
   await dialog.getByRole('textbox').first().press('Enter');
   await expect(dialog).toBeHidden();
 
   const item = calendar.getByRole('button', { name: '09:30 朝会' });
   await expect(item).toBeVisible();
   await item.click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル' })).toHaveValue(
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     '朝会',
   );
   await page.keyboard.press('Escape');

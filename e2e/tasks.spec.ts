@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+import { card, cardMenu, column, openTask } from './taskBoard';
 
-// PC より狭い幅では、「リスト」を 1 行ずつの形で表示する。ここではその形を確かめる
-test.use({ viewport: { width: 700, height: 800 } });
+test.use({ viewport: { width: 1280, height: 800 } });
 
 function taskList(page: Page) {
-  return page.getByRole('list', { name: 'すべてのタスク' });
+  return page.getByRole('region', { name: 'すべてのタスク', exact: true });
 }
 
 async function addTaskWithShortcut(page: Page, title: string) {
@@ -35,10 +35,10 @@ test('Q キーで追加でき、リロードしても残っている', async ({ 
 test('ボタンから期日・時刻・優先度つきで追加できる', async ({ page }) => {
   await page.getByRole('main').getByRole('button', { name: '新しいタスク' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('歯医者');
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill('歯医者');
   await dialog.getByLabel('期日', { exact: true }).fill('2030-01-15');
   await dialog.getByLabel('期日の時刻').fill('10:30');
-  await dialog.getByLabel('優先度').selectOption({ label: '高' });
+  await dialog.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
   await dialog.getByRole('button', { name: '追加する' }).click();
 
   const list = taskList(page);
@@ -52,17 +52,17 @@ test('タイトルが空のあいだは「追加する」を押せず、入れ�
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
   const submit = dialog.getByRole('button', { name: '追加する' });
   await expect(submit).toBeDisabled();
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('  ');
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill('  ');
   await expect(submit).toBeDisabled();
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('書類');
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill('書類');
   await expect(submit).toBeEnabled();
 });
 
 test('詳細パネルと同じ項目・メモ・サブタスクを指定して追加できる', async ({ page }) => {
   await page.getByRole('main').getByRole('button', { name: '新しいタスク' }).first().click();
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill('出張の準備');
-  await dialog.getByLabel('ステータス').selectOption({ label: '進行中' });
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill('出張の準備');
+  await dialog.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
   await dialog.getByLabel('開始日', { exact: true }).fill('2030-02-01');
   await dialog.getByLabel('期日', { exact: true }).fill('2030-02-03');
   await dialog.getByRole('radio', { name: 'グリーン' }).click();
@@ -78,10 +78,8 @@ test('詳細パネルと同じ項目・メモ・サブタスクを指定して�
   await dialog.getByRole('button', { name: '追加する' }).click();
   await expect(dialog).toBeHidden();
 
-  // この幅では 1 行ずつの形なので、タイトルを押して詳細を開く
-  await taskList(page).getByRole('button', { name: '出張の準備', exact: true }).click();
-  const panel = page.getByRole('dialog');
-  await expect(panel.getByLabel('ステータス').locator('option:checked')).toHaveText('進行中');
+  const panel = await openTask(page, '出張の準備');
+  await expect(panel.getByLabel('ステータス', { exact: true }).locator('option:checked')).toHaveText('進行中');
   await expect(panel.getByLabel('開始日', { exact: true })).toHaveValue('2030-02-01');
   await expect(panel.getByLabel('期日', { exact: true })).toHaveValue('2030-02-03');
   await expect(panel.getByRole('radio', { name: 'グリーン' })).toBeChecked();
@@ -92,56 +90,48 @@ test('詳細パネルと同じ項目・メモ・サブタスクを指定して�
 
 test('入力欄の中で Q を押してもダイアログは開かない', async ({ page }) => {
   await addTaskWithShortcut(page, 'メモ');
-  await page.getByRole('button', { name: '「メモ」の名前を変更' }).click();
-  const input = page.getByRole('textbox', { name: 'タスクの名前' });
+  const panel = await openTask(page, 'メモ');
+  const input = panel.getByRole('textbox', { name: 'タイトル', exact: true });
   await input.press('End');
   await input.press('q');
   await expect(input).toHaveValue('メモq');
   await expect(page.getByRole('dialog', { name: 'タスクを追加' })).toBeHidden();
 });
 
-test('チェックボックスで完了・未完了を切り替えられる', async ({ page }) => {
+test('右クリックメニューで完了・未完了を切り替えられる', async ({ page }) => {
   await addTaskWithShortcut(page, '洗濯');
-  await page.getByRole('checkbox', { name: '「洗濯」を完了にする' }).click();
+  await cardMenu(page, '洗濯', '完了にする');
   // 完了にすると「すべてのタスク」から消え、「完了」に出る
-  await expect(page.getByRole('checkbox', { name: /洗濯/ })).toHaveCount(0);
-  // この幅ではサイドバーが畳まれているので、アドレスで移る
+  await expect(card(page, '洗濯')).toHaveCount(0);
   await page.goto('./#/done');
-  const undo = page.getByRole('checkbox', { name: '「洗濯」を未完了に戻す' });
-  await expect(undo).toBeChecked();
+  await expect(card(page, '洗濯')).toBeVisible();
 
   // 「完了」で戻すと、「すべてのタスク」に戻る
-  await undo.click();
-  await expect(page.getByRole('checkbox', { name: /洗濯/ })).toHaveCount(0);
+  await cardMenu(page, '洗濯', '未完了に戻す');
+  await expect(card(page, '洗濯')).toHaveCount(0);
   await page.goto('./');
-  await expect(page.getByRole('checkbox', { name: '「洗濯」を完了にする' })).not.toBeChecked();
-  await expect(taskList(page).getByText('未着手', { exact: true })).toBeVisible();
+  await expect(column(page, '未着手')).toContainText('洗濯');
 });
 
-test('名前を変更できる（Enter で確定、Esc で取り消し）', async ({ page }) => {
+test('詳細で名前を変更できる（Enter で確定）', async ({ page }) => {
   await addTaskWithShortcut(page, '買い物');
-
-  await page.getByRole('button', { name: '「買い物」の名前を変更' }).click();
-  await page.getByRole('textbox', { name: 'タスクの名前' }).fill('夕飯の買い物');
+  const panel = await openTask(page, '買い物');
+  await panel.getByRole('textbox', { name: 'タイトル', exact: true }).fill('夕飯の買い物');
   await page.keyboard.press('Enter');
-  await expect(taskList(page).getByText('夕飯の買い物')).toBeVisible();
-
-  await page.getByRole('button', { name: '「夕飯の買い物」の名前を変更' }).click();
-  await page.getByRole('textbox', { name: 'タスクの名前' }).fill('取り消す名前');
   await page.keyboard.press('Escape');
-  await expect(taskList(page).getByText('夕飯の買い物')).toBeVisible();
-  await expect(page.getByText('取り消す名前')).toBeHidden();
+  await expect(panel).toBeHidden();
+  await expect(card(page, '夕飯の買い物')).toBeVisible();
 });
 
 test('削除すると一覧から消え、「元に戻す」で戻せる', async ({ page }) => {
   await addTaskWithShortcut(page, '残すタスク');
   await addTaskWithShortcut(page, '消すタスク');
 
-  await page.getByRole('button', { name: '「消すタスク」を削除' }).click();
-  await expect(taskList(page).getByText('消すタスク')).toBeHidden();
+  await cardMenu(page, '消すタスク', '削除');
+  await expect(card(page, '消すタスク')).toHaveCount(0);
   await expect(page.getByText('「消すタスク」を削除しました')).toBeVisible();
 
   await page.getByRole('button', { name: '元に戻す' }).click();
-  await expect(taskList(page).getByText('消すタスク')).toBeVisible();
-  await expect(taskList(page).getByText('残すタスク')).toBeVisible();
+  await expect(card(page, '消すタスク')).toBeVisible();
+  await expect(card(page, '残すタスク')).toBeVisible();
 });

@@ -13,15 +13,12 @@ export function AllTasksPage() {
   const prefs = useDisplayPrefs();
 
   const settings: ViewSettings = {
-    layout: prefs.layout ?? 'table',
-    visibleColumns: prefs.visibleColumns,
+    layout: prefs.layout ?? 'board',
     query: prefs.query,
   };
 
   function update(next: ViewSettings) {
     if (next.layout !== settings.layout) prefs.setLayout(next.layout);
-    if (next.visibleColumns !== settings.visibleColumns)
-      prefs.setVisibleColumns(next.visibleColumns);
     if (next.query !== settings.query) prefs.setQuery(next.query);
   }
 

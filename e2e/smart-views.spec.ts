@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { card, cardMenu, closeTask, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -19,7 +20,9 @@ async function addTask(page: Page, title: string, due: string | null) {
   await page.keyboard.press('Enter');
   await expect(dialog).toBeHidden();
   if (due !== null) {
-    await page.getByLabel(`「${title}」の期日`, { exact: true }).fill(due);
+    const panel = await openTask(page, title);
+    await panel.getByLabel('期日', { exact: true }).fill(due);
+    await closeTask(page);
   }
 }
 
@@ -49,8 +52,7 @@ test('サイドバーには「完了」と件数付きの「期限切れ」が�
 test('「期限切れ」で完了にすると一覧と件数から消える', async ({ page }) => {
   await (await menu(page)).getByRole('link', { name: /^期限切れ/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '期限切れ' })).toBeVisible();
-  // 完了にすると一覧から消えるので、check() ではなく click() で押す
-  await page.getByRole('checkbox', { name: '「去年の宿題」を完了にする' }).click();
+  await cardMenu(page, '去年の宿題', '完了にする');
   await expect(page.getByText('期限切れのタスクはありません')).toBeVisible();
   await expect(
     (await menu(page)).getByRole('link', { name: '期限切れ', exact: true }),
@@ -60,13 +62,13 @@ test('「期限切れ」で完了にすると一覧と件数から消える', as
 test('「すべてのタスク」に完了したタスクは出ず、「完了」に出る（「未完了」はない）', async ({
   page,
 }) => {
-  await page.getByRole('checkbox', { name: '「いつかやる」を完了にする' }).click();
-  await expect(page.getByLabel('「いつかやる」のタイトル', { exact: true })).toHaveCount(0);
-  await expect(page.getByLabel('「去年の宿題」のタイトル', { exact: true })).toBeVisible();
+  await cardMenu(page, 'いつかやる', '完了にする');
+  await expect(card(page, 'いつかやる')).toHaveCount(0);
+  await expect(card(page, '去年の宿題')).toBeVisible();
   await expect((await menu(page)).getByRole('link', { name: /^未完了/ })).toHaveCount(0);
 
   await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: '完了' })).toBeVisible();
-  await expect(page.getByLabel('「いつかやる」のタイトル', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('「去年の宿題」のタイトル', { exact: true })).toHaveCount(0);
+  await expect(card(page, 'いつかやる')).toBeVisible();
+  await expect(card(page, '去年の宿題')).toHaveCount(0);
 });

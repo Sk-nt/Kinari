@@ -1,23 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
-import { titleField } from './taskTable';
+import { expect, test } from '@playwright/test';
+import { card } from './taskBoard';
 
 /** マウスを使わずに、キーボードだけで主な操作ができるかを確かめる */
 
 test.use({ viewport: { width: 1280, height: 800 } });
-
-/** Tab を押し続けて、目的の要素にフォーカスが来るまで進める */
-async function tabTo(page: Page, name: string, maxTabs = 40) {
-  for (let i = 0; i < maxTabs; i += 1) {
-    await page.keyboard.press('Tab');
-    const focused = await page.evaluate(() => {
-      const element = document.activeElement;
-      if (!(element instanceof HTMLElement)) return '';
-      return element.getAttribute('aria-label') ?? element.textContent;
-    });
-    if (focused.trim() === name) return;
-  }
-  throw new Error(`Tab で「${name}」にたどり着けませんでした`);
-}
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -30,34 +16,35 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await page.keyboard.press('q');
   await page.keyboard.type('キーボードのタスク');
   await page.keyboard.press('Enter');
-  await expect(titleField(page, 'キーボードのタスク')).toBeVisible();
+  const target = card(page, 'キーボードのタスク');
+  await expect(target).toBeVisible();
 
-  // 詳細パネル：Tab で「開く」ボタンへ進み Enter で開く。Esc で閉じるとフォーカスが元に戻る
-  await tabTo(page, '「キーボードのタスク」を開く');
+  // 詳細：カードにフォーカスして Enter で開く。Esc で閉じるとフォーカスがカードに戻る
+  await target.focus();
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog');
-  const title = panel.getByRole('textbox', { name: 'タイトル' });
+  const title = panel.getByRole('textbox', { name: 'タイトル', exact: true });
   await expect(title).toHaveValue('キーボードのタスク');
-  await page.getByRole('dialog').getByLabel('優先度').focus();
+  await panel.getByLabel('優先度', { exact: true }).focus();
   await page.keyboard.press('ArrowDown');
-  await expect(panel.getByLabel('優先度').locator('option:checked')).not.toHaveText('—');
+  await expect(panel.getByLabel('優先度', { exact: true }).locator('option:checked')).not.toHaveText(
+    '—',
+  );
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
-  await expect(page.getByRole('button', { name: '「キーボードのタスク」を開く' })).toBeFocused();
+  await expect(target).toBeFocused();
 
-  // 完了：Shift+Tab でタイトル欄を越えてチェックボックスへ戻り、Space で切り替える
-  await page.keyboard.press('Shift+Tab');
-  await expect(titleField(page, 'キーボードのタスク')).toBeFocused();
-  await page.keyboard.press('Shift+Tab');
-  await expect(
-    page.getByRole('checkbox', { name: '「キーボードのタスク」を完了にする' }),
-  ).toBeFocused();
-  await page.keyboard.press('Space');
-  // 完了にすると「すべてのタスク」から消え、どこへ行ったかを知らせる
-  await expect(
-    page.getByText('「キーボードのタスク」を完了にしました。「完了」で見られます'),
-  ).toBeVisible();
-  await expect(titleField(page, 'キーボードのタスク')).toHaveCount(0);
+  // 完了：もう一度 Enter で開き、ステータスを完了にする
+  await page.keyboard.press('Enter');
+  await panel.getByLabel('ステータス', { exact: true }).focus();
+  await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '完了' });
+  await expect(panel.getByLabel('ステータス', { exact: true }).locator('option:checked')).toHaveText(
+    '完了',
+  );
+  // 閉じると、完了にしたタスクは「すべてのタスク」から消えている
+  await page.keyboard.press('Escape');
+  await expect(panel).toBeHidden();
+  await expect(target).toHaveCount(0);
 });
 
 test('フィルターのポップオーバーは Esc で閉じ、ボタンにフォーカスが戻る', async ({ page }) => {

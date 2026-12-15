@@ -1,7 +1,6 @@
 import { useStore } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
-import { normalizeVisibleColumns, type TableColumn } from '../domain/columns';
 import type { TaskQuery } from '../domain/query';
 import {
   DEFAULT_DISPLAY_PREFS,
@@ -12,7 +11,6 @@ import {
 
 interface DisplayPrefsState extends DisplayPrefs {
   setLayout: (layout: TaskLayout) => void;
-  setVisibleColumns: (columns: TableColumn[]) => void;
   setQuery: (query: TaskQuery) => void;
 }
 
@@ -26,9 +24,6 @@ export const displayPrefsStore = createStore<DisplayPrefsState>()(
       setLayout: (layout) => {
         set({ layout });
       },
-      setVisibleColumns: (columns) => {
-        set({ visibleColumns: normalizeVisibleColumns(columns) });
-      },
       setQuery: (query) => {
         set({ query });
       },
@@ -39,7 +34,6 @@ export const displayPrefsStore = createStore<DisplayPrefsState>()(
       storage: createJSONStorage(() => localStorage),
       partialize: (state): DisplayPrefs => ({
         layout: state.layout,
-        visibleColumns: state.visibleColumns,
         query: state.query,
       }),
       merge: (persisted, current) => ({ ...current, ...parseDisplayPrefs(persisted) }),

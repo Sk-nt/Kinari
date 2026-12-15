@@ -1,7 +1,7 @@
 import {
   ConfettiIcon as PartyPopper,
   FunnelIcon as ListFilter,
-  ListChecksIcon as ListTodo,
+  ListDashesIcon as ListTodo,
 } from '../../components/icons';
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router';
@@ -12,11 +12,8 @@ import { tasksInProject } from '../../domain/projects';
 import { applyQuery, type QueryContext, type QueryResult } from '../../domain/query';
 import type { Task } from '../../domain/types';
 import { useNow } from '../../state/clock';
-import { DESKTOP_QUERY, useMediaQuery } from '../../state/media';
 import { useProjects, useStatuses, useTags, useTasks } from '../../state/liveData';
 import { AddTaskButton } from '../tasks/AddTaskButton';
-import { TaskListView } from './list/TaskListView';
-import { TaskTableView } from './table/TaskTableView';
 import type { ViewSettings } from './viewSettings';
 
 // ボード・カレンダー・タイムラインはドラッグの仕組みごと大きいので、選んだときに読み込む
@@ -88,7 +85,6 @@ function CollectionBody({
   const tags = useTags();
   const projects = useProjects();
   const now = useNow();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
 
   const ready =
     tasks.status === 'ready' &&
@@ -181,30 +177,6 @@ function CollectionBody({
   }
 
   switch (settings.layout) {
-    case 'table':
-      // スマホの幅では表が収まらないので、同じ「リスト」を 1 行ずつの形で表示する
-      if (!isDesktop) {
-        return (
-          <TaskListView
-            tasks={result.tasks}
-            allTasks={tasks.data}
-            groups={result.groups}
-            statuses={statuses.data}
-            label={label}
-          />
-        );
-      }
-      return (
-        <TaskTableView
-          tasks={result.tasks}
-          allTasks={tasks.data}
-          groups={result.groups}
-          statuses={statuses.data}
-          tags={tags.data}
-          visibleColumns={settings.visibleColumns}
-          label={label}
-        />
-      );
     case 'board':
       if (boardAsCards) {
         return (

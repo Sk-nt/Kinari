@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { cardMenu, cards, closeTask, openTask, setTaskField } from './taskBoard';
 
 /**
  * axe-core で WCAG 2.2 AA までの自動で調べられる項目を点検する。
@@ -39,39 +40,30 @@ async function seed(page: Page) {
   await addTask(page, '資料を作る');
   await addTask(page, '請求書を送る');
   await addTask(page, '古いタスク');
-  await page.getByLabel('「資料を作る」の優先度').selectOption({ label: '高' });
-  await page.getByLabel('「資料を作る」の期日', { exact: true }).fill('2020-01-01');
-  await page.getByLabel('「請求書を送る」のステータス').selectOption({ label: '完了' });
-  await page.getByRole('button', { name: '「資料を作る」のタグを編集' }).click();
-  await page.getByRole('textbox', { name: 'タグを追加' }).fill('仕事');
+  const panel = await openTask(page, '資料を作る');
+  await panel.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
+  await panel.getByLabel('期日', { exact: true }).fill('2020-01-01');
+  await panel.getByRole('textbox', { name: 'タグを追加' }).fill('仕事');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '「古いタスク」を削除' }).click();
+  await closeTask(page);
+  await setTaskField(page, '請求書を送る', 'ステータス', '完了');
+  await cardMenu(page, '古いタスク', '削除');
   // 完了にした「請求書を送る」は「すべてのタスク」には出ない
-  await expect(page.getByRole('table').getByRole('textbox', { name: /のタイトル$/ })).toHaveCount(
-    1,
-  );
+  await expect(cards(page)).toHaveCount(1);
 }
 
 test.describe('PC', () => {
   test.use({ viewport: { width: 1280, height: 800 } });
 
-  test('すべてのタスク（リスト・ボード・タイムライン・グループ）', async ({ page }) => {
+  test('すべてのタスク（ボード・タイムライン）', async ({ page }) => {
     await seed(page);
-    await expectAccessible(page, 'リスト');
-
-    await page.getByRole('button', { name: 'ボード', exact: true }).click();
     await expect(page.getByRole('region', { name: 'すべてのタスク' })).toBeVisible();
     await expectAccessible(page, 'ボード');
 
     await page.getByRole('button', { name: 'タイムライン', exact: true }).click();
     await expect(page.getByRole('region', { name: 'すべてのタスクのタイムライン' })).toBeVisible();
     await expectAccessible(page, 'タイムライン');
-
-    await page.getByRole('button', { name: 'リスト', exact: true }).click();
-    await page.getByLabel('グループ').selectOption({ label: 'ステータス' });
-    await expect(page.locator('th[scope="rowgroup"]').first()).toBeVisible();
-    await expectAccessible(page, 'グループ化したリスト');
+    await page.getByRole('button', { name: 'ボード', exact: true }).click();
   });
 
   test('ダイアログとポップオーバー', async ({ page }) => {
@@ -93,9 +85,8 @@ test.describe('PC', () => {
     await expectAccessible(page, 'クイック追加');
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: '「資料を作る」を開く' }).click();
-    await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル' })).toBeVisible();
-    await expectAccessible(page, 'タスク詳細パネル');
+    await openTask(page, '資料を作る');
+    await expectAccessible(page, 'タスクの詳細');
   });
 
   test('未分類の欄と設定', async ({ page }) => {
@@ -118,24 +109,21 @@ test.describe('PC', () => {
 test.describe('スマホ', () => {
   test.use({ viewport: { width: 375, height: 812 } });
 
-  test('リスト・メニュー・詳細パネル', async ({ page }) => {
+  test('ボード・メニュー・詳細', async ({ page }) => {
     await page.goto('./');
     await page.getByRole('button', { name: '新しいタスク' }).first().click();
     await page.keyboard.type('スマホのタスク');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('list', { name: 'すべてのタスク' })).toBeVisible();
-    await expectAccessible(page, 'スマホのリスト');
+    await expect(page.getByRole('region', { name: 'すべてのタスク' })).toBeVisible();
+    await expectAccessible(page, 'スマホのボード');
 
     await page.getByRole('button', { name: 'メニューを開く' }).click();
     await expect(page.getByRole('dialog', { name: 'メニュー' })).toBeVisible();
     await expectAccessible(page, 'スマホのメニュー');
     await page.keyboard.press('Escape');
 
-    await page
-      .getByRole('list', { name: 'すべてのタスク' })
-      .getByRole('button', { name: 'スマホのタスク', exact: true })
-      .click();
-    await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル' })).toBeVisible();
-    await expectAccessible(page, 'スマホの詳細パネル');
+    // 指で操作する画面ではないので、ここでもダブルクリックで開く
+    await openTask(page, 'スマホのタスク');
+    await expectAccessible(page, 'スマホの詳細');
   });
 });

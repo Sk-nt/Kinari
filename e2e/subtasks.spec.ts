@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { card, cardMenu, cards, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -13,7 +14,7 @@ async function addTask(page: Page, title: string) {
 }
 
 function list(page: Page) {
-  return page.getByRole('table', { name: 'すべてのタスク' });
+  return page.getByRole('region', { name: 'すべてのタスク', exact: true });
 }
 
 function panel(page: Page) {
@@ -30,7 +31,7 @@ async function addSubtask(page: Page, title: string) {
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   await addTask(page, '旅行の準備');
-  await list(page).getByRole('button', { name: '「旅行の準備」を開く' }).click();
+  await openTask(page, '旅行の準備');
   await addSubtask(page, '宿を取る');
   await addSubtask(page, '切符を買う');
 });
@@ -49,14 +50,14 @@ test('詳細パネルでサブタスクを追加し、完了にすると進み�
   // 1 回押しただけでは移動せず、ダブルクリックで移動する
   const ticket = section.getByText('切符を買う', { exact: true });
   await ticket.click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
   await ticket.dblclick();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('切符を買う');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
 });
 
-test('一覧では親の下に並び、折りたたみはリロード後も残る', async ({ page }) => {
+test('ボードでは親のカードの中に並び、折りたたみはリロード後も残る', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
 
@@ -64,34 +65,29 @@ test('一覧では親の下に並び、折りたたみはリロード後も残�
   await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(list(page)).toContainText('0/2');
 
-  // 子は親の下に並ぶ
-  const titles = await list(page)
-    .getByRole('textbox', { name: /のタイトル$/ })
-    .evaluateAll((elements) =>
-      elements.map((element) => (element instanceof HTMLInputElement ? element.value : '')),
-    );
-  expect(titles).toEqual(['旅行の準備', '宿を取る', '切符を買う']);
+  // サブタスクは別のカードにせず、親のカードの中に並ぶ
+  await expect(cards(page)).toHaveCount(1);
+  const subtasks = list(page).getByRole('list', { name: '「旅行の準備」のサブタスク' });
+  await expect(subtasks.getByRole('listitem')).toHaveText(['宿を取る', '切符を買う']);
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await expect(list(page).getByRole('textbox', { name: '「宿を取る」のタイトル' })).toHaveCount(0);
+  await expect(subtasks).toHaveCount(0);
 
   await page.reload();
   await expect(
     list(page).getByRole('button', { name: '「旅行の準備」のサブタスク' }),
   ).toHaveAttribute('aria-expanded', 'false');
-  await expect(list(page).getByRole('textbox', { name: '「宿を取る」のタイトル' })).toHaveCount(0);
+  await expect(subtasks).toHaveCount(0);
 });
 
 test('親を削除するとサブタスクも一緒に消える', async ({ page }) => {
   await page.keyboard.press('Escape');
-  const table = page.getByRole('table');
-  await expect(table.getByRole('button', { name: '「旅行の準備」のサブタスク' })).toBeVisible();
-  await expect(table.getByRole('textbox', { name: '「宿を取る」のタイトル' })).toBeVisible();
+  await expect(list(page).getByRole('button', { name: '「旅行の準備」のサブタスク' })).toBeVisible();
 
-  await table.getByRole('button', { name: '「旅行の準備」を削除' }).click();
+  await cardMenu(page, '旅行の準備', '削除');
   await expect(page.getByText('（サブタスク 2 件も含む）', { exact: false })).toBeVisible();
-  await expect(table).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(0);
 });
 
 test('Enter を押さずに欄の外へ出ても、入力したサブタスクは追加される', async ({ page }) => {
@@ -117,7 +113,7 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
 test('詳細パネルのサブタスクは、矢印で移動でき、右クリックで削除できる', async ({ page }) => {
   const section = panel(page).getByRole('list', { name: 'サブタスク' });
   await section.getByRole('button', { name: '「切符を買う」へ移動' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('切符を買う');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
 
   await section.getByText('宿を取る', { exact: true }).click({ button: 'right' });
@@ -140,7 +136,7 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
   await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
   // 親は残っている
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('旅行の準備');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('旅行の準備');
 
   // パネルを開いている間、通知は読み上げの対象外になるので、閉じてから「元に戻す」を押す
   await page.keyboard.press('Escape');
@@ -156,11 +152,11 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
 test('親を完了にすると、サブタスクも完了になる', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
-  await list(page).getByRole('checkbox', { name: '「旅行の準備」を完了にする' }).click();
+  await cardMenu(page, '旅行の準備', '完了にする');
   // 親ごと「すべてのタスク」から消え、「完了」で親とサブタスクがそろって見える
-  await expect(list(page).getByRole('checkbox', { name: /旅行の準備/ })).toHaveCount(0);
+  await expect(card(page, '旅行の準備')).toHaveCount(0);
   await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
-  const done = page.getByRole('table', { name: '完了' });
-  await expect(done.getByRole('checkbox', { name: '「宿を取る」を未完了に戻す' })).toBeChecked();
-  await expect(done.getByRole('checkbox', { name: '「切符を買う」を未完了に戻す' })).toBeChecked();
+  await expect(card(page, '旅行の準備')).toBeVisible();
+  await expect(card(page, '宿を取る')).toBeVisible();
+  await expect(card(page, '切符を買う')).toBeVisible();
 });

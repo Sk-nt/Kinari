@@ -9,7 +9,6 @@ import { EMPTY_QUERY } from '../../domain/query';
 import { SMART_VIEW_LABELS, SMART_VIEW_SELECTORS, type SmartViewId } from '../../domain/smartViews';
 import { AddTaskButton } from '../../features/tasks/AddTaskButton';
 import { TaskCollection } from '../../features/views/TaskCollection';
-import { ColumnsMenu } from '../../features/views/ViewControls';
 import type { ViewSettings } from '../../features/views/viewSettings';
 import { useDisplayPrefs } from '../../state/displayPrefs';
 import { PageContainer } from './PageContainer';
@@ -32,30 +31,20 @@ const EMPTY: Record<SmartViewId, { icon: ReactNode; title: string; description: 
   },
 };
 
-/** 「期限切れ」などのスマートビュー。表示形式と列は「すべてのタスク」と共通 */
+/** 「期限切れ」などのスマートビュー。表示形式は「すべてのタスク」と共通 */
 export function SmartViewPage({ view }: { view: SmartViewId }) {
   const prefs = useDisplayPrefs();
   const label = SMART_VIEW_LABELS[view];
   const empty = EMPTY[view];
 
   const settings: ViewSettings = {
-    layout: prefs.layout ?? 'table',
-    visibleColumns: prefs.visibleColumns,
+    layout: prefs.layout ?? 'board',
     query: EMPTY_QUERY,
   };
 
   return (
     <PageContainer fill>
       <PageHeader title={label} description={DESCRIPTIONS[view]} actions={<AddTaskButton />} />
-      {settings.layout === 'table' && (
-        <div
-          role="group"
-          aria-label="表示の設定"
-          className="mb-3 flex flex-wrap items-center gap-2"
-        >
-          <ColumnsMenu value={settings.visibleColumns} onChange={prefs.setVisibleColumns} />
-        </div>
-      )}
       <TaskCollection
         settings={settings}
         label={label}

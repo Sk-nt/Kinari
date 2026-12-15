@@ -31,7 +31,7 @@ async function addTask(page: Page, title: string, due?: string) {
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('q');
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill(title);
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   if (due !== undefined) await dialog.getByLabel('期日', { exact: true }).fill(due);
   await dialog.getByRole('button', { name: '追加する' }).click();
   await expect(dialog).toBeHidden();
@@ -52,7 +52,7 @@ async function datesOf(page: Page, title: string) {
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue(title);
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(title);
   const dates = {
     start: await panel.getByLabel('開始日', { exact: true }).inputValue(),
     due: await panel.getByLabel('期日', { exact: true }).inputValue(),
@@ -72,14 +72,13 @@ test.beforeEach(async ({ page }) => {
   await expect(timeline(page)).toBeVisible();
 });
 
-test('タブはボード・カレンダー・タイムライン・リストの順で、プロジェクトごとの行に帯が出る', async ({
+test('タブはボード・カレンダー・タイムラインの順で、プロジェクトごとの行に帯が出る', async ({
   page,
 }) => {
   await expect(page.getByRole('group', { name: '表示形式' }).getByRole('button')).toHaveText([
     'ボード',
     'カレンダー',
     'タイムライン',
-    'リスト',
   ]);
   await expect(row(page, '引っ越し').getByRole('button', { name: /^見積もり/ })).toBeVisible();
   await expect(
@@ -102,7 +101,7 @@ test('日付のないタスクは行に件数が出て、押すと一覧から�
     .getByRole('button', { name: /日付なし\s*1\s*件/ })
     .click();
   await page.getByRole('button', { name: '日付なしの用事' }).click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル' })).toHaveValue(
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     '日付なしの用事',
   );
 });

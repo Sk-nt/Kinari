@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { cardTitles, cards, setTaskField } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -11,23 +12,12 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-function titleInputs(page: Page) {
-  return page.getByRole('table').getByRole('textbox', { name: /のタイトル$/ });
-}
-
-/** テーブルのタイトルを上から順に読む */
-function titleValues(page: Page) {
-  return titleInputs(page).evaluateAll((elements) =>
-    elements.map((element) => (element instanceof HTMLInputElement ? element.value : '')),
-  );
-}
-
 async function setStatus(page: Page, title: string, status: string) {
-  await page.getByLabel(`「${title}」のステータス`).selectOption({ label: status });
+  await setTaskField(page, title, 'ステータス', status);
 }
 
 async function setPriority(page: Page, title: string, priority: string) {
-  await page.getByLabel(`「${title}」の優先度`).selectOption({ label: priority });
+  await setTaskField(page, title, '優先度', priority);
 }
 
 /** フィルターに「ステータスがいずれか：<status>」を加える */
@@ -53,12 +43,12 @@ test('ステータスで絞り込め、リロードしても残る', async ({ pa
   await setStatus(page, '資料作成', '進行中');
 
   await filterByStatus(page, '進行中');
-  await expect(titleInputs(page)).toHaveCount(1);
-  await expect(titleInputs(page)).toHaveValue('資料作成');
+  await expect(cards(page)).toHaveCount(1);
+  await expect(cards(page)).toContainText('資料作成');
   await expect(page.getByRole('button', { name: 'フィルター（1）' })).toBeVisible();
 
   await page.reload();
-  await expect(titleInputs(page)).toHaveCount(1);
+  await expect(cards(page)).toHaveCount(1);
 });
 
 test('タイトルの文字で絞り込め、合うものがなければその旨を表示する', async ({ page }) => {
@@ -69,7 +59,7 @@ test('タイトルの文字で絞り込め、合うものがなければその�
   await page.getByRole('button', { name: '条件を追加' }).click();
   const value = page.getByRole('textbox', { name: '条件 1 の値' });
   await value.fill('レポ');
-  await expect(titleInputs(page)).toHaveCount(1);
+  await expect(cards(page)).toHaveCount(1);
   await value.fill('存在しない言葉');
   await page.keyboard.press('Escape');
   await expect(page.getByText('条件に合うタスクはありません')).toBeVisible();
@@ -77,7 +67,7 @@ test('タイトルの文字で絞り込め、合うものがなければその�
   await page.getByRole('button', { name: /^フィルター/ }).click();
   await page.getByRole('button', { name: '条件 1 を削除' }).click();
   await page.keyboard.press('Escape');
-  await expect(titleInputs(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(2);
 });
 
 test('優先度で並び替えられる（未設定は最後）', async ({ page }) => {
@@ -92,22 +82,17 @@ test('優先度で並び替えられる（未設定は最後）', async ({ page 
   await page.getByLabel('並び替え 1 の項目').selectOption({ label: '優先度' });
   await page.keyboard.press('Escape');
 
-  await expect.poll(() => titleValues(page)).toEqual(['高いもの', '低いもの', '未設定のもの']);
+  await expect.poll(() => cardTitles(page)).toEqual(['高いもの', '低いもの', '未設定のもの']);
 
   await page.getByRole('button', { name: /^並び替え/ }).click();
   await page.getByLabel('並び替え 1 の向き').selectOption('desc');
   await page.keyboard.press('Escape');
-  await expect.poll(() => titleValues(page)).toEqual(['低いもの', '高いもの', '未設定のもの']);
+  await expect.poll(() => cardTitles(page)).toEqual(['低いもの', '高いもの', '未設定のもの']);
 });
 
-test('グループ化すると見出しごとにまとまる', async ({ page }) => {
-  await addTask(page, '急ぐ');
-  await addTask(page, 'ふつう');
-  await setPriority(page, '急ぐ', '高');
-
-  await page.getByLabel('グループ').selectOption({ label: '優先度' });
-  await expect(page.getByRole('table').getByText('優先度：高', { exact: true })).toBeVisible();
-  await expect(page.getByRole('table').getByText('優先度なし', { exact: true })).toBeVisible();
+test('グループの切り替えはない（ボードはステータスの列で分ける）', async ({ page }) => {
+  await expect(page.getByLabel('グループ')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '表示する列' })).toHaveCount(0);
 });
 
 test('ビューを保存する機能はない', async ({ page }) => {

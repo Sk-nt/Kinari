@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { card, cardMenu, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -24,7 +25,7 @@ async function addTask(page: Page, title: string) {
 }
 
 const panel = (page: Page) => page.getByRole('dialog');
-const list = (page: Page) => page.getByRole('table', { name: 'すべてのタスク' });
+const list = (page: Page) => page.getByRole('region', { name: 'すべてのタスク', exact: true });
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -32,7 +33,7 @@ test.beforeEach(async ({ page }) => {
 
 test('期日がないと繰り返しは選べない', async ({ page }) => {
   await addTask(page, '期日なし');
-  await list(page).getByRole('button', { name: '「期日なし」を開く' }).click();
+  await openTask(page, '期日なし');
   await expect(panel(page).getByLabel('繰り返し')).toBeDisabled();
   await expect(panel(page).getByText('期日を入れると設定できます')).toBeVisible();
 });
@@ -42,7 +43,7 @@ test('毎週の繰り返しを完了にすると、次回分ができ、取り�
   const nextWeek = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 7);
 
   await addTask(page, '週次の振り返り');
-  await list(page).getByRole('button', { name: '「週次の振り返り」を開く' }).click();
+  await openTask(page, '週次の振り返り');
   await panel(page).getByLabel('期日', { exact: true }).fill(dateOnly(today));
   await panel(page)
     .getByLabel('繰り返し')
@@ -57,24 +58,18 @@ test('毎週の繰り返しを完了にすると、次回分ができ、取り�
   await expect(panel(page)).toBeHidden();
   await expect(list(page).getByText(/繰り返し：毎週/)).toBeVisible();
 
-  await list(page).getByRole('checkbox', { name: '「週次の振り返り」を完了にする' }).click();
+  await cardMenu(page, '週次の振り返り', '完了にする');
   await expect(page.getByText(`次回分を作りました（${shortLabel(nextWeek)}）`)).toBeVisible();
   // 完了した方は「完了」へ移り、「すべてのタスク」には繰り返しの印のある次回分だけが残る
-  await expect(
-    list(page).getByRole('textbox', { name: '「週次の振り返り」のタイトル' }),
-  ).toHaveCount(1);
+  await expect(card(page, '週次の振り返り')).toHaveCount(1);
   await expect(list(page).getByText(/繰り返し：毎週/)).toHaveCount(1);
 
   // 「完了」で未完了に戻すと、作った次回分は消える
   const nav = await menu(page);
   await nav.getByRole('link', { name: '完了', exact: true }).click();
-  await page
-    .getByRole('table', { name: '完了' })
-    .getByRole('checkbox', { name: '「週次の振り返り」を未完了に戻す' })
-    .click();
+  await cardMenu(page, '週次の振り返り', '未完了に戻す');
+  await expect(card(page, '週次の振り返り')).toHaveCount(0);
   await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
-  await expect(
-    list(page).getByRole('textbox', { name: '「週次の振り返り」のタイトル' }),
-  ).toHaveCount(1);
+  await expect(card(page, '週次の振り返り')).toHaveCount(1);
   await expect(list(page).getByText(/繰り返し：毎週/)).toHaveCount(1);
 });

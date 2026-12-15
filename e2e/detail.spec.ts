@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { openTaskFromTable, selectedOption, titleField } from './taskTable';
+import { card, column, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -17,8 +17,7 @@ function panel(page: Page) {
 }
 
 async function openPanel(page: Page, title: string) {
-  await openTaskFromTable(page, title);
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue(title);
+  await openTask(page, title);
 }
 
 test.beforeEach(async ({ page }) => {
@@ -26,41 +25,50 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('タスク名を押すと詳細パネルが開き、URL に残ってリロードしても開いたまま', async ({ page }) => {
+test('カードをダブルクリックすると詳細が全画面で開き、URL に残ってリロードしても開いたまま', async ({ page }) => {
   await addTask(page, '企画書を書く');
+  // 1 回のクリックでは開かない
+  await card(page, '企画書を書く').click();
+  await expect(panel(page)).toBeHidden();
   await openPanel(page, '企画書を書く');
   await expect(page).toHaveURL(/[?&]task=/);
+  // メモは中央に広く、ステータスなどは右の「タスクの設定」にある
+  await expect(panel(page).getByRole('textbox', { name: 'メモ（Markdown）' })).toBeVisible();
+  await expect(
+    panel(page).getByRole('complementary', { name: 'タスクの設定' }).getByLabel('ステータス', { exact: true }),
+  ).toBeVisible();
 
   await page.reload();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('企画書を書く');
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('企画書を書く');
 
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
   await expect(page).not.toHaveURL(/task=/);
 });
 
-test('パネルでタイトル・ステータス・優先度・期日を変えると一覧にも反映される', async ({ page }) => {
+test('詳細でタイトル・ステータス・優先度・期日を変えるとボードにも反映される', async ({ page }) => {
   await addTask(page, '旅行の準備');
   await openPanel(page, '旅行の準備');
   const p = panel(page);
 
-  await p.getByRole('textbox', { name: 'タイトル' }).fill('旅行の荷造り');
-  await p.getByRole('textbox', { name: 'タイトル' }).press('Enter');
-  await p.getByLabel('ステータス').selectOption({ label: '進行中' });
-  await p.getByLabel('優先度').selectOption({ label: '中' });
+  await p.getByRole('textbox', { name: 'タイトル', exact: true }).fill('旅行の荷造り');
+  await p.getByRole('textbox', { name: 'タイトル', exact: true }).press('Enter');
+  await p.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
+  await p.getByLabel('優先度', { exact: true }).selectOption({ label: '中' });
   await p.getByLabel('期日', { exact: true }).fill('2030-03-01');
   await p.getByLabel('期日の時刻').fill('09:00');
 
-  await p.getByRole('button', { name: 'パネルを閉じる' }).click();
+  await p.getByRole('button', { name: '詳細を閉じる' }).click();
   await expect(p).toBeHidden();
 
-  await expect(titleField(page, '旅行の荷造り')).toBeVisible();
-  await expect(selectedOption(page, '「旅行の荷造り」のステータス')).toHaveText('進行中');
-  await expect(selectedOption(page, '「旅行の荷造り」の優先度')).toHaveText('中');
-  await expect(page.getByLabel('「旅行の荷造り」の期日', { exact: true })).toHaveValue(
-    '2030-03-01',
-  );
-  await expect(page.getByLabel('「旅行の荷造り」の期日の時刻')).toHaveValue('09:00');
+  const moved = column(page, '進行中').locator('[data-task-card]');
+  await expect(moved).toContainText('旅行の荷造り');
+  await expect(moved).toContainText('優先度：中');
+  await expect(moved).toContainText('09:00');
+
+  await openPanel(page, '旅行の荷造り');
+  await expect(p.getByLabel('期日', { exact: true })).toHaveValue('2030-03-01');
+  await expect(p.getByLabel('期日の時刻')).toHaveValue('09:00');
 });
 
 test('タグを作って付け外しでき、別のタスクでは候補として選べる', async ({ page }) => {
@@ -104,15 +112,15 @@ test('メモを Markdown で書くと自動で保存され、プレビューで�
   await expect(panel(page).getByRole('heading', { name: '議題' })).toBeVisible();
 });
 
-test('パネルから削除すると閉じて、「元に戻す」で戻せる', async ({ page }) => {
+test('詳細から削除すると閉じて、「元に戻す」で戻せる', async ({ page }) => {
   await addTask(page, '不要なタスク');
   await openPanel(page, '不要なタスク');
-  await panel(page).getByRole('button', { name: '削除' }).click();
+  await panel(page).getByRole('button', { name: 'このタスクを削除' }).click();
   await expect(panel(page)).toBeHidden();
 
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
   await page.getByRole('button', { name: '元に戻す' }).click();
-  await expect(titleField(page, '不要なタスク')).toBeVisible();
+  await expect(card(page, '不要なタスク')).toBeVisible();
 });
 
 test('存在しないタスクの URL ではその旨を表示する', async ({ page }) => {

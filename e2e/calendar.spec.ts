@@ -50,7 +50,7 @@ async function addOnDay(page: Page, date: Date, title: string) {
 async function dueDateOf(page: Page, title: string): Promise<string> {
   await bar(page, title).click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue(title);
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(title);
   const value = await panel.getByLabel('期日', { exact: true }).inputValue();
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();

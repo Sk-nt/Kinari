@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
@@ -164,10 +165,7 @@ test('フォルダを消すと、中のノートは残ってフォルダなし�
 
 test('タスクの詳細パネルから、紐づいたノートを作れる', async ({ page }) => {
   await addTask(page, '旅行の計画');
-  await page
-    .getByRole('table', { name: 'すべてのタスク' })
-    .getByRole('button', { name: '「旅行の計画」を開く' })
-    .click();
+  await openTask(page, '旅行の計画');
   await page.getByRole('dialog').getByRole('button', { name: 'ノートを作る' }).click();
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('持ち物リスト');

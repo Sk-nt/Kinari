@@ -12,12 +12,13 @@ type Mode = 'edit' | 'preview';
 /** Markdown の表示は、プレビューを初めて出すときに読み込む */
 const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
-/** タスクのメモ。入力は自動で保存する */
-export function MarkdownField({ task }: { task: Task }) {
+/** タスクのメモ。入力は自動で保存する。fill のときは残りの高さいっぱいに広げる */
+export function MarkdownField({ task, fill = false }: { task: Task; fill?: boolean }) {
   const repositories = useRepositories();
   return (
     <MarkdownEditor
       initial={task.body}
+      fill={fill}
       onSave={(body) => repositories.tasks.update(task.id, { body })}
     />
   );
@@ -32,11 +33,14 @@ export function MarkdownEditor({
   onSave,
   heading = 'メモ',
   minHeightClass = 'min-h-48',
+  fill = false,
 }: {
   initial: string;
   onSave: (body: string) => Promise<unknown>;
   heading?: string;
   minHeightClass?: string;
+  /** 親の残りの高さいっぱいに広げ、長いときは中だけをスクロールする */
+  fill?: boolean;
 }) {
   const labelId = useId();
   const [mode, setMode] = useState<Mode>(initial === '' ? 'edit' : 'preview');
@@ -83,7 +87,10 @@ export function MarkdownEditor({
     );
 
   return (
-    <section aria-labelledby={labelId} className="space-y-2">
+    <section
+      aria-labelledby={labelId}
+      className={fill ? 'flex min-h-0 flex-1 flex-col gap-2' : 'space-y-2'}
+    >
       <div className="flex items-center justify-between">
         <h3 id={labelId} className="text-sm font-medium text-ink">
           {heading}
@@ -129,8 +136,8 @@ export function MarkdownEditor({
               'Markdown で書けます。例：\n- [ ] 見積もりを確認\n**太字**、[リンク](https://example.com)'
             }
             className={cx(
-              'field-sizing-content w-full resize-y rounded-md border border-line bg-paper-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/60',
-              minHeightClass,
+              'w-full rounded-md border border-line bg-paper-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/60',
+              fill ? 'min-h-0 flex-1 resize-none' : cx('field-sizing-content resize-y', minHeightClass),
             )}
           />
           <p className="text-xs text-ink-muted">入力した内容は自動で保存されます。</p>
@@ -140,7 +147,7 @@ export function MarkdownEditor({
           {`${heading}はまだありません。「編集」から書けます。`}
         </p>
       ) : (
-        <div className="markdown rounded-md px-1 py-1">
+        <div className={cx('markdown rounded-md px-1 py-1', fill && 'min-h-0 flex-1 overflow-y-auto')}>
           <Suspense fallback={<p className="text-sm text-ink-muted">読み込み中…</p>}>
             <MarkdownPreview source={draft} />
           </Suspense>

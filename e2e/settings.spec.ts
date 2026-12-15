@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { column, setTaskField } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -61,7 +62,7 @@ test('ステータスを追加・名前変更・並べ替えでき、削除す�
 
   await openAllTasks(page);
   await addTask(page, 'レビュー依頼');
-  await page.getByLabel('「レビュー依頼」のステータス').selectOption({ label: '確認待ち' });
+  await setTaskField(page, 'レビュー依頼', 'ステータス', '確認待ち');
 
   await openSettings(page);
   await expect(
@@ -78,9 +79,7 @@ test('ステータスを追加・名前変更・並べ替えでき、削除す�
   await expect.poll(() => statusNames(page)).toEqual(['未着手', '進行中', '完了', '保留']);
 
   await openAllTasks(page);
-  await expect(
-    page.getByLabel('「レビュー依頼」のステータス').locator('option:checked'),
-  ).toHaveText('進行中');
+  await expect(column(page, '進行中')).toContainText('レビュー依頼');
 });
 
 test('種類が「完了」の最後のステータスは、種類を変えられない', async ({ page }) => {

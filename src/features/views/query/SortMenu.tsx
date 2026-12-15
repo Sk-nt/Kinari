@@ -7,8 +7,8 @@ import {
 import { useId } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { COLUMN_LABELS } from '../../../domain/columns';
-import type { GroupField, SortDirection, SortRule } from '../../../domain/types';
-import { DIRECTION_LABELS, GROUP_OPTIONS, QUERY_FIELDS } from './queryLabels';
+import type { SortDirection, SortRule } from '../../../domain/types';
+import { DIRECTION_LABELS, QUERY_FIELDS } from './queryLabels';
 
 const controlClass = 'min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink';
 
@@ -111,38 +111,5 @@ export function SortMenu({
         </Popover.Content>
       </Popover.Portal>
     </Popover.Root>
-  );
-}
-
-/** グループ化（リストで見出しごとにまとめる） */
-export function GroupSelect({
-  value,
-  onChange,
-}: {
-  value: GroupField | null;
-  onChange: (groupBy: GroupField | null) => void;
-}) {
-  const id = useId();
-  return (
-    <div className="flex items-center gap-1.5">
-      <label htmlFor={id} className="text-sm text-ink-muted">
-        グループ
-      </label>
-      <select
-        id={id}
-        value={value ?? ''}
-        onChange={(event) => {
-          onChange(GROUP_OPTIONS.find((o) => o.value === event.target.value)?.value ?? null);
-        }}
-        className={controlClass}
-      >
-        <option value="">なし</option>
-        {GROUP_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </select>
-    </div>
   );
 }

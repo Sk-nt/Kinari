@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { selectedOption } from './taskTable';
+import { card, cardMenu, column, openTask } from './taskBoard';
 import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -19,9 +19,9 @@ async function addTask(
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('q');
   const dialog = page.getByRole('dialog', { name: 'タスクを追加' });
-  await dialog.getByRole('textbox', { name: 'タイトル' }).fill(title);
+  await dialog.getByRole('textbox', { name: 'タイトル', exact: true }).fill(title);
   if (options.priority !== undefined) {
-    await dialog.getByLabel('優先度').selectOption({ label: options.priority });
+    await dialog.getByLabel('優先度', { exact: true }).selectOption({ label: options.priority });
   }
   if (options.due !== undefined) await dialog.getByLabel('期日', { exact: true }).fill(options.due);
   await dialog.getByRole('button', { name: '追加する' }).click();
@@ -84,11 +84,12 @@ test('優先度を決めずに追加すると未分類になり、2 分で終わ
   await expectNoUntriaged(page);
 
   await openAllTasks(page);
-  await expect(selectedOption(page, '「すぐ終わる」の優先度')).toHaveText('高');
-  await expect(selectedOption(page, '「すぐ終わる」のステータス')).toHaveText('進行中');
-  await expect(page.getByLabel('「すぐ終わる」の期日', { exact: true })).toHaveValue(
-    dateFromToday(0),
+  await expect(column(page, '進行中')).toContainText('すぐ終わる');
+  const panel = await openTask(page, 'すぐ終わる');
+  await expect(panel.getByLabel('優先度', { exact: true }).locator('option:checked')).toHaveText(
+    '高',
   );
+  await expect(panel.getByLabel('期日', { exact: true })).toHaveValue(dateFromToday(0));
 });
 
 test('緊急ではなく重要なら「計画」。実施日を入れるまで確定できない', async ({ page }) => {
@@ -109,11 +110,11 @@ test('緊急ではなく重要なら「計画」。実施日を入れるまで�
   ).toBeVisible();
 
   await openAllTasks(page);
-  await expect(selectedOption(page, '「資格の勉強」の優先度')).toHaveText('中');
-  await page.getByRole('button', { name: '「資格の勉強」を開く' }).click();
-  await expect(page.getByRole('dialog').getByLabel('開始日', { exact: true })).toHaveValue(
-    dateFromToday(10),
+  const panel = await openTask(page, '資格の勉強');
+  await expect(panel.getByLabel('優先度', { exact: true }).locator('option:checked')).toHaveText(
+    '中',
   );
+  await expect(panel.getByLabel('開始日', { exact: true })).toHaveValue(dateFromToday(10));
 });
 
 test('期日があれば緊急度は自動で判定し、緊急だが重要でないものは依頼かすき間時間に分ける', async ({
@@ -158,12 +159,7 @@ test('実行しないものはメモとして残せ、「元に戻す」で未�
   await page.getByRole('button', { name: 'メモとして残す' }).click();
   // 完了のステータスになるので、「すべてのタスク」ではなく「完了」に出る
   await (await menu(page)).getByRole('link', { name: '完了', exact: true }).click();
-  await expect(
-    page.getByRole('checkbox', { name: '「参考のリンク」を未完了に戻す' }),
-  ).toBeChecked();
-  await expect(page.getByRole('button', { name: '「参考のリンク」のタグを編集' })).toContainText(
-    'メモ',
-  );
+  await expect(card(page, '参考のリンク')).toContainText('メモ');
 });
 
 test('「1 つ戻る」で答えをやり直せ、「後回し」で次へ進める', async ({ page }) => {
@@ -203,7 +199,7 @@ test('一覧から選んだタスクを先に仕分けられる', async ({ page 
     .getByRole('list', { name: '未分類のタスク' })
     .getByRole('button', { name: '「先に追加」の詳細を開く' })
     .click();
-  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル' })).toHaveValue(
+  await expect(page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     '先に追加',
   );
 });
@@ -213,21 +209,19 @@ test('仕分け中のタスクや一覧のタスクをダブルクリックす�
   await openInbox(page);
   await page.getByRole('heading', { level: 3, name: 'ダブルクリック' }).dblclick();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('ダブルクリック');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('ダブルクリック');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
 
   await page.getByRole('button', { name: '「ダブルクリック」を仕分ける' }).dblclick();
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('ダブルクリック');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue('ダブルクリック');
 });
 
 test('未分類のタスクを完了にすると、印と欄が消える', async ({ page }) => {
   await addTask(page, '先に終わった');
-  const title = page.getByLabel('「先に終わった」のタイトル', { exact: true });
-  const row = page.getByRole('row').filter({ has: title });
-  await expect(row.getByText('未分類', { exact: true })).toBeVisible();
+  await expect(card(page, '先に終わった').getByText('未分類', { exact: true })).toBeVisible();
 
-  await page.getByRole('checkbox', { name: '「先に終わった」を完了にする' }).click();
-  await expect(row.getByText('未分類', { exact: true })).toHaveCount(0);
+  await cardMenu(page, '先に終わった', '完了にする');
+  await expect(card(page, '先に終わった')).toHaveCount(0);
   await expectNoUntriaged(page);
 });

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { card, column } from './taskBoard';
 
 /** スマホの画面幅で、主な流れが使えるかを確かめる */
 
@@ -16,42 +17,37 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('＋ボタンで追加し、全画面の詳細パネルで編集できる', async ({ page }) => {
+test('＋ボタンで追加し、タップで開く全画面の詳細で編集できる', async ({ page }) => {
   await page.getByRole('button', { name: '新しいタスク' }).first().click();
   await page.keyboard.type('スマホで追加');
   await page.keyboard.press('Enter');
-  const list = page.getByRole('list', { name: 'すべてのタスク' });
-  await expect(list).toContainText('スマホで追加');
+  const target = card(page, 'スマホで追加');
+  await expect(target).toBeVisible();
   await expectNoHorizontalOverflow(page);
 
-  await list.getByRole('button', { name: 'スマホで追加', exact: true }).click();
+  // 指では 1 回のタップで開く
+  await target.tap();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル' })).toHaveValue('スマホで追加');
+  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
+    'スマホで追加',
+  );
   const box = await panel.boundingBox();
   expect(box?.width).toBeGreaterThanOrEqual(370);
 
-  await panel.getByLabel('ステータス').selectOption({ label: '進行中' });
-  await panel.getByRole('button', { name: 'パネルを閉じる' }).click();
+  // 狭い画面では、右の「タスクの設定」は押したときだけ重ねて出す
+  await panel.getByRole('button', { name: 'タスクの設定', exact: true }).tap();
+  await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
+  await panel.getByRole('button', { name: 'タスクの設定を閉じる' }).tap();
+  await panel.getByRole('button', { name: '詳細を閉じる' }).tap();
   await expect(panel).toBeHidden();
-  // スマホの一覧ではステータスを省いているので、もう一度開いて確かめる
-  await list.getByRole('button', { name: 'スマホで追加', exact: true }).click();
-  await expect(panel.getByLabel('ステータス').locator('option:checked')).toHaveText('進行中');
+  await expect(column(page, '進行中')).toContainText('スマホで追加');
 });
 
-test('ボードは横にスクロールでき、リストは 1 行ずつの形で、ページ全体ははみ出さない', async ({
-  page,
-}) => {
+test('ボードはページ全体からはみ出さない', async ({ page }) => {
   await page.getByRole('button', { name: '新しいタスク' }).first().click();
   await page.keyboard.type('横幅の確認');
   await page.keyboard.press('Enter');
-
-  await page.getByRole('button', { name: 'ボード', exact: true }).click();
   await expect(page.getByRole('region', { name: 'すべてのタスク' })).toBeVisible();
-  await expectNoHorizontalOverflow(page);
-
-  await page.getByRole('button', { name: 'リスト', exact: true }).click();
-  await expect(page.getByRole('list', { name: 'すべてのタスク' })).toBeVisible();
-  await expect(page.getByRole('table')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
 

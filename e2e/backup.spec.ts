@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { taskRows, titleField } from './taskTable';
+import { card, cards } from './taskBoard';
 import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -65,7 +65,7 @@ test('読み込むと確認のうえで置き換わり、「元に戻す」で�
 
   await openAllTasks(page);
   await addTask(page, 'あとで足した');
-  await expect(taskRows(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(2);
 
   await openSettings(page);
   await page.getByLabel('バックアップファイルを選ぶ').setInputFiles(path);
@@ -77,12 +77,12 @@ test('読み込むと確認のうえで置き換わり、「元に戻す」で�
   await expect(page.getByText('バックアップを読み込みました')).toBeVisible();
 
   await openAllTasks(page);
-  await expect(taskRows(page)).toHaveCount(1);
-  await expect(titleField(page, 'バックアップ前')).toBeVisible();
+  await expect(cards(page)).toHaveCount(1);
+  await expect(card(page, 'バックアップ前')).toBeVisible();
 
   await page.getByRole('button', { name: '元に戻す' }).click();
-  await expect(taskRows(page)).toHaveCount(2);
-  await expect(titleField(page, 'あとで足した')).toBeVisible();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(card(page, 'あとで足した')).toBeVisible();
 });
 
 test('キャンセルすると何も変わらない', async ({ page }) => {
@@ -99,7 +99,7 @@ test('キャンセルすると何も変わらない', async ({ page }) => {
   await expect(dialog).toBeHidden();
 
   await openAllTasks(page);
-  await expect(taskRows(page)).toHaveCount(2);
+  await expect(cards(page)).toHaveCount(2);
 });
 
 test('バックアップでないファイルは読み込まず、理由を表示する', async ({ page }) => {

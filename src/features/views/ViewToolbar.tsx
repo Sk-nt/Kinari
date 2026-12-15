@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react';
 import { useProjects, useStatuses, useTags } from '../../state/liveData';
-import { DESKTOP_QUERY, useMediaQuery } from '../../state/media';
 import { FilterMenu } from './query/FilterMenu';
-import { GroupSelect, SortMenu } from './query/SortMenu';
-import { ColumnsMenu } from './ViewControls';
+import { SortMenu } from './query/SortMenu';
 import type { ViewSettings } from './viewSettings';
 
-/** フィルター・並び替え・グループ・列の操作欄（表示形式のタブは画面上部） */
+/** フィルター・並び替えの操作欄（表示形式のタブは画面上部） */
 export function ViewToolbar({
   settings,
   onChange,
@@ -20,8 +18,7 @@ export function ViewToolbar({
   const statuses = useStatuses();
   const tags = useTags();
   const projects = useProjects();
-  const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const { query, layout } = settings;
+  const { query } = settings;
 
   return (
     <div role="group" aria-label="表示の設定" className="mb-3 flex flex-wrap items-center gap-2">
@@ -40,22 +37,6 @@ export function ViewToolbar({
           onChange({ ...settings, query: { ...query, sorts } });
         }}
       />
-      {layout === 'table' && (
-        <GroupSelect
-          value={query.groupBy}
-          onChange={(groupBy) => {
-            onChange({ ...settings, query: { ...query, groupBy } });
-          }}
-        />
-      )}
-      {layout === 'table' && isDesktop && (
-        <ColumnsMenu
-          value={settings.visibleColumns}
-          onChange={(visibleColumns) => {
-            onChange({ ...settings, visibleColumns });
-          }}
-        />
-      )}
       {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
     </div>
   );
