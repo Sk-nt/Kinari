@@ -16,10 +16,10 @@ import { showToast, showUndoToast } from '../../state/toastStore';
 import { reportActionError } from '../tasks/taskActions';
 
 function describeContents(backup: BackupFile): string {
-  const { tasks, statuses, tags, projects } = backup.data;
+  const { tasks, statuses, tags, projects, notes, noteFolders } = backup.data;
   const trashed = tasks.filter((task) => task.deletedAt !== null).length;
   const trashNote = trashed > 0 ? `（うちゴミ箱 ${String(trashed)} 件）` : '';
-  return `タスク ${String(tasks.length)} 件${trashNote}、ステータス ${String(statuses.length)} 件、タグ ${String(tags.length)} 件、プロジェクト ${String(projects.length)} 件`;
+  return `タスク ${String(tasks.length)} 件${trashNote}、ステータス ${String(statuses.length)} 件、タグ ${String(tags.length)} 件、プロジェクト ${String(projects.length)} 件、ノート ${String(notes.length)} 件、フォルダ ${String(noteFolders.length)} 件`;
 }
 
 /** 全データを JSON ファイルに書き出す・JSON ファイルから読み込んで置き換える */

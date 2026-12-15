@@ -8,7 +8,7 @@ import {
   TrashIcon as Trash2,
 } from '../../components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
-import { NavLink, useLocation, useNavigate } from 'react-router';
+import { useLocation, useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { activeProjects, countOpenTasksByProject, nextProjectColor } from '../../domain/projects';
 import { inboxTasks } from '../../domain/triage';
@@ -22,66 +22,9 @@ import { useRepositories } from '../../state/repositoriesContext';
 import { showToast } from '../../state/toastStore';
 import { ProjectDialog } from '../projects/ProjectDialog';
 import { AddTaskButton } from '../tasks/AddTaskButton';
+import { NoteLinks } from '../notes/NoteSidebar';
+import { SidebarLink, type SidebarProps } from './SidebarLink';
 
-interface SidebarProps {
-  /** リンクを選んだとき（スマホではドロワーを閉じるのに使う） */
-  onNavigate?: () => void;
-}
-
-function SidebarLink({
-  to,
-  icon,
-  children,
-  onNavigate,
-  end,
-  count,
-  countLabel = '未完了',
-  alert = false,
-}: {
-  to: string;
-  icon: ReactNode;
-  children: ReactNode;
-  onNavigate: (() => void) | undefined;
-  end?: boolean;
-  /** 右端に出す件数（0 なら出さない） */
-  count?: number;
-  /** 件数の読み上げ（「未完了 3 件」の「未完了」） */
-  countLabel?: string;
-  /** 件数を目立たせる（期限切れなど） */
-  alert?: boolean;
-}) {
-  return (
-    <NavLink
-      to={to}
-      end={end}
-      onClick={onNavigate}
-      className={({ isActive }) =>
-        cx(
-          'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
-          // 選択中はクイックカレンダーで選んだ日と同じ、細い枠の付いた明るい面にする
-          isActive
-            ? 'bg-paper font-medium text-ink ring-1 ring-line'
-            : 'text-ink-muted hover:bg-paper hover:text-ink',
-        )
-      }
-    >
-      <span aria-hidden="true">{icon}</span>
-      <span className="flex-1 truncate">{children}</span>
-      {count !== undefined && count > 0 && (
-        <span
-          className={cx(
-            'text-xs tabular-nums',
-            alert ? 'font-medium text-red-700' : 'text-ink-muted',
-          )}
-        >
-          <span className="sr-only">{countLabel === '' ? '（' : `（${countLabel} `}</span>
-          {count}
-          <span className="sr-only"> 件）</span>
-        </span>
-      )}
-    </NavLink>
-  );
-}
 
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
 const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'overdue'];
@@ -187,12 +130,12 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
   return (
     <section aria-labelledby="sidebar-projects-heading">
       <div className="mb-1.5 flex items-center justify-between pr-1 pl-2.5">
-        <h2
+        <h3
           id="sidebar-projects-heading"
           className="text-xs font-medium tracking-wider text-ink-muted"
         >
           プロジェクト
-        </h2>
+        </h3>
         <button
           type="button"
           aria-label="プロジェクトを追加"
@@ -302,6 +245,9 @@ export function LogoMark() {
   );
 }
 
+/** 「Tasks」「Notes」の見出し */
+const SECTION_HEADING_CLASS = 'px-2.5 text-sm font-semibold text-ink';
+
 /** サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示） */
 export function Sidebar({ onNavigate }: SidebarProps) {
   return (
@@ -316,12 +262,18 @@ export function Sidebar({ onNavigate }: SidebarProps) {
       </div>
 
       <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">
-        <ul className="space-y-0.5">
-          <AllTasksLink onNavigate={onNavigate} />
-          <SmartViewLinks onNavigate={onNavigate} />
-        </ul>
+        <section aria-labelledby="sidebar-tasks-heading" className="space-y-4">
+          <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
+            Tasks
+          </h2>
+          <ul className="space-y-0.5">
+            <AllTasksLink onNavigate={onNavigate} />
+            <SmartViewLinks onNavigate={onNavigate} />
+          </ul>
+          <ProjectLinks onNavigate={onNavigate} />
+        </section>
 
-        <ProjectLinks onNavigate={onNavigate} />
+        <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
       </nav>
 
       <ul className="space-y-0.5 border-t border-line pt-4">

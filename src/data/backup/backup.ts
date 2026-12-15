@@ -90,6 +90,11 @@ const BACKUP_MIGRATIONS: Partial<Record<number, (data: unknown) => unknown>> = {
       : rest.tasks;
     return { ...rest, tasks };
   },
+  // v5 → v6：ノートとノートのフォルダを足す（古いファイルにはないので空）
+  5: (data) => {
+    if (typeof data !== 'object' || data === null) return data;
+    return { notes: [], noteFolders: [], ...data };
+  },
 };
 
 function migrateBackupData(data: unknown, fromVersion: number): unknown {
@@ -128,6 +133,8 @@ export function checkBackupIntegrity(data: BackupData): string | null {
     ['ステータス', data.statuses],
     ['タグ', data.tags],
     ['プロジェクト', data.projects],
+    ['ノート', data.notes],
+    ['フォルダ', data.noteFolders],
   ] as const;
   for (const [label, items] of tables) {
     const duplicate = findDuplicateId(items);
@@ -164,6 +171,27 @@ export function checkBackupIntegrity(data: BackupData): string | null {
     }
   }
 
+  const folderIds = new Set(data.noteFolders.map((folder) => folder.id));
+  for (const folder of data.noteFolders) {
+    if (folder.parentId !== null && !folderIds.has(folder.parentId)) {
+      return `フォルダ「${folder.name}」の親のフォルダが見つかりません`;
+    }
+  }
+  for (const folder of data.noteFolders) {
+    // 親をたどって自分に戻ってきたら、フォルダの入れ子が循環している
+    const seen = new Set<string>();
+    let current: string | null = folder.id;
+    while (current !== null) {
+      if (seen.has(current)) return `フォルダ「${folder.name}」の入れ子が循環しています`;
+      seen.add(current);
+      current = data.noteFolders.find((f) => f.id === current)?.parentId ?? null;
+    }
+  }
+  for (const note of data.notes) {
+    if (note.folderId !== null && !folderIds.has(note.folderId)) {
+      return `ノート「${note.title === '' ? note.id : note.title}」のフォルダが見つかりません`;
+    }
+  }
   return null;
 }
 

@@ -10,6 +10,7 @@ import {
   ListChecksIcon as ListTodo,
   PlusIcon as Plus,
   MagnifyingGlassIcon as Search,
+  NotebookIcon as Notebook,
   GearSixIcon as Settings,
 } from '../../components/icons';
 import {
@@ -29,14 +30,17 @@ import type { Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { toDateOnly } from '../../lib/date';
 import { useNow } from '../../state/clock';
-import { useProjects, useStatuses, useTasks } from '../../state/liveData';
+import { useNotes, useProjects, useStatuses, useTasks } from '../../state/liveData';
+import { noteTitle } from '../../domain/notes';
+import { useRepositories } from '../../state/repositoriesContext';
+import { createNoteAndOpen } from '../notes/noteActions';
 import { initialPaletteQuery, setPaletteOpen, usePaletteOpen } from '../../state/paletteStore';
 import { openShortcuts } from '../shortcuts/openShortcuts';
 import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
 
-type Section = '操作' | '移動' | 'タスク' | '最近更新したタスク';
+type Section = '操作' | '移動' | 'タスク' | 'ノート' | '最近更新したタスク';
 
 interface PaletteItem {
   id: string;
@@ -51,7 +55,7 @@ interface PaletteItem {
   run: () => void;
 }
 
-const SECTION_ORDER: Section[] = ['操作', '移動', 'タスク', '最近更新したタスク'];
+const SECTION_ORDER: Section[] = ['操作', '移動', 'タスク', 'ノート', '最近更新したタスク'];
 const RECENT_COUNT = 5;
 
 function displayTitle(task: Task): string {
@@ -64,6 +68,8 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
   const tasks = useTasks();
   const statuses = useStatuses();
   const projects = useProjects();
+  const notes = useNotes();
+  const repositories = useRepositories();
   const now = useNow();
   const listId = useId();
   // 上部の検索窓から開いたときは、打った文字を入れておく
@@ -94,6 +100,16 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         icon: <CalendarPlus />,
         run: () => {
           openQuickAdd({ dueDate: toDateOnly(now) });
+        },
+      },
+      {
+        id: 'new-note',
+        section: '操作',
+        label: '新しいノート',
+        keywords: 'note memo ノート のーと メモ めも 追加',
+        icon: <Notebook />,
+        run: () => {
+          createNoteAndOpen(repositories, navigate);
         },
       },
       {
@@ -156,6 +172,14 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       }
     }
     items.push({
+      id: 'go-notes',
+      section: '移動',
+      label: 'すべてのノート',
+      keywords: 'notes ノート のーと メモ',
+      icon: <Notebook />,
+      run: go('/notes'),
+    });
+    items.push({
       id: 'go-settings',
       section: '移動',
       label: '設定',
@@ -164,7 +188,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       run: go('/settings'),
     });
     return items;
-  }, [navigate, now, projects]);
+  }, [navigate, now, projects, repositories]);
 
   const items = useMemo<PaletteItem[]>(() => {
     const terms = searchTerms(query);
@@ -194,8 +218,23 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       matchesTerms(`${item.label} ${item.keywords ?? ''}`, terms),
     );
     const found = searchTasks(all, query).map((hit) => taskItem('タスク', hit.task, hit.snippet));
-    return [...matched, ...found];
-  }, [commands, query, tasks, statuses, openTask]);
+    // ノートはタイトルと本文から探す
+    const noteHits = (notes.status === 'ready' ? notes.data : [])
+      .filter((note) => matchesTerms(`${note.title} ${note.body}`, terms))
+      .slice(0, 20)
+      .map(
+        (note): PaletteItem => ({
+          id: `note-${note.id}`,
+          section: 'ノート',
+          label: noteTitle(note),
+          icon: <Notebook />,
+          run: () => {
+            void navigate(`/notes/${note.id}`);
+          },
+        }),
+      );
+    return [...matched, ...found, ...noteHits];
+  }, [commands, query, tasks, statuses, notes, openTask, navigate]);
 
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
   const activeItem = items[activeIndex];

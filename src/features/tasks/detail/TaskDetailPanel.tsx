@@ -10,6 +10,7 @@ import { restorePanelFocus, useTaskPanel } from '../../../state/taskPanel';
 import { showToast } from '../../../state/toastStore';
 import { deleteTaskWithUndo, reportActionError } from '../taskActions';
 import { MarkdownField } from './MarkdownField';
+import { RelatedNotes } from './RelatedNotes';
 import { SubtaskSection } from './SubtaskSection';
 import { TaskProperties } from './TaskProperties';
 
@@ -91,6 +92,7 @@ function TaskDetail({
         <TaskProperties task={task} statuses={statuses} tags={tags} />
         <SubtaskSection task={task} allTasks={allTasks} statuses={statuses} />
         <MarkdownField task={task} />
+        <RelatedNotes task={task} />
       </div>
     </>
   );

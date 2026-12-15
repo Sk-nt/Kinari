@@ -15,6 +15,14 @@ import { RepositoriesProvider } from './RepositoriesProvider';
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
+// ノートの画面も開いたときに読み込む
+const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })));
+const NotePage = lazy(() => import('./pages/NotePage').then((m) => ({ default: m.NotePage })));
+
+/** 遅れて読み込む画面を、読み込み中の表示で包む */
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<LoadingState />}>{children}</Suspense>;
+}
 
 function FullScreen({ children }: { children: ReactNode }) {
   return <div className="flex min-h-dvh items-center justify-center px-6">{children}</div>;
@@ -36,6 +44,30 @@ function AppRoutes() {
             <Route path="open" element={<SmartViewPage key="open" view="open" />} />
             <Route path="overdue" element={<SmartViewPage key="overdue" view="overdue" />} />
             <Route path="projects/:projectId" element={<ProjectPage />} />
+            <Route
+              path="notes"
+              element={
+                <Lazy>
+                  <NotesPage />
+                </Lazy>
+              }
+            />
+            <Route
+              path="notes/folders/:folderId"
+              element={
+                <Lazy>
+                  <NotesPage />
+                </Lazy>
+              }
+            />
+            <Route
+              path="notes/:noteId"
+              element={
+                <Lazy>
+                  <NotePage />
+                </Lazy>
+              }
+            />
             <Route
               path="settings"
               element={

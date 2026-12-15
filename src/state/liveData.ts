@@ -1,6 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ErrorListener, Listener, Unsubscribe } from '../data/repositories';
-import type { Project, StatusDef, Tag, Task } from '../domain/types';
+import type { Note, NoteFolder, Project, StatusDef, Tag, Task } from '../domain/types';
 import { useRepositories } from './repositoriesContext';
 
 export type LiveState<T> =
@@ -95,4 +95,16 @@ export function useProjects(): LiveState<Project[]> {
 export function useDeletedTasks(): LiveState<Task[]> {
   const { tasks } = useRepositories();
   return useSharedLiveData(tasks, 'deleted', (l, e) => tasks.subscribeDeleted(l, e));
+}
+
+/** ノート（更新が新しい順） */
+export function useNotes(): LiveState<Note[]> {
+  const { notes } = useRepositories();
+  return useSharedLiveData(notes, 'all', (l, e) => notes.subscribe(l, e));
+}
+
+/** ノートのフォルダ（並び順） */
+export function useNoteFolders(): LiveState<NoteFolder[]> {
+  const { noteFolders } = useRepositories();
+  return useSharedLiveData(noteFolders, 'all', (l, e) => noteFolders.subscribe(l, e));
 }

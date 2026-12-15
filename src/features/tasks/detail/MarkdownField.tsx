@@ -12,24 +12,52 @@ type Mode = 'edit' | 'preview';
 /** Markdown の表示は、プレビューを初めて出すときに読み込む */
 const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
-/** Markdown のメモ。「編集」と「プレビュー」を切り替える。入力は自動で保存する */
+/** タスクのメモ。入力は自動で保存する */
 export function MarkdownField({ task }: { task: Task }) {
   const repositories = useRepositories();
+  return (
+    <MarkdownEditor
+      initial={task.body}
+      onSave={(body) => repositories.tasks.update(task.id, { body })}
+    />
+  );
+}
+
+/**
+ * Markdown の入力欄。「編集」と「プレビュー」を切り替える。入力が止まったら onSave で保存する。
+ * 別のものを編集するときは key を変えて作り直すこと（initial は最初の 1 回だけ使う）
+ */
+export function MarkdownEditor({
+  initial,
+  onSave,
+  heading = 'メモ',
+  minHeightClass = 'min-h-48',
+}: {
+  initial: string;
+  onSave: (body: string) => Promise<unknown>;
+  heading?: string;
+  minHeightClass?: string;
+}) {
   const labelId = useId();
-  const [mode, setMode] = useState<Mode>(task.body === '' ? 'edit' : 'preview');
-  const [draft, setDraft] = useState(task.body);
+  const [mode, setMode] = useState<Mode>(initial === '' ? 'edit' : 'preview');
+  const [draft, setDraft] = useState(initial);
   const pendingRef = useRef<string | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
+  // 保存の関数は描画のたびに変わりうるので、最新のものを覚えておいて使う
+  const saveRef = useRef(onSave);
+  useEffect(() => {
+    saveRef.current = onSave;
+  });
 
   const flush = useCallback(() => {
     window.clearTimeout(timerRef.current);
     const body = pendingRef.current;
     if (body === null) return;
     pendingRef.current = null;
-    repositories.tasks.update(task.id, { body }).catch((error: unknown) => {
-      reportActionError(error, 'メモを保存できませんでした。もう一度お試しください');
+    saveRef.current(body).catch((error: unknown) => {
+      reportActionError(error, `${heading}を保存できませんでした。もう一度お試しください`);
     });
-  }, [repositories, task.id]);
+  }, [heading]);
 
   // パネルを閉じたときも、まだ保存していない入力を保存する
   useEffect(() => flush, [flush]);
@@ -58,11 +86,11 @@ export function MarkdownField({ task }: { task: Task }) {
     <section aria-labelledby={labelId} className="space-y-2">
       <div className="flex items-center justify-between">
         <h3 id={labelId} className="text-sm font-medium text-ink">
-          メモ
+          {heading}
         </h3>
         <div
           role="group"
-          aria-label="メモの表示"
+          aria-label={`${heading}の表示`}
           className="flex gap-1 rounded-md bg-paper-sunken p-0.5"
         >
           <button
@@ -96,17 +124,20 @@ export function MarkdownField({ task }: { task: Task }) {
               handleChange(event.target.value);
             }}
             onBlur={flush}
-            aria-label="メモ（Markdown）"
+            aria-label={`${heading}（Markdown）`}
             placeholder={
               'Markdown で書けます。例：\n- [ ] 見積もりを確認\n**太字**、[リンク](https://example.com)'
             }
-            className="field-sizing-content min-h-48 w-full resize-y rounded-md border border-line bg-paper-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/60"
+            className={cx(
+              'field-sizing-content w-full resize-y rounded-md border border-line bg-paper-raised px-3 py-2.5 font-mono text-sm leading-relaxed text-ink placeholder:text-ink-muted/60',
+              minHeightClass,
+            )}
           />
           <p className="text-xs text-ink-muted">入力した内容は自動で保存されます。</p>
         </>
       ) : draft.trim() === '' ? (
         <p className="rounded-md border border-dashed border-line px-3 py-6 text-center text-sm text-ink-muted">
-          メモはまだありません。「編集」から書けます。
+          {`${heading}はまだありません。「編集」から書けます。`}
         </p>
       ) : (
         <div className="markdown rounded-md px-1 py-1">

@@ -1,6 +1,7 @@
 import type { Repositories } from '../repositories';
 import { createBackupRepository } from './backupRepository';
 import type { KinariDB } from './db';
+import { createNoteFolderRepository, createNoteRepository } from './noteRepository';
 import { createProjectRepository } from './projectRepository';
 import { defaultRepositoryDeps, type RepositoryDeps } from './shared';
 import { createStatusRepository } from './statusRepository';
@@ -22,5 +23,7 @@ export function createDexieRepositories(
     statuses: createStatusRepository(db, deps),
     tags: createTagRepository(db, deps),
     projects: createProjectRepository(db, deps),
+    notes: createNoteRepository(db, deps),
+    noteFolders: createNoteFolderRepository(db, deps),
   };
 }

@@ -6,6 +6,8 @@ import type { NewTaskInput, TaskPatch } from '../domain/task';
 import type {
   ColorToken,
   ID,
+  Note,
+  NoteFolder,
   Project,
   StatusCategory,
   StatusDef,
@@ -94,11 +96,51 @@ export interface ProjectRepository {
 }
 
 /** バックアップに含める全データ（ゴミ箱のタスクも含む） */
+export interface NoteFolderInput {
+  name: string;
+  parentId: ID | null;
+}
+export type NoteFolderPatch = Partial<{ name: string; order: number }>;
+
+export interface NoteFolderRepository {
+  list(): Promise<NoteFolder[]>;
+  create(input: NoteFolderInput): Promise<NoteFolder>;
+  update(id: ID, patch: NoteFolderPatch): Promise<NoteFolder>;
+  /** フォルダと、その中のフォルダを消す。中のノートは消したフォルダの親（最上位ならフォルダなし）へ移す */
+  remove(id: ID): Promise<void>;
+  subscribe(listener: Listener<NoteFolder[]>, onError?: ErrorListener): Unsubscribe;
+}
+
+export interface NoteInput {
+  title?: string;
+  body?: string;
+  folderId?: ID | null;
+  taskIds?: ID[];
+}
+export type NotePatch = Partial<{
+  title: string;
+  body: string;
+  folderId: ID | null;
+  taskIds: ID[];
+}>;
+
+export interface NoteRepository {
+  /** 更新が新しい順 */
+  list(): Promise<Note[]>;
+  get(id: ID): Promise<Note | undefined>;
+  create(input: NoteInput): Promise<Note>;
+  update(id: ID, patch: NotePatch): Promise<Note>;
+  remove(id: ID): Promise<void>;
+  subscribe(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
+}
+
 export interface BackupData {
   tasks: Task[];
   statuses: StatusDef[];
   tags: Tag[];
   projects: Project[];
+  notes: Note[];
+  noteFolders: NoteFolder[];
 }
 
 export interface BackupRepository {
@@ -114,4 +156,6 @@ export interface Repositories {
   statuses: StatusRepository;
   tags: TagRepository;
   projects: ProjectRepository;
+  notes: NoteRepository;
+  noteFolders: NoteFolderRepository;
 }

@@ -60,6 +60,8 @@ function sample(overrides: Partial<BackupData> = {}): BackupData {
     statuses,
     tags: [{ id: 't1', name: '仕事', color: 'blue' }],
     projects: [],
+    notes: [],
+    noteFolders: [],
     ...overrides,
   };
 }

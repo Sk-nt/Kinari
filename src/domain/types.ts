@@ -117,6 +117,28 @@ export interface Project {
   updatedAt: Timestamp;
 }
 
+/** ノートを入れるフォルダ。フォルダの中にフォルダを入れられる（parentId が null なら最上位） */
+export interface NoteFolder {
+  id: ID;
+  name: string;
+  parentId: ID | null;
+  order: number;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** ノート：タイトルと Markdown の本文。フォルダに入れず（folderId が null）にも置ける */
+export interface Note {
+  id: ID;
+  title: string;
+  body: string;
+  folderId: ID | null;
+  /** 紐づけたタスク。タスクの詳細パネルにも「関連ノート」として出る */
+  taskIds: ID[];
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 /** 一覧で表示・絞り込み・並び替えに使えるタスクの項目 */
 export const TASK_FIELDS = [
   'title',

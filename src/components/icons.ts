@@ -28,6 +28,8 @@ import {
   DownloadSimpleIcon as PhDownloadSimple,
   FileTextIcon as PhFileText,
   FolderOpenIcon as PhFolderOpen,
+  FolderSimpleIcon as PhFolderSimple,
+  NotebookIcon as PhNotebook,
   FunnelIcon as PhFunnel,
   GearSixIcon as PhGearSix,
   KeyboardIcon as PhKeyboard,
@@ -132,6 +134,10 @@ export const ConfettiIcon = aligned(PhConfetti, 0, -8, 'ConfettiIcon');
 export const DownloadSimpleIcon = aligned(PhDownloadSimple, 0, -8, 'DownloadSimpleIcon');
 export const FileTextIcon = aligned(PhFileText, -8, -8, 'FileTextIcon');
 export const FolderOpenIcon = aligned(PhFolderOpen, -8, -8, 'FolderOpenIcon');
+// 縦の辺（24〜40・216〜232）と上下の辺（72〜88・200〜216）が半ピクセルにかかるので、両方 8 ずらす
+export const FolderSimpleIcon = aligned(PhFolderSimple, -8, -8, 'FolderSimpleIcon');
+// 辺はもともと 16 の倍数にそろっている
+export const NotebookIcon = PhNotebook;
 export const FunnelIcon = aligned(PhFunnel, 0, -8, 'FunnelIcon');
 export const GearSixIcon = PhGearSix;
 export const KeyboardIcon = PhKeyboard;

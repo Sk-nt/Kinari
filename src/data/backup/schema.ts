@@ -93,11 +93,32 @@ export const projectSchema = z.object({
   updatedAt: timestamp,
 });
 
+const noteFolderSchema = z.object({
+  id,
+  name: z.string().min(1),
+  parentId: id.nullable(),
+  order: z.number(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const noteSchema = z.object({
+  id,
+  title: z.string(),
+  body: z.string(),
+  folderId: id.nullable(),
+  taskIds: z.array(id),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
 export const backupDataSchema = z.object({
   tasks: z.array(taskSchema),
   statuses: z.array(statusSchema),
   tags: z.array(tagSchema),
   projects: z.array(projectSchema),
+  notes: z.array(noteSchema),
+  noteFolders: z.array(noteFolderSchema),
 });
 
 /** ファイル全体。schemaVersion は中身を読む前に確かめる */

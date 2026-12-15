@@ -492,3 +492,49 @@ describe('変更の購読', () => {
     }
   });
 });
+
+describe('ノートとフォルダ', () => {
+  it('フォルダの中にフォルダを作れ、消すと中のノートは親のフォルダへ移る', async () => {
+    const work = await repos.noteFolders.create({ name: '仕事', parentId: null });
+    const meeting = await repos.noteFolders.create({ name: '会議', parentId: work.id });
+    const weekly = await repos.noteFolders.create({ name: '週次', parentId: meeting.id });
+    const note = await repos.notes.create({ title: '議事録', folderId: weekly.id });
+
+    await repos.noteFolders.remove(meeting.id);
+
+    expect((await repos.noteFolders.list()).map((f) => f.name)).toEqual(['仕事']);
+    expect((await repos.notes.get(note.id))?.folderId).toBe(work.id);
+  });
+
+  it('ない親のフォルダには作れない', async () => {
+    await expectDomainError(
+      repos.noteFolders.create({ name: '迷子', parentId: 'none' }),
+      'not-found',
+    );
+  });
+
+  it('ノートを更新すると、紐づけたタスクの重複を除き、更新日時が進む', async () => {
+    const task = await repos.tasks.create({ title: '見積もり' });
+    const note = await repos.notes.create({ title: 'メモ' });
+    advance(1000);
+    const updated = await repos.notes.update(note.id, {
+      body: '# 見出し',
+      taskIds: [task.id, task.id],
+    });
+    expect(updated.taskIds).toEqual([task.id]);
+    expect(updated.updatedAt > note.updatedAt).toBe(true);
+    expect(await db.notes.where('taskIds').equals(task.id).count()).toBe(1);
+  });
+
+  it('バックアップにノートとフォルダが含まれ、そのまま戻せる', async () => {
+    const folder = await repos.noteFolders.create({ name: '資料', parentId: null });
+    await repos.notes.create({ title: '残す', folderId: folder.id });
+    const snapshot = await repos.backup.exportAll();
+    expect(snapshot.notes).toHaveLength(1);
+    expect(snapshot.noteFolders).toHaveLength(1);
+
+    await repos.notes.create({ title: 'あとで足した' });
+    await repos.backup.replaceAll(snapshot);
+    expect((await repos.notes.list()).map((n) => n.title)).toEqual(['残す']);
+  });
+});

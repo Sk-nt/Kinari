@@ -1,6 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie';
 import { createDefaultStatuses } from '../../domain/defaults';
-import type { Project, StatusDef, Tag, Task } from '../../domain/types';
+import type { Note, NoteFolder, Project, StatusDef, Tag, Task } from '../../domain/types';
 import { createId, type ID } from '../../lib/id';
 import { applyMigrations } from './migrations';
 
@@ -9,6 +9,8 @@ export type KinariDB = Dexie & {
   statuses: EntityTable<StatusDef, 'id'>;
   tags: EntityTable<Tag, 'id'>;
   projects: EntityTable<Project, 'id'>;
+  notes: EntityTable<Note, 'id'>;
+  noteFolders: EntityTable<NoteFolder, 'id'>;
 };
 
 export const DEFAULT_DB_NAME = 'kinari';

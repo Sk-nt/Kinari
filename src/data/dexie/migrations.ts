@@ -5,7 +5,7 @@ import type Dexie from 'dexie';
  * データ構造を変えるときは、既存の version() を書き換えずに新しい version() を追加し、
  * 必要なら .upgrade() で既存データを変換する。追加したらテストも書く。
  */
-export const SCHEMA_VERSION = 5;
+export const SCHEMA_VERSION = 6;
 
 export function applyMigrations(db: Dexie): void {
   // v1：初期スキーマ
@@ -59,4 +59,7 @@ export function applyMigrations(db: Dexie): void {
           task.color ??= null;
         }),
     );
+
+  // v6：ノート（notes）とノートのフォルダ（noteFolders）を足す。紐づけたタスクで引けるよう taskIds を複数値の索引にする
+  db.version(6).stores({ notes: 'id, folderId, *taskIds', noteFolders: 'id, parentId' });
 }
