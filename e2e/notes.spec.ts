@@ -93,6 +93,8 @@ test('フォルダを消すと、中のノートは残ってフォルダなし�
   await nameFolder(page, 'フォルダを追加', '一時');
   await nav(page).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'ノートを追加' }).click();
+  // ノートが開いてタイトル欄にフォーカスが来てから打つ
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('残したいメモ');
   await page.keyboard.press('Enter');
   await expect(nav(page).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ })).toBeVisible();
