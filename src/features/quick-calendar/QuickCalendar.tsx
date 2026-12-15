@@ -103,7 +103,9 @@ export function QuickCalendar() {
                   aria-hidden="true"
                   className={cx(
                     'inline-flex size-7 items-center justify-center rounded-full text-sm',
-                    isToday ? 'bg-ai-fill font-semibold text-on-ai-fill' : isSelected && 'font-semibold',
+                    isToday
+                      ? 'bg-ai-fill font-semibold text-on-ai-fill'
+                      : isSelected && 'font-semibold',
                   )}
                 >
                   {format(date, 'd')}

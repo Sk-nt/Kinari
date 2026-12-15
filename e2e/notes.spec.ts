@@ -270,9 +270,9 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await card('三つ目').click();
   await expect(bar).toContainText('1 件選択中');
   await card('二つ目').dblclick();
-  await expect(page.getByRole('banner').getByRole('textbox', { name: 'ノートのタイトル' })).toHaveValue(
-    '二つ目',
-  );
+  await expect(
+    page.getByRole('banner').getByRole('textbox', { name: 'ノートのタイトル' }),
+  ).toHaveValue('二つ目');
   await page.goBack();
 
   // Ctrl＋クリックで 1 枚、Shift＋クリックで範囲。どちらもノートは開かない
