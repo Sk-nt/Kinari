@@ -17,12 +17,12 @@ export async function menu(page: Page): Promise<Locator> {
         bodyPointer: document.body.style.pointerEvents,
         hidden: [...document.querySelectorAll('[aria-hidden="true"], [data-aria-hidden="true"]')]
           .filter((el) => el.parentElement === document.body)
-          .map((el) => el.tagName + '.' + el.className.toString().slice(0, 40)),
+          .map((el) => `${el.tagName}.${String(el.getAttribute('class')).slice(0, 40)}`),
         dialogs: [
           ...document.querySelectorAll('[role="dialog"], [role="alertdialog"], [role="menu"]'),
         ].map(
           (el) =>
-            `${el.getAttribute('role') ?? ''}:${el.getAttribute('aria-label') ?? el.textContent?.slice(0, 30) ?? ''}:${el.getAttribute('data-state') ?? ''}`,
+            [el.getAttribute('role'), el.getAttribute('aria-label'), el.getAttribute('data-state')].join(':'),
         ),
         navs: document.querySelectorAll('nav[aria-label="メインメニュー"]').length,
         buttons: document.querySelectorAll('button[aria-label="メニューを開く"]').length,
