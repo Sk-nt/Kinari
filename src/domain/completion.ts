@@ -31,3 +31,23 @@ export function isOverdue(task: Task, statuses: readonly StatusDef[], now: Date)
   const endOfDueDay = new Date(dueDay.getFullYear(), dueDay.getMonth(), dueDay.getDate() + 1);
   return now.getTime() >= endOfDueDay.getTime();
 }
+
+/**
+ * 完了していないタスクだけにする（「すべてのタスク」とプロジェクトの画面）。
+ * ただし、表示している親のサブタスクは、完了していても残す（親の中で進み具合が見えるように）
+ */
+export function withoutDoneTasks(tasks: readonly Task[], statuses: readonly StatusDef[]): Task[] {
+  const shown = new Set(tasks.filter((task) => !isTaskDone(task, statuses)).map((t) => t.id));
+  // 完了したサブタスクを、親が表示されていれば加える（孫以下のために、増えなくなるまで繰り返す）
+  let added = true;
+  while (added) {
+    added = false;
+    for (const task of tasks) {
+      if (!shown.has(task.id) && task.parentId !== null && shown.has(task.parentId)) {
+        shown.add(task.id);
+        added = true;
+      }
+    }
+  }
+  return tasks.filter((task) => shown.has(task.id));
+}

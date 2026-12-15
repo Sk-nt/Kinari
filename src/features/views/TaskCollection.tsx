@@ -1,6 +1,12 @@
-import { FunnelIcon as ListFilter, ListChecksIcon as ListTodo } from '../../components/icons';
+import {
+  ConfettiIcon as PartyPopper,
+  FunnelIcon as ListFilter,
+  ListChecksIcon as ListTodo,
+} from '../../components/icons';
 import { lazy, Suspense, useMemo, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
+import { withoutDoneTasks } from '../../domain/completion';
 import { tasksInProject } from '../../domain/projects';
 import { applyQuery, type QueryContext, type QueryResult } from '../../domain/query';
 import type { Task } from '../../domain/types';
@@ -35,6 +41,11 @@ interface TaskCollectionProps {
   emptyState?: ReactNode;
   /** このプロジェクトのタスクだけを表示する（null・省略ならすべて） */
   projectId?: string | null;
+  /**
+   * 完了したタスクを出さない（「すべてのタスク」とプロジェクト。完了は「完了」の画面で見る）。
+   * ボードでは完了の列の代わりに、上に「完了にする」の受け皿を出す
+   */
+  hideDone?: boolean;
 }
 
 /** タスクを読み込み、ビューの設定（絞り込み・並び替え・グループ・表示形式）に従って表示する */
@@ -44,6 +55,7 @@ export function TaskCollection({
   select,
   emptyState,
   projectId = null,
+  hideDone = false,
 }: TaskCollectionProps) {
   const tasks = useTasks();
   const statuses = useStatuses();
@@ -69,10 +81,11 @@ export function TaskCollection({
       return null;
     }
     const ctx = { statuses: statuses.data, tags: tags.data, projects: projects.data, now };
-    const scoped = tasksInProject(tasks.data, projectId);
+    const inProject = tasksInProject(tasks.data, projectId);
+    const scoped = hideDone ? withoutDoneTasks(inProject, statuses.data) : inProject;
     const shown = select ? select(scoped, ctx) : applyQuery(scoped, settings.query, ctx);
-    return { ...shown, total: scoped.length };
-  }, [tasks, statuses, tags, projects, settings.query, now, select, projectId]);
+    return { ...shown, total: inProject.length, open: scoped.length };
+  }, [tasks, statuses, tags, projects, settings.query, now, select, projectId, hideDone]);
 
   if ([tasks, statuses, tags, projects].some((s) => s.status === 'error')) {
     return (
@@ -117,6 +130,16 @@ export function TaskCollection({
         }
         description="「新しいタスク」ボタンか、Q キーで追加できます。"
         action={<AddTaskButton />}
+      />
+    );
+  }
+  if (result.open === 0 && hideDone) {
+    return (
+      <EmptyState
+        icon={<PartyPopper />}
+        title="未完了のタスクはありません"
+        description="完了したタスクは「完了」で見られます。"
+        action={<Link to="/done">完了したタスクを見る</Link>}
       />
     );
   }
@@ -165,6 +188,7 @@ export function TaskCollection({
             tags={tags.data}
             label={label}
             sorted={select !== undefined || settings.query.sorts.length > 0}
+            doneZone={hideDone}
           />
         </Suspense>
       );

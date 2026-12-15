@@ -30,7 +30,7 @@ export function AllTasksPage() {
       <PageHeader title={LABEL} actions={<AddTaskButton />} />
       <UntriagedSection />
       <ViewToolbar settings={settings} onChange={update} />
-      <TaskCollection settings={settings} label={LABEL} />
+      <TaskCollection settings={settings} label={LABEL} hideDone />
     </PageContainer>
   );
 }

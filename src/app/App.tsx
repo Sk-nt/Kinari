@@ -41,7 +41,8 @@ function AppRoutes() {
             {/* 「今日」「今週」はカレンダーの 1 日・週に移したので、前のアドレスは「すべてのタスク」へ */}
             <Route path="today" element={<Navigate to="/" replace />} />
             <Route path="week" element={<Navigate to="/" replace />} />
-            <Route path="open" element={<SmartViewPage key="open" view="open" />} />
+            {/* 「未完了」は「すべてのタスク」が完了を隠すようになったので、そちらへ */}
+            <Route path="open" element={<Navigate to="/" replace />} />
             <Route path="overdue" element={<SmartViewPage key="overdue" view="overdue" />} />
             <Route path="done" element={<SmartViewPage key="done" view="done" />} />
             <Route path="projects/:projectId" element={<ProjectPage />} />

@@ -1,5 +1,6 @@
 import type { Repositories } from '../../data/repositories';
 import { isDomainError } from '../../domain/errors';
+import { statusIdForCompletion } from '../../domain/completion';
 import { postponedDueDate } from '../../domain/postpone';
 import { shortDateLabel } from '../../domain/recurrence';
 import type { TaskPatch } from '../../domain/task';
@@ -63,6 +64,31 @@ export function saveTaskPatch(
     .catch((error: unknown) => {
       reportActionError(error, fallback);
     });
+}
+
+/**
+ * 完了・未完了を切り替えて保存する。親のタスクを完了にしたときは、「すべてのタスク」などから消えるので
+ * どこへ行ったかを知らせる（サブタスクは親の中に残るので知らせない）
+ */
+export function setTaskDone(
+  repositories: Repositories,
+  task: Task,
+  statuses: readonly StatusDef[],
+  done: boolean,
+): void {
+  try {
+    saveTaskPatch(
+      repositories,
+      task.id,
+      { statusId: statusIdForCompletion(statuses, done) },
+      '更新できませんでした。もう一度お試しください',
+    );
+    if (done && task.parentId === null) {
+      showToast({ message: `「${displayTitle(task)}」を完了にしました。「完了」で見られます` });
+    }
+  } catch (error: unknown) {
+    reportActionError(error, '更新できませんでした。もう一度お試しください');
+  }
 }
 
 /** 「+1」：期日を 1 日延ばし、「元に戻す」トーストを出す */

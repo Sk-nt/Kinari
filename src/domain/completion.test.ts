@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doneStatusId, isOverdue, statusIdForCompletion } from './completion';
+import { doneStatusId, isOverdue, statusIdForCompletion, withoutDoneTasks } from './completion';
 import { DomainError } from './errors';
 import { buildTask, type NewTaskInput } from './task';
 import type { StatusDef, Task } from './types';
@@ -52,5 +52,29 @@ describe('isOverdue', () => {
 
   it('完了したタスクは期限切れにならない', () => {
     expect(isOverdue(task({ dueDate: '2026-12-01', statusId: 'done' }), statuses, now)).toBe(false);
+  });
+});
+
+describe('withoutDoneTasks', () => {
+  function item(id: string, statusId: string, parentId: string | null = null): Task {
+    return { ...task({ statusId }), id, title: id, parentId };
+  }
+
+  it('完了したタスクを除き、表示している親の完了したサブタスクは残す', () => {
+    const tasks = [
+      item('親', 'todo'),
+      item('済んだ子', 'done', '親'),
+      item('済んだ孫', 'done', '済んだ子'),
+      item('完了した親', 'done'),
+      item('その子', 'todo', '完了した親'),
+      item('その完了した子', 'done', '完了した親'),
+      item('ひとつだけ完了', 'archived'),
+    ];
+    expect(withoutDoneTasks(tasks, statuses).map((t) => t.id)).toEqual([
+      '親',
+      '済んだ子',
+      '済んだ孫',
+      'その子',
+    ]);
   });
 });

@@ -53,9 +53,12 @@ test.beforeEach(async ({ page }) => {
 test('ボードに切り替えると、ステータスごとの列にカードが並ぶ', async ({ page }) => {
   await addTask(page, 'カード1');
   await page.getByRole('button', { name: 'ボード', exact: true }).click();
-  for (const name of ['未着手', '進行中', '完了', '保留']) {
+  for (const name of ['未着手', '進行中', '保留']) {
     await expect(column(page, name)).toBeVisible();
   }
+  // 完了の列は出さず、上に「完了にする」の受け皿を出す
+  await expect(column(page, '完了')).toHaveCount(0);
+  await expect(page.getByRole('region', { name: '完了にする' })).toBeVisible();
   await expect(
     column(page, '未着手').getByRole('button', { name: 'カード1', exact: true }),
   ).toBeVisible();
@@ -128,14 +131,14 @@ test('キーボードでも別の列へ動かせる', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('完了の列へ動かすと完了になる', async ({ page }) => {
+test('上の「完了にする」へ入れると完了になり、「完了」へ移る', async ({ page }) => {
   await addTask(page, '終わらせる');
   await page.getByRole('button', { name: 'ボード', exact: true }).click();
-  await drag(page, card(page, '終わらせる'), column(page, '完了'));
-  await expect(
-    column(page, '完了').getByRole('button', { name: '終わらせる', exact: true }),
-  ).toBeVisible();
+  await drag(page, card(page, '終わらせる'), page.getByRole('region', { name: '完了にする' }));
+  await expect(page.getByText('「終わらせる」を完了にしました。「完了」で見られます')).toBeVisible();
+  await expect(card(page, '終わらせる')).toHaveCount(0);
 
+  await page.getByRole('navigation', { name: 'メインメニュー' }).getByRole('link', { name: '完了', exact: true }).click();
   await page.getByRole('button', { name: 'リスト', exact: true }).click();
   await expect(page.getByRole('checkbox', { name: '「終わらせる」を未完了に戻す' })).toBeChecked();
 });
@@ -170,7 +173,7 @@ test('列は横にスクロールしなくても、すべて画面に収まる',
   const overflow = await board.evaluate((element) => element.scrollWidth - element.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   const viewport = page.viewportSize();
-  for (const name of ['未着手', '進行中', '完了', '保留']) {
+  for (const name of ['未着手', '進行中', '保留']) {
     const box = await column(page, name).boundingBox();
     expect(box).not.toBeNull();
     expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(viewport?.width ?? 0);

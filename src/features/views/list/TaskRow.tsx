@@ -5,7 +5,7 @@ import {
 } from '../../../components/icons';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { ColorBadge } from '../../../components/ColorBadge';
-import { isOverdue, statusIdForCompletion } from '../../../domain/completion';
+import { isOverdue } from '../../../domain/completion';
 import { isTaskDone } from '../../../domain/task';
 import type { TaskTreeRow } from '../../../domain/taskTree';
 import type { StatusDef } from '../../../domain/types';
@@ -14,7 +14,7 @@ import { formatDue } from '../../../lib/date';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { showToast } from '../../../state/toastStore';
 import { PRIORITY_COLORS, PRIORITY_LABELS } from '../../tasks/labels';
-import { deleteTaskWithUndo, reportActionError, saveTaskPatch } from '../../tasks/taskActions';
+import { deleteTaskWithUndo, reportActionError, setTaskDone } from '../../tasks/taskActions';
 import { PostponeButton } from '../../tasks/PostponeButton';
 import { RecurrenceBadge } from '../../tasks/RecurrenceBadge';
 import { ProgressBadge, TreeToggle } from '../tree/TreeControls';
@@ -43,17 +43,7 @@ export function TaskRow({ row, statuses, now, onOpen }: TaskRowProps) {
   const title = task.title === '' ? '無題' : task.title;
 
   function toggleDone() {
-    try {
-      const statusId = statusIdForCompletion(statuses, !done);
-      saveTaskPatch(
-        repositories,
-        task.id,
-        { statusId },
-        '更新できませんでした。もう一度お試しください',
-      );
-    } catch (error: unknown) {
-      reportActionError(error, '更新できませんでした。もう一度お試しください');
-    }
+    setTaskDone(repositories, task, statuses, !done);
   }
 
   // Enter のあとのフォーカス外れや Esc のあとで、二重に保存しないための印

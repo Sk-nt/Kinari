@@ -1,7 +1,7 @@
 import { TrashIcon as Trash2 } from '../../../components/icons';
 import type { ReactNode } from 'react';
 import { COLUMN_LABELS, type TableColumn } from '../../../domain/columns';
-import { isOverdue, statusIdForCompletion } from '../../../domain/completion';
+import { isOverdue } from '../../../domain/completion';
 import { isTaskDone } from '../../../domain/task';
 import type { TaskGroup } from '../../../domain/query';
 import type { TaskTreeRow } from '../../../domain/taskTree';
@@ -13,7 +13,7 @@ import { indentStyle, useTaskTree } from '../tree/useTaskTree';
 import { useNow } from '../../../state/clock';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { useTaskPanel } from '../../../state/taskPanel';
-import { deleteTaskWithUndo, reportActionError, saveTaskPatch } from '../../tasks/taskActions';
+import { deleteTaskWithUndo, setTaskDone } from '../../tasks/taskActions';
 import {
   DateCell,
   PriorityCell,
@@ -92,11 +92,7 @@ function TaskTableRow({ row, statuses, tags, columns, now, onOpen }: RowProps) {
   const title = task.title === '' ? '無題' : task.title;
 
   function toggleDone() {
-    try {
-      saveTaskPatch(repositories, task.id, { statusId: statusIdForCompletion(statuses, !done) });
-    } catch (error: unknown) {
-      reportActionError(error, '更新できませんでした。もう一度お試しください');
-    }
+    setTaskDone(repositories, task, statuses, !done);
   }
 
   function renderCell(column: TableColumn): ReactNode {

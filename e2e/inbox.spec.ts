@@ -161,7 +161,8 @@ test('実行しないものはメモとして残せ、「元に戻す」で未�
 
   await reply(page, G1, false);
   await page.getByRole('button', { name: 'メモとして残す' }).click();
-  await openAllTasks(page);
+  // 完了のステータスになるので、「すべてのタスク」ではなく「完了」に出る
+  await nav(page).getByRole('link', { name: '完了', exact: true }).click();
   await expect(
     page.getByRole('checkbox', { name: '「参考のリンク」を未完了に戻す' }),
   ).toBeChecked();

@@ -11,7 +11,6 @@ import {
   TrashIcon as Trash2,
 } from '../../components/icons';
 import type { ReactElement, ReactNode } from 'react';
-import { statusIdForCompletion } from '../../domain/completion';
 import { isTaskDone } from '../../domain/task';
 import type { Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
@@ -21,7 +20,7 @@ import { useStatuses } from '../../state/liveData';
 import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
 import { useTaskPanel } from '../../state/taskPanel';
-import { deleteTaskWithUndo, postponeTask, reportActionError, saveTaskPatch } from './taskActions';
+import { deleteTaskWithUndo, postponeTask, saveTaskPatch, setTaskDone } from './taskActions';
 
 const itemClass =
   'flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm text-ink outline-none select-none data-[disabled]:cursor-default data-[disabled]:opacity-40 data-[highlighted]:bg-paper-sunken';
@@ -65,13 +64,7 @@ function MenuItems({ task }: { task: Task }) {
 
   function toggleDone() {
     if (statuses.status !== 'ready') return;
-    try {
-      saveTaskPatch(repositories, task.id, {
-        statusId: statusIdForCompletion(statuses.data, !done),
-      });
-    } catch (error: unknown) {
-      reportActionError(error, '更新できませんでした。もう一度お試しください');
-    }
+    setTaskDone(repositories, task, statuses.data, !done);
   }
 
   function setDue(dueDate: string | null) {

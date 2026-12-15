@@ -47,8 +47,9 @@ async function seed(page: Page) {
   await page.keyboard.press('Enter');
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: '「古いタスク」を削除' }).click();
+  // 完了にした「請求書を送る」は「すべてのタスク」には出ない
   await expect(page.getByRole('table').getByRole('textbox', { name: /のタイトル$/ })).toHaveCount(
-    2,
+    1,
   );
 }
 

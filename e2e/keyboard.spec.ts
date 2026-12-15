@@ -53,9 +53,11 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
     page.getByRole('checkbox', { name: '「キーボードのタスク」を完了にする' }),
   ).toBeFocused();
   await page.keyboard.press('Space');
+  // 完了にすると「すべてのタスク」から消え、どこへ行ったかを知らせる
   await expect(
-    page.getByRole('checkbox', { name: '「キーボードのタスク」を未完了に戻す' }),
-  ).toBeChecked();
+    page.getByText('「キーボードのタスク」を完了にしました。「完了」で見られます'),
+  ).toBeVisible();
+  await expect(titleField(page, 'キーボードのタスク')).toHaveCount(0);
 });
 
 test('フィルターのポップオーバーは Esc で閉じ、ボタンにフォーカスが戻る', async ({ page }) => {

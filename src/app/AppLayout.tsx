@@ -81,7 +81,6 @@ function MobileHeader() {
 function showsTaskCollection(pathname: string): boolean {
   return (
     pathname === '/' ||
-    pathname === '/open' ||
     pathname === '/overdue' ||
     pathname === '/done' ||
     pathname.startsWith('/projects/')

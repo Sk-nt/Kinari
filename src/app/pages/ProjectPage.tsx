@@ -131,7 +131,7 @@ function ProjectEditor({ project }: { project: Project }) {
         }
       />
       <ViewToolbar settings={settings} onChange={update} />
-      <TaskCollection settings={settings} label={project.name} projectId={project.id} />
+      <TaskCollection settings={settings} label={project.name} projectId={project.id} hideDone />
 
       <ProjectDialog
         open={dialog === 'edit'}
