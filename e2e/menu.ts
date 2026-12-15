@@ -26,9 +26,12 @@ export async function menu(page: Page): Promise<Locator> {
         ),
         active: document.activeElement?.outerHTML.slice(0, 60),
       }));
-      throw new Error(`メニューを開けない: ${JSON.stringify(state)} / ${String(error).slice(0, 300)}`, {
-        cause: error,
-      });
+      throw new Error(
+        `メニューを開けない: ${JSON.stringify(state)} / ${String(error).slice(0, 300)}`,
+        {
+          cause: error,
+        },
+      );
     }
   }
   return nav;
