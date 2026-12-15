@@ -1,10 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import {
-  NotebookIcon as Notebook,
-  TrashIcon as Trash2,
-  XIcon as X,
-} from '../../components/icons';
+import { NotebookIcon as Notebook, TrashIcon as Trash2, XIcon as X } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
@@ -130,7 +126,10 @@ function NoteEditor({
               {path.map((folder) => (
                 <li key={folder.id} className="flex items-center gap-1">
                   <span aria-hidden="true">/</span>
-                  <Link to={`/notes/folders/${folder.id}`} className="hover:text-ink hover:underline">
+                  <Link
+                    to={`/notes/folders/${folder.id}`}
+                    className="hover:text-ink hover:underline"
+                  >
                     {folder.name}
                   </Link>
                 </li>
@@ -148,9 +147,13 @@ function NoteEditor({
           </Button>
         </div>
 
-        <TitleInput note={note} autoFocus={focusTitle} onSave={(title) => {
-          save({ title });
-        }} />
+        <TitleInput
+          note={note}
+          autoFocus={focusTitle}
+          onSave={(title) => {
+            save({ title });
+          }}
+        />
 
         <div className="mt-3 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
           <label className="flex items-center gap-2 text-ink-muted">

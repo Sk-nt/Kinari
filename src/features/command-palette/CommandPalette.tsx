@@ -222,17 +222,15 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
     const noteHits = (notes.status === 'ready' ? notes.data : [])
       .filter((note) => matchesTerms(`${note.title} ${note.body}`, terms))
       .slice(0, 20)
-      .map(
-        (note): PaletteItem => ({
-          id: `note-${note.id}`,
-          section: 'ノート',
-          label: noteTitle(note),
-          icon: <Notebook />,
-          run: () => {
-            void navigate(`/notes/${note.id}`);
-          },
-        }),
-      );
+      .map((note): PaletteItem => ({
+        id: `note-${note.id}`,
+        section: 'ノート',
+        label: noteTitle(note),
+        icon: <Notebook />,
+        run: () => {
+          void navigate(`/notes/${note.id}`);
+        },
+      }));
     return [...matched, ...found, ...noteHits];
   }, [commands, query, tasks, statuses, notes, openTask, navigate]);
 

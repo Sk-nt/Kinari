@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  childFolders,
-  folderDescendantIds,
-  folderPath,
-  noteTitle,
-  notesForTask,
-} from './notes';
+import { childFolders, folderDescendantIds, folderPath, noteTitle, notesForTask } from './notes';
 import type { Note, NoteFolder } from './types';
 
 function folder(id: string, parentId: string | null, order = 1): NoteFolder {

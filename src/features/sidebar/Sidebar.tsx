@@ -25,7 +25,6 @@ import { AddTaskButton } from '../tasks/AddTaskButton';
 import { NoteLinks } from '../notes/NoteSidebar';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
-
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
 const SIDEBAR_SMART_VIEWS: readonly SmartViewId[] = ['open', 'overdue'];
 

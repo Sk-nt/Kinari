@@ -45,7 +45,9 @@ export function childFolders(parentId: ID | null, folders: readonly NoteFolder[]
 
 /** 更新が新しい順 */
 export function sortNotes(notes: readonly Note[]): Note[] {
-  return [...notes].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+  return [...notes].sort((a, b) =>
+    a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
+  );
 }
 
 /** そのタスクを紐づけたノート（更新が新しい順） */

@@ -68,7 +68,9 @@ function NameForm({
       await onSubmit(name);
       onDone();
     } catch (caught: unknown) {
-      setError(isDomainError(caught) ? caught.message : '保存できませんでした。もう一度お試しください');
+      setError(
+        isDomainError(caught) ? caught.message : '保存できませんでした。もう一度お試しください',
+      );
       setRunning(false);
     }
   }

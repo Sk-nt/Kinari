@@ -256,7 +256,9 @@ export function NoteLinks({
         }}
         title={`フォルダ「${deleting?.name ?? ''}」を削除`}
         description={`${
-          deletingSubfolders > 0 ? `中のフォルダ ${String(deletingSubfolders)} 個も削除します。` : ''
+          deletingSubfolders > 0
+            ? `中のフォルダ ${String(deletingSubfolders)} 個も削除します。`
+            : ''
         }${
           deletingNotes > 0
             ? `中のノート ${String(deletingNotes)} 件は消さずに、${deleting?.parentId ? '1 つ上のフォルダ' : '「フォルダなし」'}へ移します。`

@@ -104,7 +104,9 @@ test('フォルダを消すと、中のノートは残ってフォルダなし�
   await confirm.getByRole('button', { name: '削除する' }).click();
 
   await expect(nav(page).getByRole('link', { name: /^一時/ })).toHaveCount(0);
-  await nav(page).getByRole('link', { name: /^すべてのノート/ }).click();
+  await nav(page)
+    .getByRole('link', { name: /^すべてのノート/ })
+    .click();
   await expect(page.getByRole('list', { name: 'すべてのノートのノート' })).toContainText(
     '残したいメモ',
   );
