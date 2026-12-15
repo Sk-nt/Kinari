@@ -89,7 +89,7 @@ function showsTaskCollection(pathname: string): boolean {
 
 /**
  * 表示形式（ボード・カレンダー・タイムライン・リスト）のタブと、検索窓。画面上部に固定し、どの画面でも使える。
- * 一覧のない画面（設定など）で選ぶと、その形式で「すべてのタスク」を開く
+ * 一覧のない画面（設定など）で選ぶと、その形式で「すべてのタスク」を開く。ノートの画面では出さない
  */
 function LayoutBar() {
   const prefs = useDisplayPrefs();
@@ -102,13 +102,16 @@ function LayoutBar() {
       <div className="mx-auto flex w-full max-w-7xl flex-col-reverse gap-2 px-5 pt-2 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-4">
         <div aria-hidden="true" className="hidden md:block" />
         <div className="min-w-0">
-          <LayoutSwitcher
-            value={prefs.layout ?? 'table'}
-            onChange={(layout) => {
-              prefs.setLayout(layout);
-              if (!onCollection) void navigate('/');
-            }}
-          />
+          {/* ノートの画面ではタスクの表示形式は関係ないので出さない */}
+          {!location.pathname.startsWith('/notes') && (
+            <LayoutSwitcher
+              value={prefs.layout ?? 'table'}
+              onChange={(layout) => {
+                prefs.setLayout(layout);
+                if (!onCollection) void navigate('/');
+              }}
+            />
+          )}
         </div>
         <div className="md:flex md:justify-end md:pb-1">
           <SearchField />

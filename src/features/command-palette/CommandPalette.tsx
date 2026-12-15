@@ -10,7 +10,7 @@ import {
   ListChecksIcon as ListTodo,
   PlusIcon as Plus,
   MagnifyingGlassIcon as Search,
-  NotebookIcon as Notebook,
+  NoteIcon as Notebook,
   GearSixIcon as Settings,
 } from '../../components/icons';
 import {

@@ -307,7 +307,7 @@ export function UntriagedSection() {
           </p>
         </div>
         <Button
-          variant={open ? 'ghost' : 'primary'}
+          variant={open ? 'ghost' : 'secondary'}
           aria-expanded={open}
           aria-controls="untriaged-body"
           onClick={() => {

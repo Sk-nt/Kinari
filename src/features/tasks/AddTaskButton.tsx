@@ -1,4 +1,5 @@
 import { PlusIcon as Plus } from '../../components/icons';
+import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { cx } from '../../lib/cx';
 import { openQuickAdd } from '../../state/quickAddStore';
 
@@ -21,10 +22,7 @@ export function AddTaskButton({
         onBeforeOpen?.();
         openQuickAdd();
       }}
-      className={cx(
-        'inline-flex min-h-9 items-center gap-2.5 rounded-md bg-[#c2e7ff] px-3 text-sm font-medium text-black transition-colors hover:bg-[#b0dcf9]',
-        className,
-      )}
+      className={cx(ACCENT_BUTTON_CLASS, className)}
     >
       <Plus aria-hidden="true" className="size-4 shrink-0" />
       <span>新しいタスク</span>

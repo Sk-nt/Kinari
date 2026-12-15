@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
-import { NotebookIcon as Notebook, TrashIcon as Trash2, XIcon as X } from '../../components/icons';
+import { NoteIcon as Notebook, TrashIcon as Trash2, XIcon as X } from '../../components/icons';
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';

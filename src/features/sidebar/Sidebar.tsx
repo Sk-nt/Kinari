@@ -21,7 +21,7 @@ import { useProjects, useStatuses, useTasks } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showToast } from '../../state/toastStore';
 import { ProjectDialog } from '../projects/ProjectDialog';
-import { AddTaskButton } from '../tasks/AddTaskButton';
+import { openQuickAdd } from '../../state/quickAddStore';
 import { NoteLinks } from '../notes/NoteSidebar';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
@@ -256,15 +256,25 @@ export function Sidebar({ onNavigate }: SidebarProps) {
         TaskFlow
       </p>
 
-      <div className="space-y-0.5">
-        <AddTaskButton className="mb-2 w-full" onBeforeOpen={onNavigate} />
-      </div>
-
       <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">
         <section aria-labelledby="sidebar-tasks-heading" className="space-y-4">
-          <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
-            Tasks
-          </h2>
+          <div className="flex items-center justify-between pr-1">
+            <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
+              Tasks
+            </h2>
+            <button
+              type="button"
+              aria-label="新しいタスク"
+              title="新しいタスク（Q）"
+              onClick={() => {
+                onNavigate?.();
+                openQuickAdd();
+              }}
+              className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-paper hover:text-ink"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+            </button>
+          </div>
           <ul className="space-y-0.5">
             <AllTasksLink onNavigate={onNavigate} />
             <SmartViewLinks onNavigate={onNavigate} />

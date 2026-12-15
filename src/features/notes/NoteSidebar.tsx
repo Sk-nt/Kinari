@@ -5,7 +5,7 @@ import {
   CaretDownIcon as ChevronDown,
   CaretRightIcon as ChevronRight,
   FolderSimpleIcon as Folder,
-  NotebookIcon as Notebook,
+  NoteIcon as Notebook,
   PencilSimpleIcon as Pencil,
   PlusIcon as Plus,
   TrashIcon as Trash2,

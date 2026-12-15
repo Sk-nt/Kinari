@@ -1,11 +1,11 @@
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   FolderSimpleIcon as Folder,
-  NotebookIcon as Notebook,
+  NoteIcon as Notebook,
   PlusIcon as Plus,
 } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
-import { Button } from '../../components/ui/Button';
+import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { childFolders, folderPath, noteTitle } from '../../domain/notes';
 import { createNoteAndOpen } from '../../features/notes/noteActions';
@@ -58,15 +58,16 @@ export function NotesPage() {
   const title = folder ? folder.name : 'すべてのノート';
 
   const addButton = (
-    <Button
-      variant="primary"
+    <button
+      type="button"
       onClick={() => {
         createNoteAndOpen(repositories, navigate, { folderId: folder?.id ?? null });
       }}
+      className={ACCENT_BUTTON_CLASS}
     >
-      <Plus aria-hidden="true" className="size-4" />
+      <Plus aria-hidden="true" className="size-4 shrink-0" />
       新しいノート
-    </Button>
+    </button>
   );
 
   return (

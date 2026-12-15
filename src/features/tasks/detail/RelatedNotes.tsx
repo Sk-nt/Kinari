@@ -1,5 +1,5 @@
 import { Link, useNavigate } from 'react-router';
-import { NotebookIcon as Notebook, PlusIcon as Plus } from '../../../components/icons';
+import { NoteIcon as Notebook, PlusIcon as Plus } from '../../../components/icons';
 import { noteTitle, notesForTask, sortNotes } from '../../../domain/notes';
 import type { Task } from '../../../domain/types';
 import { useNotes } from '../../../state/liveData';
