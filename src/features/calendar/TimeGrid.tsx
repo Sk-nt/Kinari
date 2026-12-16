@@ -418,8 +418,8 @@ export function TimeGrid({
                         <span
                           aria-hidden="true"
                           className={cx(
-                            'mt-0.5 h-3 w-1 shrink-0 rounded-full',
-                            COLOR_STYLES[taskColor(task)].dot,
+                            'mt-0.5 h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/20',
+                            COLOR_STYLES[taskColor(task)].bar,
                           )}
                         />
                         <span className="truncate">{task.title}</span>

@@ -55,7 +55,11 @@ const CardBody = memo(function CardBody({ task, statuses, tags, now }: CardConte
         {/* タスクの色（タイムライン・カレンダーの帯と同じ色）。名前はタイトルのままにするので見た目だけ */}
         <span
           aria-hidden="true"
-          className={cx('mt-1 size-2.5 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
+          className={cx(
+            // 色を選ぶ画面と同じ色。薄い色でも見えるよう細い縁を付ける
+            'mt-1 size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
+            COLOR_STYLES[taskColor(task)].bar,
+          )}
         />
         <span className="min-w-0">{displayTitle(task)}</span>
       </p>
