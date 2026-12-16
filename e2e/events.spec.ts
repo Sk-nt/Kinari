@@ -176,12 +176,13 @@ test('会社の休みを設定すると、カレンダーに名前が出る', as
 test('リスト：仕事のリストを作って予定を入れ、チェックを外すとカレンダーから隠れる', async ({
   page,
 }) => {
+  // ほかの種類からカレンダーへ移ると、サイドパネル（一覧）も開く
   await openCalendar(page);
-  // いまの種類のアイコンをもう一度押すと、サイドパネル（一覧）が開く
-  await page
-    .getByRole('navigation', { name: 'メインメニュー' })
-    .getByRole('link', { name: 'カレンダー', exact: true })
-    .click();
+  await expect(
+    page
+      .getByRole('navigation', { name: 'メインメニュー' })
+      .getByRole('link', { name: 'カレンダー', exact: true }),
+  ).toHaveAttribute('aria-expanded', 'true');
   const panel = page.getByRole('region', { name: 'リスト' });
   await expect(panel.getByRole('checkbox', { name: 'メイン' })).toBeChecked();
 
