@@ -27,7 +27,9 @@ export async function menu(page: Page, area: 'tasks' | 'notes' = 'tasks'): Promi
     exact: true,
   });
   if (!(await heading.isVisible())) {
-    await nav.getByRole('link', { name: area === 'notes' ? 'ノート' : 'タスク', exact: true }).click();
+    await nav
+      .getByRole('link', { name: area === 'notes' ? 'ノート' : 'タスク', exact: true })
+      .click();
     await heading.waitFor();
   }
   return nav;
