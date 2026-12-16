@@ -139,6 +139,33 @@ export interface Note {
   taskIds: ID[];
   createdAt: Timestamp;
   updatedAt: Timestamp;
+  /**
+   * ページの親のノート（2026-12-16 に追加）。ないか null なら、ふつうのノート。
+   * ページはノートの一覧・フォルダには出さず、親のノートの「ページ」から開く（ページの下にページは作らない）
+   */
+  parentId?: ID | null;
+}
+
+/**
+ * ノートに入れた写真・PDF。中身は data URL（base64）で持つ。
+ * 写真は縮めて、PDF は小さいものだけ、noteFiles 表に入れてほかの端末と同期する。
+ * 同期の上限より大きい PDF は localNoteFiles 表（この端末だけ）に入れる
+ */
+export interface NoteFile {
+  id: ID;
+  noteId: ID;
+  /** 元のファイル名 */
+  name: string;
+  /** 中身の種類（image/webp、application/pdf など） */
+  mime: string;
+  /** 保存した中身の大きさ（バイト） */
+  size: number;
+  /** 写真の幅・高さ（px）。PDF は null */
+  width: number | null;
+  height: number | null;
+  dataUrl: string;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
 }
 
 /**

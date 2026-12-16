@@ -5,7 +5,7 @@ import type Dexie from 'dexie';
  * データ構造を変えるときは、既存の version() を書き換えずに新しい version() を追加し、
  * 必要なら .upgrade() で既存データを変換する。追加したらテストも書く。
  */
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 
 export function applyMigrations(db: Dexie): void {
   // v1：初期スキーマ
@@ -71,4 +71,7 @@ export function applyMigrations(db: Dexie): void {
 
   // v9：カレンダーのリスト（calendarLists）を足す。予定の listId・タスクの calendarListId は索引なし（ないものはメイン）
   db.version(9).stores({ calendarLists: 'id' });
+
+  // v10：ノートの写真・PDF（noteFiles は同期する、localNoteFiles はこの端末だけ）。ノートの parentId（ページ）は索引なし
+  db.version(10).stores({ noteFiles: 'id, noteId', localNoteFiles: 'id, noteId' });
 }

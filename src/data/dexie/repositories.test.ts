@@ -601,3 +601,62 @@ describe('カレンダーのリスト', () => {
     expect((await repos.tasks.get(task.id))?.calendarListId).toBeNull();
   });
 });
+
+describe('ノートのページと写真・PDF', () => {
+  const photo = {
+    name: 'photo.png',
+    mime: 'image/png',
+    size: 10,
+    width: 1,
+    height: 1,
+    dataUrl: 'data:image/png;base64,AAAA',
+  };
+
+  it('ノートの中にページを作れ、ページの中には作れない', async () => {
+    const root = await repos.notes.create({ title: '旅行' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
+    expect(page.parentId).toBe(root.id);
+    expect(root.parentId).toBeNull();
+    await expectDomainError(repos.notes.create({ parentId: page.id }), 'validation');
+    await expectDomainError(repos.notes.create({ parentId: 'gone' }), 'not-found');
+  });
+
+  it('写真は同期する表、大きな PDF はこの端末だけの表に入り、どちらからも読める', async () => {
+    const note = await repos.notes.create({ title: 'メモ' });
+    const synced = await repos.noteFiles.add(note.id, photo, false);
+    const local = await repos.noteFiles.add(
+      note.id,
+      { ...photo, name: 'big.pdf', mime: 'application/pdf', dataUrl: 'data:application/pdf;base64,AA' },
+      true,
+    );
+    expect(await repos.noteFiles.get(synced.id)).toMatchObject({ local: false, file: { name: 'photo.png' } });
+    expect(await repos.noteFiles.get(local.id)).toMatchObject({ local: true, file: { name: 'big.pdf' } });
+    expect(await repos.noteFiles.get('gone')).toBeUndefined();
+    // バックアップにも両方入る
+    const snapshot = await repos.backup.exportAll();
+    expect(snapshot.noteFiles).toHaveLength(1);
+    expect(snapshot.localNoteFiles).toHaveLength(1);
+  });
+
+  it('ノートを消すと、ページと写真・PDF も消え、元に戻すと全部戻る', async () => {
+    const root = await repos.notes.create({ title: '旅行' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
+    const file = await repos.noteFiles.add(page.id, photo, false);
+    const removed = await repos.notes.remove(root.id);
+    expect(removed.notes.map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
+    expect(removed.files.map((f) => f.id)).toEqual([file.id]);
+    expect(await repos.notes.list()).toEqual([]);
+    expect(await repos.noteFiles.get(file.id)).toBeUndefined();
+
+    await repos.notes.restore(removed);
+    expect((await repos.notes.list()).map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
+    expect((await repos.noteFiles.get(file.id))?.file.id).toBe(file.id);
+  });
+
+  it('ページだけを消すと、親のノートは残る', async () => {
+    const root = await repos.notes.create({ title: '旅行' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
+    await repos.notes.remove(page.id);
+    expect((await repos.notes.list()).map((n) => n.id)).toEqual([root.id]);
+  });
+});

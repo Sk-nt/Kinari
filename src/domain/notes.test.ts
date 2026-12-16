@@ -8,6 +8,9 @@ import {
   noteBodyText,
   noteTitle,
   notesForTask,
+  pagesOf,
+  rootNoteOf,
+  topLevelNotes,
 } from './notes';
 import type { Note, NoteFolder } from './types';
 
@@ -96,5 +99,28 @@ describe('フォルダの名前', () => {
       { id: 'b', name: '会議', parentId: 'a', order: 1, createdAt: at, updatedAt: at },
     ];
     expect(folderLabel('b', folders)).toBe('仕事 / 会議');
+  });
+});
+
+describe('ページ', () => {
+  const root = note('root');
+  const second = note('p2', { parentId: 'root', createdAt: '2026-12-03T00:00:00.000Z' });
+  const first = note('p1', { parentId: 'root', createdAt: '2026-12-02T00:00:00.000Z' });
+  const other = note('other');
+  const all = [root, second, first, other];
+
+  it('ページはノートの一覧に出さない', () => {
+    expect(topLevelNotes(all).map((n) => n.id)).toEqual(['root', 'other']);
+  });
+
+  it('ノートのページを、作った順に並べる', () => {
+    expect(pagesOf('root', all).map((n) => n.id)).toEqual(['p1', 'p2']);
+    expect(pagesOf('other', all)).toEqual([]);
+  });
+
+  it('ページの親のノートを探す（ふつうのノートはそれ自身）', () => {
+    expect(rootNoteOf(first, all)?.id).toBe('root');
+    expect(rootNoteOf(other, all)?.id).toBe('other');
+    expect(rootNoteOf(note('lost', { parentId: 'gone' }), all)).toBeUndefined();
   });
 });

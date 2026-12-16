@@ -9,6 +9,7 @@ export const SYNC_TABLES = [
   'events',
   'calendarSettings',
   'calendarLists',
+  'noteFiles',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

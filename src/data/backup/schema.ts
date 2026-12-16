@@ -111,6 +111,20 @@ const noteSchema = z.object({
   taskIds: z.array(id),
   createdAt: timestamp,
   updatedAt: timestamp,
+  parentId: id.nullable().optional(),
+});
+
+const noteFileSchema = z.object({
+  id,
+  noteId: id,
+  name: z.string(),
+  mime: z.string(),
+  size: z.number().int().nonnegative(),
+  width: z.number().nullable(),
+  height: z.number().nullable(),
+  dataUrl: z.string().startsWith('data:'),
+  createdAt: timestamp,
+  updatedAt: timestamp,
 });
 
 const holidayShift = z.enum(HOLIDAY_SHIFTS);
@@ -172,6 +186,8 @@ export const backupDataSchema = z.object({
   events: z.array(eventSchema),
   calendarSettings: z.array(calendarSettingsSchema),
   calendarLists: z.array(calendarListSchema),
+  noteFiles: z.array(noteFileSchema),
+  localNoteFiles: z.array(noteFileSchema),
 });
 
 /** ファイル全体。schemaVersion は中身を読む前に確かめる */

@@ -12,6 +12,7 @@ import type {
   DateOnly,
   ID,
   Note,
+  NoteFile,
   NoteFolder,
   Project,
   Recurrence,
@@ -123,6 +124,8 @@ export interface NoteInput {
   body?: string;
   folderId?: ID | null;
   taskIds?: ID[];
+  /** ページとして作るときの親のノート */
+  parentId?: ID | null;
 }
 export type NotePatch = Partial<{
   title: string;
@@ -137,10 +140,40 @@ export interface NoteRepository {
   get(id: ID): Promise<Note | undefined>;
   create(input: NoteInput): Promise<Note>;
   update(id: ID, patch: NotePatch): Promise<Note>;
-  remove(id: ID): Promise<void>;
+  /** ノートと、その中のページ・写真・PDF をまとめて消す。戻すための中身を返す */
+  remove(id: ID): Promise<RemovedNotes>;
   /** 消したノートを、そのままの中身（ID・日時も）で戻す（「元に戻す」） */
-  restore(notes: readonly Note[]): Promise<void>;
+  restore(removed: RemovedNotes): Promise<void>;
   subscribe(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
+}
+
+/** 消したノート（ページを含む）と、その写真・PDF */
+export interface RemovedNotes {
+  notes: Note[];
+  files: NoteFile[];
+  localFiles: NoteFile[];
+}
+
+export type NoteFileInput = Pick<NoteFile, 'name' | 'mime' | 'size' | 'width' | 'height' | 'dataUrl'>;
+
+/** 保存した写真・PDF と、この端末だけのものか */
+export interface StoredNoteFile {
+  file: NoteFile;
+  local: boolean;
+}
+
+/** ノートの写真・PDF */
+export interface NoteFileRepository {
+  /** local が true なら、この端末だけに保存する（同期しない） */
+  add(noteId: ID, input: NoteFileInput, local: boolean): Promise<NoteFile>;
+  /** 同期する方・この端末だけの方の両方から探す */
+  get(id: ID): Promise<StoredNoteFile | undefined>;
+  /** 1 件を見張る（ほかの端末から届いたら表示を変える）。見つからなければ undefined */
+  subscribeOne(
+    id: ID,
+    listener: Listener<StoredNoteFile | undefined>,
+    onError?: ErrorListener,
+  ): Unsubscribe;
 }
 
 export interface CalendarEventInput {
@@ -209,6 +242,8 @@ export interface BackupData {
   events: CalendarEvent[];
   calendarSettings: CalendarSettings[];
   calendarLists: CalendarList[];
+  noteFiles: NoteFile[];
+  localNoteFiles: NoteFile[];
 }
 
 export interface BackupRepository {
@@ -229,4 +264,5 @@ export interface Repositories {
   events: CalendarEventRepository;
   calendarSettings: CalendarSettingsRepository;
   calendarLists: CalendarListRepository;
+  noteFiles: NoteFileRepository;
 }

@@ -88,3 +88,26 @@ export function folderLabel(id: ID, folders: readonly NoteFolder[]): string {
     .map((folder) => folder.name)
     .join(' / ');
 }
+
+/** ページ（親のノートの中に作ったもの）か */
+export function isPage(note: Pick<Note, 'parentId'>): boolean {
+  return note.parentId != null;
+}
+
+/** ページを除いた、ふつうのノート（一覧・フォルダ・件数に出すもの） */
+export function topLevelNotes(notes: readonly Note[]): Note[] {
+  return notes.filter((note) => !isPage(note));
+}
+
+/** そのノートのページ（作った順） */
+export function pagesOf(rootId: ID, notes: readonly Note[]): Note[] {
+  return notes
+    .filter((note) => note.parentId === rootId)
+    .sort((a, b) => (a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : 0));
+}
+
+/** ページを開いているときは親のノート、ふつうのノートならそれ自身（見つからなければ undefined） */
+export function rootNoteOf(note: Note, notes: readonly Note[]): Note | undefined {
+  if (note.parentId == null) return note;
+  return notes.find((other) => other.id === note.parentId);
+}
