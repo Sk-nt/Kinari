@@ -678,202 +678,204 @@ export function NoteBoard({
                   </section>
                 )}
 
-                {(notes.length > 0 || emptyMessage !== null) && (<section aria-labelledby={noteHeadingId} className="space-y-3">
-                  {/* 見出しの行に、選んだノートの操作を出す（高さを変えないので、四角で囲む途中でカードがずれない）。
+                {(notes.length > 0 || emptyMessage !== null) && (
+                  <section aria-labelledby={noteHeadingId} className="space-y-3">
+                    {/* 見出しの行に、選んだノートの操作を出す（高さを変えないので、四角で囲む途中でカードがずれない）。
                       長い一覧でも使えるよう、上に貼り付ける */}
-                  <div
-                    className={cx(
-                      'sticky top-0 z-20 -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1',
-                      selected.size > 0 ? 'bg-ai-soft' : 'bg-paper',
-                    )}
-                  >
-                    <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
-                      ノート
-                    </h2>
-                    {selected.size > 0 && (
-                      <div
-                        data-selection-bar
-                        role="region"
-                        aria-label="選んだノートの操作"
-                        className="flex flex-wrap items-center gap-2 text-sm text-ink"
-                      >
-                        <span className="font-medium">{`${String(selected.size)} 件選択中`}</span>
-                        <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
-                          <Popover.Trigger asChild>
-                            <Button className="min-h-8 px-3">
-                              <Folder aria-hidden="true" className="size-4" />
-                              フォルダへ移動
-                            </Button>
-                          </Popover.Trigger>
-                          <Popover.Portal>
-                            <Popover.Content
-                              align="end"
-                              sideOffset={6}
-                              collisionPadding={8}
-                              aria-label="移動先のフォルダ"
-                              className="z-40 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
-                            >
-                              <FolderPicker
-                                folders={folders}
-                                value={undefined}
-                                label="移動先のフォルダ"
-                                autoFocus
-                                onChange={(folderId) => {
-                                  setMoveOpen(false);
-                                  moveSelected(folderId);
-                                }}
-                              />
-                            </Popover.Content>
-                          </Popover.Portal>
-                        </Popover.Root>
-                        <Button
-                          className="min-h-8 px-3 text-red-700"
-                          onClick={() => {
-                            setDeletingSelection(true);
-                          }}
-                        >
-                          <Trash2 aria-hidden="true" className="size-4" />
-                          削除
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          className="min-h-8 px-3"
-                          onClick={() => {
-                            selectIds([]);
-                          }}
-                        >
-                          <X aria-hidden="true" className="size-4" />
-                          選択を解除
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                  {notes.length === 0 ? (
-                    <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
-                      {emptyMessage}
-                    </p>
-                  ) : (
-                    <ul
-                      aria-label={`${title}のノート`}
-                      className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3"
+                    <div
+                      className={cx(
+                        'sticky top-0 z-20 -mx-2 flex min-h-11 flex-wrap items-center justify-between gap-2 rounded-lg px-2 py-1',
+                        selected.size > 0 ? 'bg-ai-soft' : 'bg-paper',
+                      )}
                     >
-                      {notes.map((note) => (
-                        <li key={note.id}>
-                          <ContextMenu.Root>
-                            <ContextMenu.Trigger
-                              asChild
-                              disabled={cardMenus.disabled}
-                              onContextMenu={stopToParentMenu}
-                            >
-                              <div className="group relative">
-                                <NoteCard
-                                  note={note}
-                                  selected={selected.has(note.id)}
-                                  ghost={
-                                    activeId !== null &&
-                                    selected.has(activeId) &&
-                                    selected.has(note.id)
-                                  }
-                                  onClick={(event) => {
-                                    handleCardClick(event, note);
-                                  }}
-                                  onDoubleClick={(event) => {
-                                    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                                    open(`/notes/${note.id}`);
+                      <h2 id={noteHeadingId} className="text-sm font-medium text-ink-muted">
+                        ノート
+                      </h2>
+                      {selected.size > 0 && (
+                        <div
+                          data-selection-bar
+                          role="region"
+                          aria-label="選んだノートの操作"
+                          className="flex flex-wrap items-center gap-2 text-sm text-ink"
+                        >
+                          <span className="font-medium">{`${String(selected.size)} 件選択中`}</span>
+                          <Popover.Root open={moveOpen} onOpenChange={setMoveOpen}>
+                            <Popover.Trigger asChild>
+                              <Button className="min-h-8 px-3">
+                                <Folder aria-hidden="true" className="size-4" />
+                                フォルダへ移動
+                              </Button>
+                            </Popover.Trigger>
+                            <Popover.Portal>
+                              <Popover.Content
+                                align="end"
+                                sideOffset={6}
+                                collisionPadding={8}
+                                aria-label="移動先のフォルダ"
+                                className="z-40 rounded-md border border-line bg-paper-raised p-2 shadow-lg"
+                              >
+                                <FolderPicker
+                                  folders={folders}
+                                  value={undefined}
+                                  label="移動先のフォルダ"
+                                  autoFocus
+                                  onChange={(folderId) => {
+                                    setMoveOpen(false);
+                                    moveSelected(folderId);
                                   }}
                                 />
-                                {/* キーボードや指でも選べるよう、角にチェックを置く（ふだんは触れたときだけ見せる） */}
-                                <span
-                                  className={cx(
-                                    'absolute top-2 right-2 flex size-7 items-center justify-center rounded-md bg-paper-raised/90 transition-opacity',
-                                    selected.size > 0 || coarse
-                                      ? 'opacity-100'
-                                      : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
-                                  )}
-                                >
-                                  <input
-                                    type="checkbox"
-                                    checked={selected.has(note.id)}
-                                    onChange={() => {
-                                      toggleSelected(note.id);
-                                    }}
-                                    aria-label={`「${noteTitle(note)}」を選ぶ`}
-                                    className="size-4 cursor-pointer accent-ai"
-                                  />
-                                </span>
-                              </div>
-                            </ContextMenu.Trigger>
-                            <ContextMenu.Portal>
-                              <ContextMenu.Content
-                                aria-label={`ノート「${noteTitle(note)}」の操作`}
-                                className={MENU_CONTENT_CLASS}
-                                {...cardMenus.contentProps}
+                              </Popover.Content>
+                            </Popover.Portal>
+                          </Popover.Root>
+                          <Button
+                            className="min-h-8 px-3 text-red-700"
+                            onClick={() => {
+                              setDeletingSelection(true);
+                            }}
+                          >
+                            <Trash2 aria-hidden="true" className="size-4" />
+                            削除
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            className="min-h-8 px-3"
+                            onClick={() => {
+                              selectIds([]);
+                            }}
+                          >
+                            <X aria-hidden="true" className="size-4" />
+                            選択を解除
+                          </Button>
+                        </div>
+                      )}
+                    </div>
+                    {notes.length === 0 ? (
+                      <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-sm text-ink-muted">
+                        {emptyMessage}
+                      </p>
+                    ) : (
+                      <ul
+                        aria-label={`${title}のノート`}
+                        className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-3"
+                      >
+                        {notes.map((note) => (
+                          <li key={note.id}>
+                            <ContextMenu.Root>
+                              <ContextMenu.Trigger
+                                asChild
+                                disabled={cardMenus.disabled}
+                                onContextMenu={stopToParentMenu}
                               >
-                                <ContextMenu.Item
-                                  onSelect={() => {
-                                    open(`/notes/${note.id}`);
-                                  }}
-                                  className={MENU_ITEM_CLASS}
+                                <div className="group relative">
+                                  <NoteCard
+                                    note={note}
+                                    selected={selected.has(note.id)}
+                                    ghost={
+                                      activeId !== null &&
+                                      selected.has(activeId) &&
+                                      selected.has(note.id)
+                                    }
+                                    onClick={(event) => {
+                                      handleCardClick(event, note);
+                                    }}
+                                    onDoubleClick={(event) => {
+                                      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                                      open(`/notes/${note.id}`);
+                                    }}
+                                  />
+                                  {/* キーボードや指でも選べるよう、角にチェックを置く（ふだんは触れたときだけ見せる） */}
+                                  <span
+                                    className={cx(
+                                      'absolute top-2 right-2 flex size-7 items-center justify-center rounded-md bg-paper-raised/90 transition-opacity',
+                                      selected.size > 0 || coarse
+                                        ? 'opacity-100'
+                                        : 'opacity-0 group-hover:opacity-100 focus-within:opacity-100',
+                                    )}
+                                  >
+                                    <input
+                                      type="checkbox"
+                                      checked={selected.has(note.id)}
+                                      onChange={() => {
+                                        toggleSelected(note.id);
+                                      }}
+                                      aria-label={`「${noteTitle(note)}」を選ぶ`}
+                                      className="size-4 cursor-pointer accent-ai"
+                                    />
+                                  </span>
+                                </div>
+                              </ContextMenu.Trigger>
+                              <ContextMenu.Portal>
+                                <ContextMenu.Content
+                                  aria-label={`ノート「${noteTitle(note)}」の操作`}
+                                  className={MENU_CONTENT_CLASS}
+                                  {...cardMenus.contentProps}
                                 >
-                                  <Open aria-hidden="true" className="size-4" />
-                                  開く
-                                </ContextMenu.Item>
-                                <ContextMenu.Item
-                                  onSelect={() => {
-                                    setRenamingNote(note);
-                                  }}
-                                  className={MENU_ITEM_CLASS}
-                                >
-                                  <PencilSimple aria-hidden="true" className="size-4" />
-                                  名前を変更
-                                </ContextMenu.Item>
-                                <ContextMenu.Sub>
-                                  <ContextMenu.SubTrigger className={MENU_ITEM_CLASS}>
-                                    <Folder aria-hidden="true" className="size-4" />
-                                    <span className="flex-1">フォルダへ移動</span>
-                                    <ChevronRight aria-hidden="true" className="size-4" />
-                                  </ContextMenu.SubTrigger>
-                                  <ContextMenu.Portal>
-                                    <ContextMenu.SubContent
-                                      aria-label="移動先のフォルダ"
-                                      collisionPadding={8}
-                                      className={cx(
-                                        MENU_CONTENT_CLASS,
-                                        'max-h-72 max-w-72 overflow-y-auto',
-                                      )}
-                                    >
-                                      {moveTargets.map((target) => (
-                                        <ContextMenu.Item
-                                          key={target.id ?? ''}
-                                          disabled={target.id === note.folderId}
-                                          onSelect={() => {
-                                            moveNote(note, target.id);
-                                          }}
-                                          className={MENU_ITEM_CLASS}
-                                        >
-                                          <span className="truncate">{target.label}</span>
-                                        </ContextMenu.Item>
-                                      ))}
-                                    </ContextMenu.SubContent>
-                                  </ContextMenu.Portal>
-                                </ContextMenu.Sub>
-                                <ContextMenu.Item
-                                  onSelect={() => {
-                                    setDeletingNote(note);
-                                  }}
-                                  className={cx(MENU_ITEM_CLASS, 'text-red-700')}
-                                >
-                                  <Trash2 aria-hidden="true" className="size-4" />
-                                  削除
-                                </ContextMenu.Item>
-                              </ContextMenu.Content>
-                            </ContextMenu.Portal>
-                          </ContextMenu.Root>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </section>)}
+                                  <ContextMenu.Item
+                                    onSelect={() => {
+                                      open(`/notes/${note.id}`);
+                                    }}
+                                    className={MENU_ITEM_CLASS}
+                                  >
+                                    <Open aria-hidden="true" className="size-4" />
+                                    開く
+                                  </ContextMenu.Item>
+                                  <ContextMenu.Item
+                                    onSelect={() => {
+                                      setRenamingNote(note);
+                                    }}
+                                    className={MENU_ITEM_CLASS}
+                                  >
+                                    <PencilSimple aria-hidden="true" className="size-4" />
+                                    名前を変更
+                                  </ContextMenu.Item>
+                                  <ContextMenu.Sub>
+                                    <ContextMenu.SubTrigger className={MENU_ITEM_CLASS}>
+                                      <Folder aria-hidden="true" className="size-4" />
+                                      <span className="flex-1">フォルダへ移動</span>
+                                      <ChevronRight aria-hidden="true" className="size-4" />
+                                    </ContextMenu.SubTrigger>
+                                    <ContextMenu.Portal>
+                                      <ContextMenu.SubContent
+                                        aria-label="移動先のフォルダ"
+                                        collisionPadding={8}
+                                        className={cx(
+                                          MENU_CONTENT_CLASS,
+                                          'max-h-72 max-w-72 overflow-y-auto',
+                                        )}
+                                      >
+                                        {moveTargets.map((target) => (
+                                          <ContextMenu.Item
+                                            key={target.id ?? ''}
+                                            disabled={target.id === note.folderId}
+                                            onSelect={() => {
+                                              moveNote(note, target.id);
+                                            }}
+                                            className={MENU_ITEM_CLASS}
+                                          >
+                                            <span className="truncate">{target.label}</span>
+                                          </ContextMenu.Item>
+                                        ))}
+                                      </ContextMenu.SubContent>
+                                    </ContextMenu.Portal>
+                                  </ContextMenu.Sub>
+                                  <ContextMenu.Item
+                                    onSelect={() => {
+                                      setDeletingNote(note);
+                                    }}
+                                    className={cx(MENU_ITEM_CLASS, 'text-red-700')}
+                                  >
+                                    <Trash2 aria-hidden="true" className="size-4" />
+                                    削除
+                                  </ContextMenu.Item>
+                                </ContextMenu.Content>
+                              </ContextMenu.Portal>
+                            </ContextMenu.Root>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+                )}
               </>
             )}
           </div>
