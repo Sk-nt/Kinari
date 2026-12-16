@@ -32,10 +32,7 @@ export function ColorField({ task, onSave }: { task: Task; onSave: (patch: TaskP
         <span className="sr-only">{label}</span>
         <span
           aria-hidden="true"
-          className={cx(
-            'absolute inset-0.5 rounded-full',
-            COLOR_STYLES[color].bar,
-          )}
+          className={cx('absolute inset-0.5 rounded-full', COLOR_STYLES[color].bar)}
         />
         {/* 自動は小さな印で見分ける（名前は読み上げとツールチップで伝える） */}
         {checked ? (
