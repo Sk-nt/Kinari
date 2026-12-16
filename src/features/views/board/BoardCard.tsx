@@ -282,24 +282,24 @@ export function BoardCard({
           )}
         >
           <div className="flex">
-          <span className={CHECK_COLUMN_CLASS}>
-            <DoneCheckbox task={task} statuses={statuses} />
-          </span>
-          <div
-            {...attributes}
-            {...listeners}
-            data-task-opener={task.id}
-            data-task-card=""
-            onClick={(event) => {
-              if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
-            }}
-            onDoubleClick={() => {
-              onOpen(task.id);
-            }}
-            className="flex min-w-0 flex-1 cursor-grab py-2.5 pr-2.5 text-left active:cursor-grabbing"
-          >
-            <CardBody task={task} statuses={statuses} tags={tags} now={now} />
-          </div>
+            <span className={CHECK_COLUMN_CLASS}>
+              <DoneCheckbox task={task} statuses={statuses} />
+            </span>
+            <div
+              {...attributes}
+              {...listeners}
+              data-task-opener={task.id}
+              data-task-card=""
+              onClick={(event) => {
+                if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
+              }}
+              onDoubleClick={() => {
+                onOpen(task.id);
+              }}
+              className="flex min-w-0 flex-1 cursor-grab py-2.5 pr-2.5 text-left active:cursor-grabbing"
+            >
+              <CardBody task={task} statuses={statuses} tags={tags} now={now} />
+            </div>
           </div>
           {subtasks.length > 0 && (
             <SubtaskList parent={task} subtasks={subtasks} statuses={statuses} onOpen={onOpen} />
