@@ -10,6 +10,7 @@ import {
   ListDashesIcon as ListTodo,
   PlusIcon as Plus,
   MagnifyingGlassIcon as Search,
+  CalendarBlankIcon as CalendarBlank,
   NoteIcon as Notebook,
   GearSixIcon as Settings,
 } from '../../components/icons';
@@ -26,11 +27,13 @@ import { useNavigate } from 'react-router';
 import { activeProjects } from '../../domain/projects';
 import { matchesTerms, searchTasks, searchTerms } from '../../domain/search';
 import { isTaskDone } from '../../domain/task';
-import type { Task } from '../../domain/types';
+import type { CalendarEvent, Note, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { toDateOnly } from '../../lib/date';
 import { useNow } from '../../state/clock';
-import { useNotes, useProjects, useStatuses, useTasks } from '../../state/liveData';
+import { useEvents, useNotes, useProjects, useStatuses, useTasks } from '../../state/liveData';
+import { eventTimeLabel, eventTitle } from '../../domain/events';
+import { openEvent } from '../../state/eventDialog';
 import { noteBodyText, noteTitle } from '../../domain/notes';
 import { useRepositories } from '../../state/repositoriesContext';
 import { createNoteAndOpen } from '../notes/noteActions';
@@ -40,7 +43,7 @@ import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
 
-type Section = '操作' | '移動' | 'タスク' | 'ノート' | '最近更新したタスク';
+type Section = '最近' | '操作' | '移動' | 'タスク' | 'ノート' | '予定';
 
 interface PaletteItem {
   id: string;
@@ -55,8 +58,8 @@ interface PaletteItem {
   run: () => void;
 }
 
-const SECTION_ORDER: Section[] = ['操作', '移動', 'タスク', 'ノート', '最近更新したタスク'];
-const RECENT_COUNT = 5;
+const SECTION_ORDER: Section[] = ['最近', 'タスク', 'ノート', '予定', '操作', '移動'];
+const RECENT_COUNT = 6;
 
 function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -69,6 +72,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
   const statuses = useStatuses();
   const projects = useProjects();
   const notes = useNotes();
+  const events = useEvents();
   const repositories = useRepositories();
   const now = useNow();
   const listId = useId();
@@ -205,34 +209,59 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         openTask(task.id);
       },
     });
+    const noteItem = (section: Section, note: Note): PaletteItem => ({
+      id: `note-${note.id}`,
+      section,
+      label: noteTitle(note),
+      icon: <Notebook />,
+      run: () => {
+        void navigate(`/notes/${note.id}`);
+      },
+    });
+    const eventItem = (section: Section, event: CalendarEvent): PaletteItem => ({
+      id: `event-${event.id}`,
+      section,
+      label: eventTitle(event),
+      detail: `${event.startDate.replaceAll('-', '/')} ${eventTimeLabel(event)}`,
+      icon: <CalendarBlank />,
+      run: () => {
+        void navigate('/calendar');
+        openEvent(event.id);
+      },
+    });
     const all = tasks.status === 'ready' ? tasks.data : [];
+    const allNotes = notes.status === 'ready' ? notes.data : [];
+    const allEvents = events.status === 'ready' ? events.data : [];
 
     if (terms.length === 0) {
-      const recent = [...all]
-        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      // 最近：タスク・ノート・予定を、変えた順にまとめて
+      const recent = [
+        ...all.map((task) => ({ at: task.updatedAt, item: taskItem('最近', task, null) })),
+        ...allNotes.map((note) => ({ at: note.updatedAt, item: noteItem('最近', note) })),
+        ...allEvents.map((event) => ({ at: event.updatedAt, item: eventItem('最近', event) })),
+      ]
+        .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, RECENT_COUNT)
-        .map((task) => taskItem('最近更新したタスク', task, null));
-      return [...commands, ...recent];
+        .map(({ item }) => item);
+      return [...recent, ...commands];
     }
     const matched = commands.filter((item) =>
       matchesTerms(`${item.label} ${item.keywords ?? ''}`, terms),
     );
     const found = searchTasks(all, query).map((hit) => taskItem('タスク', hit.task, hit.snippet));
     // ノートはタイトルと本文から探す
-    const noteHits = (notes.status === 'ready' ? notes.data : [])
+    const noteHits = allNotes
       .filter((note) => matchesTerms(`${note.title} ${noteBodyText(note.body)}`, terms))
       .slice(0, 20)
-      .map((note): PaletteItem => ({
-        id: `note-${note.id}`,
-        section: 'ノート',
-        label: noteTitle(note),
-        icon: <Notebook />,
-        run: () => {
-          void navigate(`/notes/${note.id}`);
-        },
-      }));
-    return [...matched, ...found, ...noteHits];
-  }, [commands, query, tasks, statuses, notes, openTask, navigate]);
+      .map((note) => noteItem('ノート', note));
+    // 予定はタイトル・場所・メモから探す
+    const eventHits = allEvents
+      .filter((event) => matchesTerms(`${event.title} ${event.location} ${event.memo}`, terms))
+      .sort((a, b) => b.startDate.localeCompare(a.startDate))
+      .slice(0, 20)
+      .map((event) => eventItem('予定', event));
+    return [...found, ...noteHits, ...eventHits, ...matched];
+  }, [commands, query, tasks, statuses, notes, events, openTask, navigate]);
 
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
   const activeItem = items[activeIndex];
@@ -277,7 +306,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         <Search aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
         <input
           role="combobox"
-          aria-label="タスクを検索、または移動・操作を選ぶ"
+          aria-label="タスク・ノート・予定を検索、または移動・操作を選ぶ"
           aria-expanded={sections.length > 0}
           aria-controls={sections.length > 0 ? listId : undefined}
           aria-autocomplete="list"
@@ -286,7 +315,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
           autoFocus
           autoComplete="off"
           spellCheck={false}
-          placeholder="タスクを検索、または移動・操作を入力…"
+          placeholder="検索"
           onChange={(event) => {
             setQuery(event.target.value);
             setActive(0);
@@ -371,7 +400,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
   );
 }
 
-/** Ctrl / Cmd + K で開く、検索と移動・操作のパレット */
+/** 左の検索アイコンと Ctrl / Cmd + K で開く、画面中央の検索の小窓（タスク・ノート・予定と、移動・操作） */
 export function CommandPalette() {
   const open = usePaletteOpen();
   // 項目を選んで閉じたときは、元の場所へフォーカスを戻さない（開いた先へ移すため）
@@ -396,7 +425,7 @@ export function CommandPalette() {
               ranRef.current = false;
             }
           }}
-          className="fixed top-[12vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-xl bg-paper shadow-2xl ring-1 ring-line focus:outline-none"
+          className="fixed top-[18vh] left-1/2 z-50 w-[calc(100%-2rem)] max-w-xl -translate-x-1/2 overflow-hidden rounded-2xl bg-paper shadow-2xl ring-1 ring-line focus:outline-none"
         >
           <Dialog.Title className="sr-only">コマンドパレット</Dialog.Title>
           {open && <PaletteBody onRun={run} />}

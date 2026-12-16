@@ -122,12 +122,12 @@ test('前後の月へ移り、「今日」で戻る。日付のないタスク�
   await expect(page.getByText('期日も開始日もないタスク 1 件は')).toBeVisible();
 });
 
-test('カレンダーは月・週・1日を切り替えられ、今日・今週の予定をここで見る', async ({ page }) => {
+test('カレンダーは日・週・月を切り替えられ、今日・今週の予定をここで見る', async ({ page }) => {
   const range = page.getByRole('group', { name: 'カレンダーの範囲' });
-  await expect(range.getByRole('button')).toHaveText(['月', '週', '1日']);
+  await expect(range.getByRole('button')).toHaveText(['日', '週', '月']);
   await expect(range.getByRole('button', { name: '月' })).toHaveAttribute('aria-pressed', 'true');
 
-  await range.getByRole('button', { name: '1日' }).click();
+  await range.getByRole('button', { name: '日', exact: true }).click();
   // 1 日表示では、その日だけを押して追加できる
   await expect(calendar(page).getByRole('button', { name: /にタスクを追加$/ })).toHaveCount(1);
   await expect(

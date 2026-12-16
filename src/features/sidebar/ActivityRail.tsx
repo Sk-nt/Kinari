@@ -7,11 +7,13 @@ import {
   GearSixIcon as Gear,
   KeyboardIcon as Keyboard,
   ListIcon as Menu,
+  MagnifyingGlassIcon as Search,
   NotebookIcon as Notebook,
 } from '../../components/icons';
 import { cx } from '../../lib/cx';
 import { sidePanelStore, useSidePanelOpen } from '../../state/sidePanel';
 import { openShortcuts } from '../../state/shortcutsStore';
+import { setPaletteOpen } from '../../state/paletteStore';
 import type { AppArea } from './area';
 import { LogoMark } from './LogoMark';
 
@@ -22,7 +24,7 @@ const AREAS: readonly { area: AppArea; to: string; label: string; icon: ReactNod
 ];
 
 const RAIL_BUTTON_CLASS =
-  'inline-flex size-10 items-center justify-center rounded-xl text-ink-muted transition-colors hover:bg-paper hover:text-ink [&_svg]:size-6';
+  'inline-flex size-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-paper [&_svg]:size-6';
 
 const MENU_ITEM_CLASS =
   'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-paper-sunken [&_svg]:size-4 [&_svg]:shrink-0';
@@ -82,6 +84,24 @@ export function ActivityRail({
             </li>
           );
         })}
+        <li className="mt-2 border-t border-line pt-3">
+          {/* タスク・ノート・予定をまとめて探す小窓（Ctrl+K と同じ） */}
+          <button
+            type="button"
+            aria-label="検索"
+            title="検索（Ctrl+K）"
+            aria-keyshortcuts="Control+K Meta+K"
+            onClick={() => {
+              onNavigate?.();
+              setPaletteOpen(true);
+            }}
+            className={RAIL_BUTTON_CLASS}
+          >
+            <span aria-hidden="true">
+              <Search />
+            </span>
+          </button>
+        </li>
       </ul>
       <Popover.Root>
         <Popover.Trigger asChild>

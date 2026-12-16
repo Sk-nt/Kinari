@@ -54,7 +54,7 @@ interface TaskCalendarViewProps {
   tasks: readonly Task[];
   statuses: readonly StatusDef[];
   label: string;
-  /** 切り替えられる範囲。先頭が最初の表示（省略すると月・週・1日） */
+  /** 切り替えられる範囲（並びの順。省略すると日・週・月で、はじめは月） */
   modes?: readonly CalendarMode[];
   /** 表示する日（外から決めるとき。タイムラインの中で使う） */
   anchor?: DateOnly;
@@ -62,9 +62,9 @@ interface TaskCalendarViewProps {
   hideControls?: boolean;
 }
 
-const MODE_LABELS: Record<CalendarMode, string> = { month: '月', week: '週', day: '1日' };
+const MODE_LABELS: Record<CalendarMode, string> = { month: '月', week: '週', day: '日' };
 const MODE_UNITS: Record<CalendarMode, string> = { month: '月', week: '週', day: '日' };
-const DEFAULT_MODES: readonly CalendarMode[] = ['month', 'week', 'day'];
+const DEFAULT_MODES: readonly CalendarMode[] = ['day', 'week', 'month'];
 
 function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -256,7 +256,8 @@ export function TaskCalendarView({
   const { openTask } = useTaskPanel();
   const now = useNow();
   const today = toDateOnly(now);
-  const [mode, setMode] = useState<CalendarMode>(modes[0] ?? 'month');
+  // はじめは月（なければ先頭の範囲）
+  const [mode, setMode] = useState<CalendarMode>(modes.includes('month') ? 'month' : (modes[0] ?? 'month'));
   const [ownAnchor, setAnchor] = useState<DateOnly>(today);
   const anchor = anchorProp ?? ownAnchor;
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);

@@ -92,16 +92,28 @@ test('矢印キーで選び、「新しいタスク」から追加ダイアロ�
   await expect(palette(page)).toBeHidden();
 });
 
-test('上部メニューの検索窓に打つと、その文字でパレットが開く。検索ボタンはない', async ({
+test('左の検索アイコンで中央に検索の小窓が開き、タスク・ノート・予定を探せる', async ({
   page,
 }) => {
-  await expect(page.getByRole('button', { name: /^検索/ })).toHaveCount(0);
-  await page.getByRole('searchbox', { name: 'タスクを検索' }).fill('見つからない言葉');
+  // 上部メニューに検索窓はない
+  await expect(page.getByRole('searchbox')).toHaveCount(0);
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.keyboard.press('q');
+  await page.keyboard.type('探すタスク');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('dialog', { name: 'タスクを追加' })).toBeHidden();
+
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('button', { name: '検索', exact: true })
+    .click();
   await expect(palette(page)).toBeVisible();
   const input = palette(page).getByRole('combobox');
   await expect(input).toBeFocused();
-  await expect(input).toHaveValue('見つからない言葉');
-  await expect(palette(page).getByText('見つかりませんでした')).toBeVisible();
+  // 何も打っていないときは、最近変えたものを出す
+  await expect(palette(page).getByRole('group', { name: '最近' })).toContainText('探すタスク');
+  await input.fill('探す');
+  await expect(palette(page).getByRole('group', { name: 'タスク' })).toContainText('探すタスク');
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('searchbox', { name: 'タスクを検索' })).toHaveValue('');
+  await expect(palette(page)).toBeHidden();
 });

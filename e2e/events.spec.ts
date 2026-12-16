@@ -45,7 +45,8 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
   await dialog(page).getByLabel('繰り返し').selectOption({ index: 3 });
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
-  await expect(page.getByText('予定「定例」を追加しました')).toBeVisible();
+  // 保存の通知は出さない（カレンダーに出ることで分かる）
+  await expect(page.getByText('予定「定例」を追加しました')).toHaveCount(0);
 
   // 週の表示：時刻の欄に置かれる
   const block = page.getByRole('button', { name: '定例、10:00〜11:30' });

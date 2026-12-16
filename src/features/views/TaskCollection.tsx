@@ -197,7 +197,7 @@ function CollectionBody({
         tags={tags.data}
         label={label}
         sorted={select !== undefined || settings.query.sorts.length > 0}
-        doneZone={hideDone}
+        hideDone={hideDone}
       />
     </Suspense>
   );

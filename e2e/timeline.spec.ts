@@ -88,7 +88,7 @@ test('タブはボード・カレンダー・タイムラインの順で、プ�
   // 期間の切り替え（1 日・2 週・1 か月）
   await expect(
     page.getByRole('group', { name: 'タイムラインの期間' }).getByRole('button'),
-  ).toHaveText(['1日', '2週', '1か月']);
+  ).toHaveText(['日', '2週', '1か月']);
   for (const name of ['2週', '1か月']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
@@ -122,7 +122,7 @@ test('2 週・1 か月は横にスクロールして、前後の日付へ続け�
 });
 
 test('1 日は時間ごとに縦に並び、時刻のないタスクは「終日」に出る', async ({ page }) => {
-  await page.getByRole('button', { name: '1日', exact: true }).click();
+  await page.getByRole('button', { name: '日', exact: true }).click();
   const region = timeline(page);
   await expect(region.getByText('終日')).toBeVisible();
   await expect(region.getByText('12:00')).toBeAttached();

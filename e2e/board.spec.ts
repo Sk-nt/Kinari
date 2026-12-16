@@ -56,9 +56,9 @@ test('はじめからボードで、ステータスごとの列にカードが�
   for (const name of ['未着手', '進行中', '保留']) {
     await expect(column(page, name)).toBeVisible();
   }
-  // 完了の列は出さず、上に「完了にする」の受け皿を出す
+  // 完了の列も「完了にする」の受け皿も出さない（完了はカードのチェックボックスで）
   await expect(column(page, '完了')).toHaveCount(0);
-  await expect(page.getByRole('region', { name: '完了にする' })).toBeVisible();
+  await expect(page.getByRole('region', { name: '完了にする' })).toHaveCount(0);
   await expect(
     column(page, '未着手').getByRole('button', { name: 'カード1', exact: true }),
   ).toBeVisible();
@@ -120,9 +120,14 @@ test('キーボードでも別の列へ動かせる', async ({ page }) => {
   ).toBeVisible();
 });
 
-test('上の「完了にする」へ入れると完了になり、「完了」へ移る', async ({ page }) => {
+test('カードのチェックボックスで完了になり、「完了」へ移る', async ({ page }) => {
   await addTask(page, '終わらせる');
-  await drag(page, card(page, '終わらせる'), page.getByRole('region', { name: '完了にする' }));
+  await page
+    .getByRole('region', { name: 'すべてのタスク' })
+    .getByRole('checkbox', { name: '「終わらせる」を完了にする' })
+    .click();
+  // チェックボックスを押しても詳細は開かない
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(
     page.getByText('「終わらせる」を完了にしました。「完了」で見られます'),
   ).toBeVisible();
@@ -262,4 +267,16 @@ test('ボードのサブタスクを右クリックすると、そのサブタ�
   await expect(todo.getByRole('button', { name: '大掃除', exact: true })).toBeVisible();
   await expect(todo.getByRole('button', { name: '窓を拭く', exact: true })).toHaveCount(0);
   await expect(todo.getByRole('button', { name: '「大掃除」のサブタスク' })).toHaveCount(0);
+});
+
+test('カードを選んで F2 を押すと、タスクの名前を変えられる', async ({ page }) => {
+  await addTask(page, '古い名前');
+  await card(page, '古い名前').focus();
+  await page.keyboard.press('F2');
+  const rename = page.getByRole('dialog', { name: 'タスクの名前を変更' });
+  await expect(rename.getByRole('textbox', { name: 'タスク名' })).toHaveValue('古い名前');
+  await rename.getByRole('textbox', { name: 'タスク名' }).fill('新しい名前');
+  await rename.getByRole('button', { name: '変更する' }).click();
+  await expect(rename).toBeHidden();
+  await expect(card(page, '新しい名前')).toBeVisible();
 });

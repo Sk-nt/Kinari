@@ -13,7 +13,7 @@ import { COLOR_STYLES } from '../../../lib/colors';
 import { cx } from '../../../lib/cx';
 import { formatDue } from '../../../lib/date';
 import { PRIORITY_COLORS, PRIORITY_LABELS } from '../../tasks/labels';
-import { reportActionError, saveTaskPatch } from '../../tasks/taskActions';
+import { reportActionError, saveTaskPatch, setTaskDone } from '../../tasks/taskActions';
 import { RecurrenceBadge } from '../../tasks/RecurrenceBadge';
 import { TaskContextMenu } from '../../tasks/TaskContextMenu';
 import { useRepositories } from '../../../state/repositoriesContext';
@@ -106,6 +106,36 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
 }
 
 const cardClass = 'flex rounded-lg bg-paper-raised p-2.5 shadow-sm ring-1 ring-line/80';
+
+/**
+ * カードの左上の完了のチェックボックス。カードを持ち上げる・開く操作とは別にする
+ * （押しても、ドラッグやダブルクリックで詳細を開く動きにならないように）
+ */
+function DoneCheckbox({ task, statuses }: { task: Task; statuses: readonly StatusDef[] }) {
+  const repositories = useRepositories();
+  const done = isTaskDone(task, statuses);
+  const name = displayTitle(task);
+  return (
+    <input
+      type="checkbox"
+      checked={done}
+      onChange={(event) => {
+        setTaskDone(repositories, task, statuses, event.target.checked);
+      }}
+      onPointerDown={(event) => {
+        event.stopPropagation();
+      }}
+      onKeyDown={(event) => {
+        event.stopPropagation();
+      }}
+      onDoubleClick={(event) => {
+        event.stopPropagation();
+      }}
+      aria-label={done ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
+      className="absolute top-3 left-2.5 z-10 size-4 cursor-pointer accent-ai"
+    />
+  );
+}
 
 /**
  * カードの下に付く、サブタスクの一覧。ボードではサブタスクを別のカードにせず、親のカードの中にまとめる。
@@ -244,10 +274,11 @@ export function BoardCard({
       >
         <div
           className={cx(
-            'overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
+            'relative overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
             'hover:shadow-md hover:ring-line',
           )}
         >
+          <DoneCheckbox task={task} statuses={statuses} />
           <div
             {...attributes}
             {...listeners}
@@ -259,7 +290,7 @@ export function BoardCard({
             onDoubleClick={() => {
               onOpen(task.id);
             }}
-            className="flex cursor-grab p-2.5 text-left active:cursor-grabbing"
+            className="flex cursor-grab p-2.5 pl-8 text-left active:cursor-grabbing"
           >
             <CardBody task={task} statuses={statuses} tags={tags} now={now} />
           </div>
@@ -284,7 +315,8 @@ export function StaticTaskCard({
 }: CardContentProps & { onOpen: (id: string) => void }) {
   return (
     <TaskContextMenu task={task}>
-      <li className="flex">
+      <li className="relative flex">
+        <DoneCheckbox task={task} statuses={statuses} />
         <button
           type="button"
           data-task-opener={task.id}
@@ -298,7 +330,7 @@ export function StaticTaskCard({
           }}
           className={cx(
             cardClass,
-            'w-full text-left transition-shadow hover:shadow-md hover:ring-line',
+            'w-full pl-8 text-left transition-shadow hover:shadow-md hover:ring-line',
           )}
         >
           <CardBody task={task} statuses={statuses} tags={tags} now={now} />
@@ -311,7 +343,7 @@ export function StaticTaskCard({
 /** ドラッグ中に指先（マウス）について動くカード */
 export function CardOverlay(props: CardContentProps) {
   return (
-    <div className={cx(cardClass, 'cursor-grabbing shadow-xl ring-ai/40')}>
+    <div className={cx(cardClass, 'cursor-grabbing pl-8 shadow-xl ring-ai/40')}>
       <CardBody {...props} />
     </div>
   );

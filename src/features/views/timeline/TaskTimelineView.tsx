@@ -70,7 +70,7 @@ import { TaskCalendarView } from '../calendar/TaskCalendarView';
 import { DayTimeline } from './DayTimeline';
 
 const RANGE_LABELS: Record<TimelineRange, string> = {
-  day: '1日',
+  day: '日',
   twoWeeks: '2週',
   month: '1か月',
 };

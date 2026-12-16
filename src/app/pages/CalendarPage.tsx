@@ -12,7 +12,6 @@ import { ErrorState, LoadingState } from '../../components/ui/States';
 import { agendaTasks } from '../../domain/agenda';
 import { calendarWeeks, shiftAnchor, type CalendarMode } from '../../domain/calendar';
 import type { DateOnly } from '../../domain/types';
-import { EventDialog } from '../../features/calendar/EventDialog';
 import { MonthGrid } from '../../features/calendar/MonthGrid';
 import { TimeGrid } from '../../features/calendar/TimeGrid';
 import { cx } from '../../lib/cx';
@@ -176,7 +175,6 @@ export function CalendarPage() {
           onShowDay={showDay}
         />
       )}
-      <EventDialog />
     </PageContainer>
   );
 }

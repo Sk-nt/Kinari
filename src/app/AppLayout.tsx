@@ -1,15 +1,20 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { GearSixIcon as Gear, ListIcon as Menu, XIcon as X } from '../components/icons';
-import { useRef, useState } from 'react';
+import {
+  GearSixIcon as Gear,
+  ListIcon as Menu,
+  MagnifyingGlassIcon as MagnifyingGlass,
+  XIcon as X,
+} from '../components/icons';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/States';
 import { Toaster } from '../components/ui/Toaster';
 import { CommandPalette } from '../features/command-palette/CommandPalette';
-import { SearchField } from '../features/command-palette/SearchField';
 import { usePaletteShortcut } from '../features/command-palette/usePaletteShortcut';
 import { ShortcutsDialog } from '../features/shortcuts/ShortcutsDialog';
 import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut';
+import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
@@ -23,8 +28,15 @@ import { useMediaQuery } from '../state/media';
 import { useTaskPanel } from '../state/taskPanel';
 
 import { cx } from '../lib/cx';
+import { setPaletteOpen } from '../state/paletteStore';
+import { useEventDialog } from '../state/eventDialog';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { HeaderSlotProvider } from './headerSlot';
+
+// 予定の小窓は、開くときにだけ読み込む（検索やサイドパネルから、どの画面でも開ける）
+const EventDialog = lazy(() =>
+  import('../features/calendar/EventDialog').then((m) => ({ default: m.EventDialog })),
+);
 
 /** クイックカレンダーを出す横幅（一覧の幅を確保するため、広い画面だけ） */
 const QUICK_CALENDAR_QUERY = '(min-width: 1440px)';
@@ -134,7 +146,17 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
             noTabs ? 'shrink-0' : 'flex-1 basis-0',
           )}
         >
-          <SearchField />
+          <button
+            type="button"
+            aria-label="検索"
+            title="検索"
+            onClick={() => {
+              setPaletteOpen(true);
+            }}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink md:hidden"
+          >
+            <MagnifyingGlass aria-hidden="true" className="size-5" />
+          </button>
           <Link
             to="/settings"
             aria-label="設定"
@@ -158,17 +180,14 @@ export function AppLayout() {
   const taskOpen = useTaskPanel().openTaskId !== null;
   useQuickAddShortcut();
   usePaletteShortcut();
+  const eventDialogOpen = useEventDialog().target !== null;
   useShortcutsShortcut();
   useApplyTheme();
   // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
   const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
   const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
-  // 設定とカレンダーの画面では、右のクイックカレンダーを出さない
-  const quickCalendar =
-    wide &&
-    !editingNote &&
-    location.pathname !== '/settings' &&
-    !location.pathname.startsWith('/calendar');
+  // 設定の画面では、右のクイックカレンダーを出さない
+  const quickCalendar = wide && !editingNote && location.pathname !== '/settings';
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     // 画面全体はスクロールさせず、中身の領域だけをスクロールする（タスクの画面は、さらに一覧の中だけ）
@@ -211,7 +230,7 @@ export function AppLayout() {
       </div>
 
       {/* 右のクイックカレンダー。一覧の幅を確保するため、横幅 1440px 以上のときだけ出す。
-          ノートを編集しているとき（右にノートの設定を出す）、設定・カレンダーの画面では出さない */}
+          ノートを編集しているとき（右にノートの設定を出す）と設定の画面では出さない */}
       {quickCalendar && (
         <div className="h-full w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6">
           <QuickCalendar />
@@ -222,6 +241,12 @@ export function AppLayout() {
       <QuickAddDialog />
       <CommandPalette />
       <ShortcutsDialog />
+      <TaskRenameDialog />
+      {eventDialogOpen && (
+        <Suspense fallback={null}>
+          <EventDialog />
+        </Suspense>
+      )}
       <Toaster hidden={taskOpen} />
     </div>
   );

@@ -5,12 +5,10 @@ import {
   MouseSensor,
   TouchSensor,
   closestCorners,
-  pointerWithin,
   useDroppable,
   useSensor,
   useSensors,
   type Announcements,
-  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
   type UniqueIdentifier,
@@ -21,9 +19,8 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { useMemo, useRef, useState, type CSSProperties } from 'react';
-import { Link } from 'react-router';
 import { ColorBadge } from '../../../components/ColorBadge';
-import { ArrowUpIcon as ArrowUp, CheckCircleIcon as CheckCircle } from '../../../components/icons';
+import { ArrowUpIcon as ArrowUp } from '../../../components/icons';
 import {
   groupTasksByStatus,
   planCardMove,
@@ -36,12 +33,11 @@ import { cx } from '../../../lib/cx';
 import { useNow } from '../../../state/clock';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { useTaskPanel } from '../../../state/taskPanel';
-import { saveTaskPatch, setTaskDone } from '../../tasks/taskActions';
+import { saveTaskPatch } from '../../tasks/taskActions';
 import { BoardCard, CardOverlay } from './BoardCard';
 
 const COLUMN_PREFIX = 'column:';
 /** 「完了にする」の受け皿（完了を隠す画面で、完了の列の代わりに上に出す） */
-const DONE_ZONE_ID = 'done-zone';
 const NO_SUBTASKS: readonly Task[] = [];
 
 interface TaskBoardViewProps {
@@ -51,8 +47,8 @@ interface TaskBoardViewProps {
   label: string;
   /** ビューで並び替えをしているか（していれば、列の中の順番は変えられない） */
   sorted?: boolean;
-  /** 完了の列を出さず、上に「完了にする」の受け皿を出す（完了したタスクを隠す画面） */
-  doneZone?: boolean;
+  /** 完了の列を出さない（完了したタスクを隠す画面。完了はカードのチェックボックスで） */
+  hideDone?: boolean;
 }
 
 interface DropTarget {
@@ -73,49 +69,6 @@ function locate(columns: readonly Column[], id: UniqueIdentifier): DropTarget | 
     if (index !== -1) return { statusId: column.status.id, index };
   }
   return null;
-}
-
-/**
- * 「完了にする」の受け皿は、ポインタが実際に上にあるときだけ選ぶ（近くの列の端と取り違えないように）。
- * それ以外は、これまでどおり列とカードのいちばん近い角で決める
- */
-const detectWithDoneZone: CollisionDetection = (args) => {
-  const zone = pointerWithin({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((c) => c.id === DONE_ZONE_ID),
-  });
-  if (zone.length > 0) return zone;
-  return closestCorners({
-    ...args,
-    droppableContainers: args.droppableContainers.filter((c) => c.id !== DONE_ZONE_ID),
-  });
-};
-
-/** ボードの上の「完了にする」の受け皿。カードを入れると完了になり、この画面から消えて「完了」へ移る */
-function DoneZone({ dragging }: { dragging: boolean }) {
-  const { setNodeRef, isOver } = useDroppable({ id: DONE_ZONE_ID });
-  return (
-    <div
-      ref={setNodeRef}
-      role="region"
-      aria-label="完了にする"
-      className={cx(
-        'mb-3 flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 text-sm transition-colors',
-        isOver
-          ? 'border-emerald-700 bg-emerald-50 text-emerald-800'
-          : dragging
-            ? 'border-emerald-700/60 text-ink'
-            : 'border-line text-ink-muted',
-      )}
-    >
-      <CheckCircle aria-hidden="true" className="size-4 shrink-0" />
-      <span>ここにカードを入れると完了</span>
-      <span aria-hidden="true">・</span>
-      <Link to="/done" className="underline underline-offset-2 hover:text-ink">
-        完了したタスクを見る
-      </Link>
-    </div>
-  );
 }
 
 function BoardColumnView({
@@ -217,7 +170,7 @@ export function TaskBoardView({
   tags,
   label,
   sorted = false,
-  doneZone = false,
+  hideDone = false,
 }: TaskBoardViewProps) {
   const repositories = useRepositories();
   const now = useNow();
@@ -259,10 +212,10 @@ export function TaskBoardView({
     () =>
       groupTasksByStatus(
         cards,
-        doneZone ? statuses.filter((status) => status.category !== 'done') : statuses,
+        hideDone ? statuses.filter((status) => status.category !== 'done') : statuses,
         sorted,
       ),
-    [cards, statuses, sorted, doneZone],
+    [cards, statuses, sorted, hideDone],
   );
 
   const sensors = useSensors(
@@ -282,7 +235,6 @@ export function TaskBoardView({
     return task === undefined || task.title === '' ? '無題' : task.title;
   };
   const placeOf = (id: UniqueIdentifier) => {
-    if (id === DONE_ZONE_ID) return '「完了にする」';
     const target = locate(columns, id);
     const column = columns.find((c) => c.status.id === target?.statusId);
     if (!target || !column) return '';
@@ -308,11 +260,6 @@ export function TaskBoardView({
   function handleDragEnd({ active, over }: DragEndEvent) {
     setActiveId(null);
     if (!over) return;
-    if (over.id === DONE_ZONE_ID) {
-      const task = tasks.find((t) => t.id === String(active.id));
-      if (task) setTaskDone(repositories, task, statuses, true);
-      return;
-    }
     const target = locate(columns, over.id);
     if (!target) return;
     const id = String(active.id);
@@ -327,7 +274,7 @@ export function TaskBoardView({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={doneZone ? detectWithDoneZone : closestCorners}
+      collisionDetection={closestCorners}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {
@@ -341,7 +288,6 @@ export function TaskBoardView({
         },
       }}
     >
-      {doneZone && <DoneZone dragging={activeId !== null} />}
       {/* 横にスクロールしなくても全部の列が見えるよう、画面幅に合わせて並べる。
           スマホは縦に積み、タブレットは 2 列、PC はステータスの数だけ横に並べる */}
       <div

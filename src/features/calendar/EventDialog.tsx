@@ -15,7 +15,7 @@ import { cx } from '../../lib/cx';
 import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
 import { useEvents } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
-import { showToast, showUndoToast } from '../../state/toastStore';
+import { showUndoToast } from '../../state/toastStore';
 
 const PRESETS: RecurrencePreset[] = [
   'daily',
@@ -136,13 +136,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       recurrenceUntil: values.preset === '' || values.until === '' ? null : values.until,
     };
     try {
-      if (editing) {
-        await repositories.events.update(editing.id, input);
-        showToast({ message: `予定「${eventTitle(input)}」を保存しました` });
-      } else {
-        await repositories.events.create(input);
-        showToast({ message: `予定「${eventTitle(input)}」を追加しました` });
-      }
+      // 保存できたことは、カレンダーに出ることで分かるので通知は出さない
+      if (editing) await repositories.events.update(editing.id, input);
+      else await repositories.events.create(input);
       close();
     } catch (caught: unknown) {
       setError(
@@ -313,8 +309,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
               />
               <span
                 className={cx(
-                  'block size-6 rounded-full ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
-                  COLOR_STYLES[token].dot,
+                  // カレンダーの帯と同じ色で見せる
+                  'block size-6 rounded-full ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
+                  COLOR_STYLES[token].bar,
                 )}
               />
             </label>
