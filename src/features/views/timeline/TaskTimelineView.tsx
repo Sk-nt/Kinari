@@ -17,13 +17,31 @@ import {
   type UniqueIdentifier,
 } from '@dnd-kit/core';
 import * as Popover from '@radix-ui/react-popover';
-import { addDays, format } from 'date-fns';
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  startOfMonth,
+} from 'date-fns';
 import { ja } from 'date-fns/locale/ja';
 import {
   CaretLeftIcon as ChevronLeft,
   CaretRightIcon as ChevronRight,
 } from '../../../components/icons';
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react';
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useImperativeHandle,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type Ref,
+} from 'react';
 import { Button } from '../../../components/ui/Button';
 import { layoutWeek, moveTaskDates, taskSpan, type WeekSegment } from '../../../domain/calendar';
 import { activeProjects } from '../../../domain/projects';
@@ -31,9 +49,11 @@ import { isTaskDone, type TaskPatch } from '../../../domain/task';
 import {
   NO_PROJECT,
   TIMELINE_RANGES,
+  daysBetween,
+  periodStart,
   resizeTaskDates,
+  scrollSpan,
   shiftTimeline,
-  timelineDays,
   type TimelineRange,
 } from '../../../domain/timeline';
 import { taskColor } from '../../../domain/taskColor';
@@ -46,17 +66,14 @@ import { useRepositories } from '../../../state/repositoriesContext';
 import { useTaskPanel } from '../../../state/taskPanel';
 import { saveTaskPatch } from '../../tasks/taskActions';
 import { TaskContextMenu } from '../../tasks/TaskContextMenu';
+import { TaskCalendarView } from '../calendar/TaskCalendarView';
+import { DayTimeline } from './DayTimeline';
 
 const RANGE_LABELS: Record<TimelineRange, string> = {
+  day: '1日',
   twoWeeks: '2週',
   month: '1か月',
-  quarter: '3か月',
 };
-/**
- * 1 日の列の最小の幅（rem）。PC の幅では横スクロールが出ない細さにする
- * （スクロールする枠の中では、キーボードで動かすと帯ではなく枠がスクロールしてしまうため）
- */
-const DAY_MIN_WIDTH: Record<TimelineRange, number> = { twoWeeks: 2, month: 1, quarter: 0.4 };
 const LABEL_WIDTH = 10;
 /** 帯の幅がこれ（px）より狭いと、タイトルを帯の右に出す */
 const NARROW_BAR_WIDTH = 56;
@@ -358,7 +375,27 @@ interface TaskTimelineViewProps {
   projectId: string | null;
 }
 
-/** プロジェクトごとに行を分けたタイムライン。帯のドラッグで日付・プロジェクトを、端のつまみで期間を変えられる */
+type ScrollRange = Exclude<TimelineRange, 'day'>;
+
+/** 画面の幅に入れる日数（この日数がちょうど入る幅を 1 日の幅にする） */
+const VISIBLE_DAYS: Record<ScrollRange, number> = { twoWeeks: 14, month: 31 };
+/** 1 日の列の最小の幅（px）。狭い画面ではこれより細くせず、横にスクロールする */
+const MIN_DAY_PX: Record<ScrollRange, number> = { twoWeeks: 40, month: 24 };
+
+/** 横にスクロールする表示を、外（操作のボタン）から動かす */
+interface ScrollHandle {
+  /** 前・次の期間へ */
+  step: (direction: number) => void;
+  /** その日が左端に来るようにする */
+  goTo: (date: DateOnly) => void;
+  /** いま左端に見えている日 */
+  visibleDate: () => DateOnly;
+}
+
+/**
+ * タイムライン。期間は 1 日（時間ごとに縦）・2 週・1 か月（前後へ続けて横にスクロール）。
+ * プロジェクトのページの 1 か月は、週ごとに行を分けたカレンダーの形にする
+ */
 export function TaskTimelineView({
   tasks,
   statuses,
@@ -366,21 +403,305 @@ export function TaskTimelineView({
   label,
   projectId,
 }: TaskTimelineViewProps) {
+  const { openTask } = useTaskPanel();
+  const now = useNow();
+  const today = toDateOnly(now);
+  const [range, setRange] = useState<TimelineRange>('month');
+  // 1 日・カレンダーの形で表示する日。横にスクロールする表示では、最初に見せる日
+  const [anchor, setAnchor] = useState<DateOnly>(today);
+  const [scrollTitle, setScrollTitle] = useState('');
+  const scrollRef = useRef<ScrollHandle>(null);
+
+  const calendarMonth = projectId !== null && range === 'month';
+  const scrolling = range !== 'day' && !calendarMonth;
+  const anchorDate = parseDateOnly(anchor);
+  const title = scrolling
+    ? scrollTitle
+    : range === 'day'
+      ? format(anchorDate, 'yyyy年M月d日(E)', { locale: ja })
+      : format(anchorDate, 'yyyy年M月', { locale: ja });
+  const unit = range === 'day' ? '日' : range === 'twoWeeks' ? '2週' : '月';
+
+  function step(direction: number) {
+    if (scrolling) scrollRef.current?.step(direction);
+    else setAnchor(shiftTimeline(anchor, range, direction));
+  }
+
+  function changeRange(next: TimelineRange) {
+    // 横にスクロールしていたら、いま見ている日を引き継ぐ
+    if (scrolling && scrollRef.current) setAnchor(scrollRef.current.visibleDate());
+    setRange(next);
+  }
+
+  return (
+    <div className="space-y-3">
+      <div
+        role="group"
+        aria-label="タイムラインの操作"
+        className="flex flex-wrap items-center gap-2"
+      >
+        <div className="flex items-center gap-1">
+          <Button
+            variant="ghost"
+            className="px-2"
+            aria-label={`前の${unit}`}
+            onClick={() => {
+              step(-1);
+            }}
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (scrolling) scrollRef.current?.goTo(periodStart(today, range));
+              else setAnchor(today);
+            }}
+          >
+            今日
+          </Button>
+          <Button
+            variant="ghost"
+            className="px-2"
+            aria-label={`次の${unit}`}
+            onClick={() => {
+              step(1);
+            }}
+          >
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Button>
+        </div>
+        <h2 aria-live="polite" className="text-base font-medium text-ink">
+          {title}
+        </h2>
+        <div
+          role="group"
+          aria-label="タイムラインの期間"
+          className="ml-auto flex gap-0.5 rounded-md bg-paper-sunken p-0.5"
+        >
+          {TIMELINE_RANGES.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={range === value}
+              onClick={() => {
+                changeRange(value);
+              }}
+              className={cx(
+                'inline-flex min-h-8 items-center rounded px-3 text-xs transition-colors',
+                range === value
+                  ? 'bg-paper-raised text-ink shadow-sm ring-1 ring-line'
+                  : 'text-ink-muted hover:text-ink',
+              )}
+            >
+              {RANGE_LABELS[value]}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {range === 'day' ? (
+        <DayTimeline
+          tasks={tasks}
+          statuses={statuses}
+          date={anchor}
+          label={label}
+          now={now}
+          onOpen={openTask}
+        />
+      ) : calendarMonth ? (
+        <TaskCalendarView
+          tasks={tasks}
+          statuses={statuses}
+          label={label}
+          modes={['month']}
+          anchor={anchor}
+          hideControls
+        />
+      ) : (
+        <ScrollTimeline
+          key={range}
+          ref={scrollRef}
+          range={range}
+          initialAnchor={anchor}
+          onTitle={setScrollTitle}
+          tasks={tasks}
+          statuses={statuses}
+          projects={projects}
+          label={label}
+          projectId={projectId}
+        />
+      )}
+    </div>
+  );
+}
+
+function scrollTitleOf(range: ScrollRange, first: DateOnly, last: DateOnly): string {
+  const firstDate = parseDateOnly(first);
+  if (range === 'month') {
+    // 見えている範囲の真ん中の日の月
+    const lastDate = parseDateOnly(last);
+    const middle = new Date((firstDate.getTime() + lastDate.getTime()) / 2);
+    return format(middle, 'yyyy年M月', { locale: ja });
+  }
+  return `${format(firstDate, 'yyyy年M月d日', { locale: ja })}〜${format(
+    parseDateOnly(last),
+    first.slice(0, 4) === last.slice(0, 4) ? 'M月d日' : 'yyyy年M月d日',
+    { locale: ja },
+  )}`;
+}
+
+/** 前・後ろへ 1 期間分、描く範囲を広げる */
+function extendStart(start: DateOnly, range: ScrollRange): DateOnly {
+  const date = parseDateOnly(start);
+  return toDateOnly(range === 'twoWeeks' ? addDays(date, -14) : startOfMonth(addMonths(date, -1)));
+}
+
+function extendEnd(end: DateOnly, range: ScrollRange): DateOnly {
+  const date = parseDateOnly(end);
+  return toDateOnly(range === 'twoWeeks' ? addDays(date, 14) : endOfMonth(addMonths(date, 1)));
+}
+
+/** プロジェクトごとに行を分け、日付を横に続けて流すタイムライン。帯のドラッグで日付・プロジェクトを、端のつまみで期間を変えられる */
+function ScrollTimeline({
+  ref,
+  range,
+  initialAnchor,
+  onTitle,
+  tasks,
+  statuses,
+  projects,
+  label,
+  projectId,
+}: TaskTimelineViewProps & {
+  ref: Ref<ScrollHandle>;
+  range: ScrollRange;
+  initialAnchor: DateOnly;
+  onTitle: (title: string) => void;
+}) {
   const repositories = useRepositories();
   const { openTask } = useTaskPanel();
   const now = useNow();
   const today = toDateOnly(now);
   const nowRatio = (now.getHours() * 60 + now.getMinutes()) / (24 * 60);
   const hintId = useId();
-  const [range, setRange] = useState<TimelineRange>('month');
-  const [anchor, setAnchor] = useState<DateOnly>(today);
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   // 掴んだときにポインター（キーボードなら帯）の下にあった日
   const fromRef = useRef<DateOnly | null>(null);
 
-  const days = useMemo(() => timelineDays(anchor, range), [anchor, range]);
-  const first = days[0] ?? anchor;
-  const last = days[days.length - 1] ?? anchor;
+  // 描いておく日の範囲。端に近づいたら広げる
+  const [span, setSpan] = useState(() => scrollSpan(initialAnchor, range));
+  const days = useMemo(() => daysBetween(span.start, span.end), [span]);
+
+  // 1 日の幅：画面の幅に、2 週なら 14 日、1 か月なら 31 日がちょうど入る幅
+  const regionRef = useRef<HTMLDivElement>(null);
+  const [viewWidth, setViewWidth] = useState(0);
+  const labelPx = LABEL_WIDTH * 16;
+  const dayPx =
+    viewWidth > 0
+      ? Math.max(MIN_DAY_PX[range], (viewWidth - labelPx) / VISIBLE_DAYS[range])
+      : MIN_DAY_PX[range];
+  // 次に描いたあとに合わせるスクロールの位置（その日を左端へ、または今の位置からずらす）
+  const pendingRef = useRef<{ date: DateOnly } | { shift: number } | null>({
+    date: periodStart(initialAnchor, range),
+  });
+
+  const indexOf = (date: DateOnly) =>
+    differenceInCalendarDays(parseDateOnly(date), parseDateOnly(span.start));
+
+  /** いま左端に見えている日の番号と、見えている日数 */
+  function visibleRange() {
+    const element = regionRef.current;
+    const first = element ? Math.round(element.scrollLeft / dayPx) : 0;
+    const count = element ? Math.max(1, Math.floor((element.clientWidth - labelPx) / dayPx)) : 1;
+    return { first: Math.min(first, days.length - 1), count };
+  }
+
+  function reportTitle() {
+    const { first, count } = visibleRange();
+    const from = days[first] ?? span.start;
+    const to = days[Math.min(first + count - 1, days.length - 1)] ?? span.end;
+    onTitle(scrollTitleOf(range, from, to));
+  }
+
+  // 幅を測る。幅が変わったら、いま見ている日を左端のまま保つ
+  const measure = useEffectEvent((element: HTMLElement) => {
+    const width = element.clientWidth;
+    if (width === viewWidth) return;
+    if (viewWidth > 0) pendingRef.current ??= { date: days[visibleRange().first] ?? span.start };
+    setViewWidth(width);
+  });
+  useEffect(() => {
+    const element = regionRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(() => {
+      measure(element);
+    });
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  useLayoutEffect(() => {
+    const element = regionRef.current;
+    const pending = pendingRef.current;
+    if (!element || viewWidth === 0) return;
+    if (pending !== null) {
+      pendingRef.current = null;
+      if ('date' in pending) element.scrollLeft = Math.max(0, indexOf(pending.date)) * dayPx;
+      else element.scrollLeft += pending.shift;
+    }
+    reportTitle();
+  });
+
+  function handleScroll() {
+    const element = regionRef.current;
+    if (!element || pendingRef.current !== null) return;
+    reportTitle();
+    const periodPx = VISIBLE_DAYS[range] * dayPx;
+    if (element.scrollLeft < periodPx) {
+      // 左の端に近づいたら、前へ 1 期間分を足し、見ている位置がずれないようにする
+      const start = extendStart(span.start, range);
+      pendingRef.current = {
+        shift: differenceInCalendarDays(parseDateOnly(span.start), parseDateOnly(start)) * dayPx,
+      };
+      setSpan({ start, end: span.end });
+    } else if (element.scrollLeft + element.clientWidth > element.scrollWidth - periodPx) {
+      pendingRef.current = { shift: 0 };
+      setSpan({ start: span.start, end: extendEnd(span.end, range) });
+    }
+  }
+
+  function goTo(date: DateOnly) {
+    const element = regionRef.current;
+    if (!element) return;
+    const index = indexOf(date);
+    const margin = VISIBLE_DAYS[range] * 2;
+    if (index >= margin && index <= days.length - margin) {
+      element.scrollLeft = index * dayPx;
+      return;
+    }
+    // 描いている範囲から遠い日は、その日のまわりを描き直す
+    pendingRef.current = { date };
+    setSpan(scrollSpan(date, range));
+  }
+
+  useImperativeHandle(ref, () => ({
+    step(direction) {
+      const { first, count } = visibleRange();
+      const from = days[first] ?? span.start;
+      if (range === 'twoWeeks') {
+        goTo(toDateOnly(addDays(parseDateOnly(periodStart(from, range)), direction * 14)));
+        return;
+      }
+      // 1 か月：見えている真ん中の日の月の、前・次の月の 1 日へ
+      const middle = days[Math.min(first + Math.floor(count / 2), days.length - 1)] ?? from;
+      goTo(shiftTimeline(middle, range, direction));
+    },
+    goTo,
+    visibleDate: () => days[visibleRange().first] ?? span.start,
+  }));
 
   const rows = useMemo<Row[]>(() => {
     const toRow = (project: Project): Row => ({
@@ -415,15 +736,6 @@ export function TaskTimelineView({
     () => new Map(rows.map((row) => [row.key, layoutWeek(days, tasksByRow.get(row.key) ?? [])])),
     [rows, days, tasksByRow],
   );
-
-  const title =
-    range === 'month'
-      ? format(parseDateOnly(first), 'yyyy年M月', { locale: ja })
-      : `${format(parseDateOnly(first), 'yyyy年M月d日', { locale: ja })}〜${format(
-          parseDateOnly(last),
-          first.slice(0, 4) === last.slice(0, 4) ? 'M月d日' : 'yyyy年M月d日',
-          { locale: ja },
-        )}`;
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
@@ -463,7 +775,6 @@ export function TaskTimelineView({
   // キーボードで動かしたときの読み上げと、行が変わったあとに戻すフォーカス
   const [message, setMessage] = useState('');
   const focusAfterRef = useRef<string | null>(null);
-  const regionRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const id = focusAfterRef.current;
     if (id === null) return;
@@ -556,76 +867,10 @@ export function TaskTimelineView({
   }
 
   const activeTask = activeTaskId === null ? undefined : tasks.find((t) => t.id === activeTaskId);
-  const gridColumns = `${String(LABEL_WIDTH)}rem repeat(${String(days.length)}, minmax(0, 1fr))`;
-  const minWidth = `${String(LABEL_WIDTH + days.length * DAY_MIN_WIDTH[range])}rem`;
-  const unit = range === 'twoWeeks' ? '2週' : range === 'month' ? '月' : '3か月';
+  const gridColumns = `${String(LABEL_WIDTH)}rem repeat(${String(days.length)}, ${String(dayPx)}px)`;
 
   return (
-    <div className="space-y-3">
-      <div
-        role="group"
-        aria-label="タイムラインの操作"
-        className="flex flex-wrap items-center gap-2"
-      >
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            className="px-2"
-            aria-label={`前の${unit}`}
-            onClick={() => {
-              setAnchor(shiftTimeline(anchor, range, -1));
-            }}
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setAnchor(today);
-            }}
-          >
-            今日
-          </Button>
-          <Button
-            variant="ghost"
-            className="px-2"
-            aria-label={`次の${unit}`}
-            onClick={() => {
-              setAnchor(shiftTimeline(anchor, range, 1));
-            }}
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-        <h2 aria-live="polite" className="text-base font-medium text-ink">
-          {title}
-        </h2>
-        <div
-          role="group"
-          aria-label="タイムラインの期間"
-          className="ml-auto flex gap-0.5 rounded-md bg-paper-sunken p-0.5"
-        >
-          {TIMELINE_RANGES.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={range === value}
-              onClick={() => {
-                setRange(value);
-              }}
-              className={cx(
-                'inline-flex min-h-8 items-center rounded px-3 text-xs transition-colors',
-                range === value
-                  ? 'bg-paper-raised text-ink shadow-sm ring-1 ring-line'
-                  : 'text-ink-muted hover:text-ink',
-              )}
-            >
-              {RANGE_LABELS[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-
+    <>
       <DndContext
         sensors={sensors}
         collisionDetection={collisionDetection}
@@ -654,9 +899,10 @@ export function TaskTimelineView({
           role="region"
           aria-label={`${label}のタイムライン`}
           tabIndex={0}
+          onScroll={handleScroll}
           className="overflow-x-auto rounded-lg border border-line bg-paper-raised focus-visible:outline-2 focus-visible:outline-ai"
         >
-          <div style={{ minWidth }}>
+          <div style={{ width: `calc(${String(LABEL_WIDTH)}rem + ${String(days.length * dayPx)}px)` }}>
             <div
               aria-hidden="true"
               style={{ gridTemplateColumns: gridColumns }}
@@ -665,7 +911,6 @@ export function TaskTimelineView({
               <div className="sticky left-0 z-20 border-r border-line bg-paper-raised" />
               {days.map((date) => {
                 const day = parseDateOnly(date);
-                const showNumber = range !== 'quarter' || day.getDate() === 1 || day.getDay() === 1;
                 return (
                   <div
                     key={date}
@@ -683,10 +928,8 @@ export function TaskTimelineView({
                       </span>
                     ) : (
                       <span className="inline-flex h-6 items-center">
-                        {showNumber &&
-                          (day.getDate() === 1 && range === 'twoWeeks'
-                            ? format(day, 'M/d')
-                            : String(day.getDate()))}
+                        {/* 月の初めは月も出す（横に続けて流すので、月の変わり目がわかるように） */}
+                        {day.getDate() === 1 ? format(day, 'M/d') : String(day.getDate())}
                       </span>
                     )}
                   </div>
@@ -774,6 +1017,6 @@ export function TaskTimelineView({
           )}
         </DragOverlay>
       </DndContext>
-    </div>
+    </>
   );
 }

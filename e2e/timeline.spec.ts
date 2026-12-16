@@ -85,8 +85,13 @@ test('タブはボード・カレンダー・タイムラインの順で、プ�
     row(page, 'プロジェクトなし').getByRole('button', { name: /^見積もり/ }),
   ).toHaveCount(0);
 
-  // 期間の切り替え
-  for (const name of ['2週', '3か月', '1か月']) {
+  // 期間の切り替え（1 日・2 週・1 か月）
+  await expect(page.getByRole('group', { name: 'タイムラインの期間' }).getByRole('button')).toHaveText([
+    '1日',
+    '2週',
+    '1か月',
+  ]);
+  for (const name of ['2週', '1か月']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
       'aria-pressed',
@@ -94,6 +99,51 @@ test('タブはボード・カレンダー・タイムラインの順で、プ�
     );
     await expect(row(page, '引っ越し').getByRole('button', { name: /^見積もり/ })).toBeVisible();
   }
+});
+
+test('2 週・1 か月は横にスクロールして、前後の日付へ続けて移れる', async ({ page }) => {
+  const region = timeline(page);
+  const heading = page.getByRole('group', { name: 'タイムラインの操作' }).getByRole('heading');
+  const first = await heading.textContent();
+  // 右へスクロールすると、見出しの月が変わる（端に来たら先の日付を足していく）
+  for (let i = 0; i < 4; i += 1) {
+    await region.evaluate((element) => {
+      element.scrollLeft += element.clientWidth;
+    });
+  }
+  await expect(heading).not.toHaveText(first ?? '');
+  // 「今日」で戻る
+  await page.getByRole('button', { name: '今日', exact: true }).click();
+  await expect(heading).toHaveText(first ?? '');
+  await expect(row(page, '引っ越し').getByRole('button', { name: /^見積もり/ })).toBeInViewport();
+  // 「前の月」「次の月」でも動く
+  await page.getByRole('button', { name: '次の月' }).click();
+  await expect(heading).not.toHaveText(first ?? '');
+  await page.getByRole('button', { name: '前の月' }).click();
+  await expect(heading).toHaveText(first ?? '');
+});
+
+test('1 日は時間ごとに縦に並び、時刻のないタスクは「終日」に出る', async ({ page }) => {
+  await page.getByRole('button', { name: '1日', exact: true }).click();
+  const region = timeline(page);
+  await expect(region.getByText('終日')).toBeVisible();
+  await expect(region.getByText('12:00')).toBeAttached();
+  await region.getByRole('button', { name: '見積もり' }).click();
+  await expect(
+    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
+  ).toHaveValue('見積もり');
+});
+
+test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({ page }) => {
+  await (await menu(page)).getByRole('link', { name: /引っ越し/ }).click();
+  await page.getByRole('button', { name: 'タイムライン', exact: true }).click();
+  await page.getByRole('button', { name: '1か月', exact: true }).click();
+  const calendar = page.getByRole('region', { name: '引っ越しのカレンダー' });
+  await expect(calendar).toBeVisible();
+  await expect(calendar.getByRole('button', { name: /^見積もり/ })).toBeVisible();
+  // 2 週に戻すと、横に流れるタイムライン
+  await page.getByRole('button', { name: '2週', exact: true }).click();
+  await expect(page.getByRole('region', { name: '引っ越しのタイムライン' })).toBeVisible();
 });
 
 test('日付のないタスクは行に件数が出て、押すと一覧から開ける', async ({ page }) => {

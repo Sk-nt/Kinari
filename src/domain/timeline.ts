@@ -3,30 +3,56 @@ import { parseDateOnly, toDateOnly, WEEK_STARTS_ON } from '../lib/date';
 import { taskSpan } from './calendar';
 import type { DateOnly, Task } from './types';
 
-/** タイムラインの表示期間 */
-export type TimelineRange = 'twoWeeks' | 'month' | 'quarter';
+/** タイムラインの表示期間。1 日は時間ごとの縦の表示、2 週・1 か月は前後へ続けて横にスクロールできる */
+export type TimelineRange = 'day' | 'twoWeeks' | 'month';
 
-export const TIMELINE_RANGES: readonly TimelineRange[] = ['twoWeeks', 'month', 'quarter'];
+export const TIMELINE_RANGES: readonly TimelineRange[] = ['day', 'twoWeeks', 'month'];
 
-/** 表示する日付（連続した日）。2 週は基準日の週の始まりから 14 日、1 か月・3 か月は基準日の月の 1 日から */
-export function timelineDays(anchor: DateOnly, range: TimelineRange): DateOnly[] {
+/** 期間の始まり（1 日はその日、2 週は週の始まり、1 か月は月の 1 日） */
+export function periodStart(anchor: DateOnly, range: TimelineRange): DateOnly {
   const date = parseDateOnly(anchor);
-  const first =
-    range === 'twoWeeks' ? startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON }) : startOfMonth(date);
+  if (range === 'day') return anchor;
+  return toDateOnly(
+    range === 'twoWeeks' ? startOfWeek(date, { weekStartsOn: WEEK_STARTS_ON }) : startOfMonth(date),
+  );
+}
+
+/** 表示する日付（連続した日）。1 日はその日だけ、2 週は週の始まりから 14 日、1 か月はその月 */
+export function timelineDays(anchor: DateOnly, range: TimelineRange): DateOnly[] {
+  const first = parseDateOnly(periodStart(anchor, range));
   const last =
-    range === 'twoWeeks'
-      ? addDays(first, 13)
-      : endOfMonth(range === 'month' ? first : addMonths(first, 2));
+    range === 'day' ? first : range === 'twoWeeks' ? addDays(first, 13) : endOfMonth(first);
+  return daysBetween(toDateOnly(first), toDateOnly(last));
+}
+
+/** from から to までの日（両端を含む） */
+export function daysBetween(from: DateOnly, to: DateOnly): DateOnly[] {
   const days: DateOnly[] = [];
-  for (let day = first; day <= last; day = addDays(day, 1)) days.push(toDateOnly(day));
+  const last = parseDateOnly(to);
+  for (let day = parseDateOnly(from); day <= last; day = addDays(day, 1)) days.push(toDateOnly(day));
   return days;
 }
 
-/** 前・次の期間の基準日（表示している期間の長さだけ動かす） */
+/** 前・次の期間の始まり（表示している期間の長さだけ動かす） */
 export function shiftTimeline(anchor: DateOnly, range: TimelineRange, step: number): DateOnly {
-  const date = parseDateOnly(anchor);
+  const date = parseDateOnly(periodStart(anchor, range));
+  if (range === 'day') return toDateOnly(addDays(date, step));
   if (range === 'twoWeeks') return toDateOnly(addDays(date, step * 14));
-  return toDateOnly(addMonths(startOfMonth(date), step * (range === 'month' ? 1 : 3)));
+  return toDateOnly(addMonths(date, step));
+}
+
+/**
+ * 横にスクロールする表示で、先に描いておく範囲。基準日の期間の前に before 期間分、後ろに after 期間分
+ */
+export function scrollSpan(
+  anchor: DateOnly,
+  range: Exclude<TimelineRange, 'day'>,
+  before = 2,
+  after = 3,
+): { start: DateOnly; end: DateOnly } {
+  const start = shiftTimeline(anchor, range, -before);
+  const end = toDateOnly(addDays(parseDateOnly(shiftTimeline(anchor, range, after + 1)), -1));
+  return { start, end };
 }
 
 /** プロジェクトの行のキー（プロジェクトなしは NO_PROJECT） */

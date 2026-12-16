@@ -40,7 +40,7 @@ import type { ID, Note, NoteFolder } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
-import { showToast } from '../../state/toastStore';
+import { showToast, showUndoToast } from '../../state/toastStore';
 import { reportActionError } from '../tasks/taskActions';
 import {
   FolderActionDialogs,
@@ -308,6 +308,26 @@ export function NoteBoard({
     };
   }, []);
 
+  /** ノートを消し、「元に戻す」で中身ごと戻せるようにする */
+  function removeWithUndo(removing: readonly Note[]) {
+    if (removing.length === 0) return;
+    Promise.all(removing.map((note) => repositories.notes.remove(note.id)))
+      .then(() => {
+        selectIds([]);
+        const name =
+          removing.length === 1 && removing[0]
+            ? `ノート「${noteTitle(removing[0])}」`
+            : `${String(removing.length)} 件のノート`;
+        showUndoToast(`${name}を削除しました`, async () => {
+          await repositories.notes.restore(removing);
+          selectIds(removing.map((note) => note.id));
+        });
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, 'ノートを削除できませんでした。もう一度お試しください');
+      });
+  }
+
   /** コピー・切り取りしたノートを、いま開いているフォルダへ貼り付ける */
   function paste() {
     const clip = noteClipboard;
@@ -384,9 +404,10 @@ export function NoteBoard({
       event.preventDefault();
       paste();
     } else if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
+      // キーで消すときは確かめずに消し、「元に戻す」を出す（ボタン・メニューからは確かめる）
       if (selected.size === 0) return;
       event.preventDefault();
-      setDeletingSelection(true);
+      removeWithUndo(selectedNotes);
     } else if (
       !mod &&
       event.key === 'Enter' &&

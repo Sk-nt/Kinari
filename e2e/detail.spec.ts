@@ -34,13 +34,14 @@ test('カードをダブルクリックすると詳細が全画面で開き、UR
   await expect(panel(page)).toBeHidden();
   await openPanel(page, '企画書を書く');
   await expect(page).toHaveURL(/[?&]task=/);
-  // メモは中央に広く、ステータスなどは右の「タスクの設定」にある
-  await expect(panel(page).getByRole('textbox', { name: 'メモ（Markdown）' })).toBeVisible();
+  // 項目・メモ・サブタスクなどを 1 列にすべて並べる（開け閉めするパネルはない）
   await expect(
     panel(page)
-      .getByRole('complementary', { name: 'タスクの設定' })
+      .getByRole('region', { name: 'タスクの設定' })
       .getByLabel('ステータス', { exact: true }),
   ).toBeVisible();
+  await expect(panel(page).getByRole('textbox', { name: 'メモ（Markdown）' })).toBeVisible();
+  await expect(panel(page).getByRole('textbox', { name: 'サブタスクを追加' })).toBeAttached();
 
   await page.reload();
   await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(

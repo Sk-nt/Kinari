@@ -131,6 +131,8 @@ export interface NoteRepository {
   create(input: NoteInput): Promise<Note>;
   update(id: ID, patch: NotePatch): Promise<Note>;
   remove(id: ID): Promise<void>;
+  /** 消したノートを、そのままの中身（ID・日時も）で戻す（「元に戻す」） */
+  restore(notes: readonly Note[]): Promise<void>;
   subscribe(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
 }
 

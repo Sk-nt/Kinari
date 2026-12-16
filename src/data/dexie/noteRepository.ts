@@ -56,6 +56,10 @@ export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRe
       await db.notes.delete(id);
     },
 
+    async restore(notes) {
+      await db.notes.bulkPut([...notes]);
+    },
+
     subscribe(listener, onError) {
       return subscribeQuery(list, listener, onError);
     },

@@ -7,6 +7,7 @@ import {
 import { ColorBadge } from '../../../components/ColorBadge';
 import { isOverdue, statusIdForCompletion } from '../../../domain/completion';
 import { isTaskDone } from '../../../domain/task';
+import { taskColor } from '../../../domain/taskColor';
 import type { StatusDef, Tag, Task } from '../../../domain/types';
 import { COLOR_STYLES } from '../../../lib/colors';
 import { cx } from '../../../lib/cx';
@@ -42,12 +43,17 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
     <div className="min-w-0 flex-1 space-y-2">
       <p
         className={cx(
-          'text-sm leading-snug break-words',
+          'flex items-start gap-1.5 text-sm leading-snug break-words',
           done ? 'text-ink-muted line-through' : 'text-ink',
           task.title === '' && 'text-ink-muted italic',
         )}
       >
-        {displayTitle(task)}
+        {/* タスクの色（タイムライン・カレンダーの帯と同じ色）。名前はタイトルのままにするので見た目だけ */}
+        <span
+          aria-hidden="true"
+          className={cx('mt-1 size-2.5 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
+        />
+        <span className="min-w-0">{displayTitle(task)}</span>
       </p>
       {((task.inbox && !done) ||
         task.dueDate !== null ||

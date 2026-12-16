@@ -334,11 +334,12 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await expect(list.getByRole('link')).toHaveCount(2);
   const copy = list.getByRole('link', { name: /^三つ目（コピー）/ });
   await expect(copy).toHaveClass(/bg-ai-soft/);
+  // Delete キーでは確かめずに消し、「元に戻す」で戻せる
   await page.keyboard.press('Delete');
-  await page
-    .getByRole('alertdialog', { name: '選んだ 1 件のノートを削除' })
-    .getByRole('button', { name: '削除する' })
-    .click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
   await expect(copy).toHaveCount(0);
   await expect(list.getByRole('link')).toHaveCount(1);
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(copy).toBeVisible();
+  await expect(list.getByRole('link')).toHaveCount(2);
 });

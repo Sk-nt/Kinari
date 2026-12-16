@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { resizeTaskDates, shiftTimeline, timelineDays } from './timeline';
+import { daysBetween, resizeTaskDates, scrollSpan, shiftTimeline, timelineDays } from './timeline';
 import type { Task } from './types';
 
 function task(overrides: Partial<Task>): Task {
@@ -37,19 +37,37 @@ describe('timelineDays', () => {
     expect(days[13]).toBe('2026-12-19');
   });
 
-  it('1 か月はその月、3 か月はその月から 3 か月分', () => {
+  it('1 か月はその月、1 日はその日だけ', () => {
     const month = timelineDays('2026-12-11', 'month');
     expect([month[0], month.at(-1), month.length]).toEqual(['2026-12-01', '2026-12-31', 31]);
-    const quarter = timelineDays('2026-12-11', 'quarter');
-    expect([quarter[0], quarter.at(-1), quarter.length]).toEqual(['2026-12-01', '2027-02-28', 90]);
+    expect(timelineDays('2026-12-11', 'day')).toEqual(['2026-12-11']);
   });
 });
 
 describe('shiftTimeline', () => {
-  it('表示している期間の長さだけ動かす', () => {
-    expect(shiftTimeline('2026-12-11', 'twoWeeks', 1)).toBe('2026-12-25');
+  it('表示している期間の長さだけ動かし、期間の始まりを返す', () => {
+    expect(shiftTimeline('2026-12-11', 'day', 1)).toBe('2026-12-12');
+    expect(shiftTimeline('2026-12-11', 'twoWeeks', 1)).toBe('2026-12-20');
     expect(shiftTimeline('2026-12-11', 'month', -1)).toBe('2026-11-01');
-    expect(shiftTimeline('2026-12-11', 'quarter', 1)).toBe('2027-03-01');
+  });
+});
+
+describe('scrollSpan', () => {
+  it('前に 2 期間、後ろに 3 期間分を先に用意する', () => {
+    expect(scrollSpan('2026-12-11', 'month')).toEqual({ start: '2026-10-01', end: '2027-03-31' });
+    expect(scrollSpan('2026-12-11', 'twoWeeks')).toEqual({
+      start: '2026-11-08',
+      end: '2027-01-30',
+    });
+  });
+
+  it('daysBetween は両端を含む', () => {
+    expect(daysBetween('2026-12-30', '2027-01-02')).toEqual([
+      '2026-12-30',
+      '2026-12-31',
+      '2027-01-01',
+      '2027-01-02',
+    ]);
   });
 });
 

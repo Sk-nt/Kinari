@@ -56,6 +56,10 @@ interface TaskCalendarViewProps {
   label: string;
   /** 切り替えられる範囲。先頭が最初の表示（省略すると月・週・1日） */
   modes?: readonly CalendarMode[];
+  /** 表示する日（外から決めるとき。タイムラインの中で使う） */
+  anchor?: DateOnly;
+  /** 上の操作（前へ・今日・次へ・範囲）を出さない（外に同じ操作があるとき） */
+  hideControls?: boolean;
 }
 
 const MODE_LABELS: Record<CalendarMode, string> = { month: '月', week: '週', day: '1日' };
@@ -245,13 +249,16 @@ export function TaskCalendarView({
   statuses,
   label,
   modes = DEFAULT_MODES,
+  anchor: anchorProp,
+  hideControls = false,
 }: TaskCalendarViewProps) {
   const repositories = useRepositories();
   const { openTask } = useTaskPanel();
   const now = useNow();
   const today = toDateOnly(now);
   const [mode, setMode] = useState<CalendarMode>(modes[0] ?? 'month');
-  const [anchor, setAnchor] = useState<DateOnly>(today);
+  const [ownAnchor, setAnchor] = useState<DateOnly>(today);
+  const anchor = anchorProp ?? ownAnchor;
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
   // 掴んだときにポインター（キーボードなら帯）の下にあった日
   const fromRef = useRef<DateOnly | null>(null);
@@ -333,6 +340,7 @@ export function TaskCalendarView({
 
   return (
     <div className="space-y-3">
+      {!hideControls && (
       <div role="group" aria-label="カレンダーの操作" className="flex flex-wrap items-center gap-2">
         <div className="flex items-center gap-1">
           <Button
@@ -392,6 +400,7 @@ export function TaskCalendarView({
           ))}
         </div>
       </div>
+      )}
 
       <DndContext
         sensors={sensors}
