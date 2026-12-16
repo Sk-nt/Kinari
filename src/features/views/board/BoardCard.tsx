@@ -107,6 +107,9 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
 
 const cardClass = 'flex rounded-lg bg-paper-raised p-2.5 shadow-sm ring-1 ring-line/80';
 
+/** チェックボックスの列。押す所（16px）の周りに、ほかの押せる所と重ならない 24px の範囲を取る */
+const CHECK_COLUMN_CLASS = 'flex w-9 shrink-0 justify-center pt-3';
+
 /**
  * カードの左上の完了のチェックボックス。カードを持ち上げる・開く操作とは別にする
  * （押しても、ドラッグやダブルクリックで詳細を開く動きにならないように）
@@ -132,7 +135,7 @@ function DoneCheckbox({ task, statuses }: { task: Task; statuses: readonly Statu
         event.stopPropagation();
       }}
       aria-label={done ? `「${name}」を未完了に戻す` : `「${name}」を完了にする`}
-      className="absolute top-3 left-2.5 z-10 size-4 cursor-pointer accent-ai"
+      className="size-4 cursor-pointer accent-ai"
     />
   );
 }
@@ -278,7 +281,10 @@ export function BoardCard({
             'hover:shadow-md hover:ring-line',
           )}
         >
-          <DoneCheckbox task={task} statuses={statuses} />
+          <div className="flex">
+          <span className={CHECK_COLUMN_CLASS}>
+            <DoneCheckbox task={task} statuses={statuses} />
+          </span>
           <div
             {...attributes}
             {...listeners}
@@ -290,9 +296,10 @@ export function BoardCard({
             onDoubleClick={() => {
               onOpen(task.id);
             }}
-            className="flex cursor-grab p-2.5 pl-8 text-left active:cursor-grabbing"
+            className="flex min-w-0 flex-1 cursor-grab py-2.5 pr-2.5 text-left active:cursor-grabbing"
           >
             <CardBody task={task} statuses={statuses} tags={tags} now={now} />
+          </div>
           </div>
           {subtasks.length > 0 && (
             <SubtaskList parent={task} subtasks={subtasks} statuses={statuses} onOpen={onOpen} />
@@ -315,8 +322,15 @@ export function StaticTaskCard({
 }: CardContentProps & { onOpen: (id: string) => void }) {
   return (
     <TaskContextMenu task={task}>
-      <li className="relative flex">
-        <DoneCheckbox task={task} statuses={statuses} />
+      <li
+        className={cx(
+          'flex overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
+          'hover:shadow-md hover:ring-line',
+        )}
+      >
+        <span className={CHECK_COLUMN_CLASS}>
+          <DoneCheckbox task={task} statuses={statuses} />
+        </span>
         <button
           type="button"
           data-task-opener={task.id}
@@ -328,10 +342,7 @@ export function StaticTaskCard({
           onDoubleClick={() => {
             onOpen(task.id);
           }}
-          className={cx(
-            cardClass,
-            'w-full pl-8 text-left transition-shadow hover:shadow-md hover:ring-line',
-          )}
+          className="flex min-w-0 flex-1 py-2.5 pr-2.5 text-left"
         >
           <CardBody task={task} statuses={statuses} tags={tags} now={now} />
         </button>
@@ -343,8 +354,13 @@ export function StaticTaskCard({
 /** ドラッグ中に指先（マウス）について動くカード */
 export function CardOverlay(props: CardContentProps) {
   return (
-    <div className={cx(cardClass, 'cursor-grabbing pl-8 shadow-xl ring-ai/40')}>
-      <CardBody {...props} />
+    <div className={cx(cardClass, 'cursor-grabbing p-0 shadow-xl ring-ai/40')}>
+      <span className={CHECK_COLUMN_CLASS}>
+        <span aria-hidden="true" className="size-4 rounded-sm ring-1 ring-ink/40" />
+      </span>
+      <div className="min-w-0 flex-1 py-2.5 pr-2.5">
+        <CardBody {...props} />
+      </div>
     </div>
   );
 }
