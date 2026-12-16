@@ -30,7 +30,10 @@ export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
       {!event.allDay && occurrence.startDate === occurrence.endDate && (
         <span
           aria-hidden="true"
-          className={cx('size-2.5 shrink-0 rounded-full ring-1 ring-ink/20', COLOR_STYLES[event.color].bar)}
+          className={cx(
+            'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
+            COLOR_STYLES[event.color].bar,
+          )}
         />
       )}
       {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}

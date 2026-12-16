@@ -257,7 +257,9 @@ export function TaskCalendarView({
   const now = useNow();
   const today = toDateOnly(now);
   // はじめは月（なければ先頭の範囲）
-  const [mode, setMode] = useState<CalendarMode>(modes.includes('month') ? 'month' : (modes[0] ?? 'month'));
+  const [mode, setMode] = useState<CalendarMode>(
+    modes.includes('month') ? 'month' : (modes[0] ?? 'month'),
+  );
   const [ownAnchor, setAnchor] = useState<DateOnly>(today);
   const anchor = anchorProp ?? ownAnchor;
   const [activeTaskId, setActiveTaskId] = useState<string | null>(null);
