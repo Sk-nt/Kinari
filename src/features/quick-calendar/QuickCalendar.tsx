@@ -42,12 +42,13 @@ import { useTaskPanel } from '../../state/taskPanel';
 const EMPTY: readonly Task[] = [];
 const EMPTY_EVENTS: readonly CalendarEvent[] = [];
 
-type AgendaRow =
-  | ({ kind: 'event' } & DayEventItem)
-  | ({ kind: 'task' } & DayAgendaItem);
+type AgendaRow = ({ kind: 'event' } & DayEventItem) | ({ kind: 'task' } & DayAgendaItem);
 
 /** 予定とタスクを 1 つの列にする（時刻の早い順、終日は後ろ。同じ時刻なら予定が先） */
-function mergeAgenda(events: readonly DayEventItem[], tasks: readonly DayAgendaItem[]): AgendaRow[] {
+function mergeAgenda(
+  events: readonly DayEventItem[],
+  tasks: readonly DayAgendaItem[],
+): AgendaRow[] {
   const rows: AgendaRow[] = [
     ...events.map((item) => ({ kind: 'event' as const, ...item })),
     ...tasks.map((item) => ({ kind: 'task' as const, ...item })),
@@ -88,7 +89,12 @@ export function QuickCalendar() {
   // 週の 7 日分と選んだ日の予定は、タスク・予定か選んだ日が変わったときだけ数え直す
   const { week, busy, agenda } = useMemo(() => {
     const days = calendarWeeks(selected, 'week')[0] ?? [selected];
-    const occurrences = occurrencesBetween(eventList, days[0] ?? selected, days.at(-1) ?? selected, settings);
+    const occurrences = occurrencesBetween(
+      eventList,
+      days[0] ?? selected,
+      days.at(-1) ?? selected,
+      settings,
+    );
     const withTasks = daysWithTasks(list, days);
     const withEvents = daysWithEvents(occurrences, days);
     return {

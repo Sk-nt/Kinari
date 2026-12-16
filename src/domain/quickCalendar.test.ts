@@ -86,7 +86,12 @@ describe('dayEvents', () => {
     const late = occurrence({ ...base, id: 'late', startTime: '15:00', endTime: '16:00' });
     const early = occurrence({ ...base, id: 'early', startTime: '09:00' });
     const allDay = occurrence({ ...base, id: 'all', allDay: true });
-    const other = occurrence({ ...base, id: 'other', startDate: '2026-12-15', endDate: '2026-12-15' });
+    const other = occurrence({
+      ...base,
+      id: 'other',
+      startDate: '2026-12-15',
+      endDate: '2026-12-15',
+    });
     const items = dayEvents([late, allDay, other, early], '2026-12-14');
     expect(items.map((item) => [item.occurrence.event.id, item.time])).toEqual([
       ['early', '09:00'],
@@ -102,9 +107,8 @@ describe('dayEvents', () => {
 
   it('予定のある日がわかる', () => {
     const trip = occurrence({ ...base, allDay: true, endDate: '2026-12-16' });
-    expect([...daysWithEvents([trip], ['2026-12-13', '2026-12-14', '2026-12-16', '2026-12-17'])]).toEqual([
-      '2026-12-14',
-      '2026-12-16',
-    ]);
+    expect([
+      ...daysWithEvents([trip], ['2026-12-13', '2026-12-14', '2026-12-16', '2026-12-17']),
+    ]).toEqual(['2026-12-14', '2026-12-16']);
   });
 });

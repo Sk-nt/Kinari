@@ -55,9 +55,7 @@ export function dayEvents(occurrences: readonly EventOccurrence[], day: DateOnly
     .map((occurrence) => ({
       occurrence,
       time:
-        occurrence.event.allDay || occurrence.startDate !== day
-          ? null
-          : occurrence.event.startTime,
+        occurrence.event.allDay || occurrence.startDate !== day ? null : occurrence.event.startTime,
     }))
     .sort((a, b) => {
       if (a.time === b.time) return 0;
