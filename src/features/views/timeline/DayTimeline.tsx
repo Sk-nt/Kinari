@@ -75,7 +75,8 @@ export function dayBlocks(tasks: readonly Task[], date: DateOnly): Block[] {
   for (const block of blocks) {
     if (block.start >= clusterEnd && cluster.length > 0) flush();
     const laneEnds: number[] = [];
-    for (const placed of cluster) laneEnds[placed.lane] = Math.max(laneEnds[placed.lane] ?? 0, placed.end);
+    for (const placed of cluster)
+      laneEnds[placed.lane] = Math.max(laneEnds[placed.lane] ?? 0, placed.end);
     let lane = 0;
     while ((laneEnds[lane] ?? -1) > block.start) lane += 1;
     cluster.push({ ...block, lane, lanes: 1 });

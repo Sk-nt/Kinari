@@ -57,7 +57,10 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
         keys: [[MOD_KEY, 'V']],
         description: '開いているフォルダへ貼り付ける（コピーは複製、切り取りは移動）',
       },
-      { keys: [['Delete'], ['Backspace']], description: '選んだノートを削除する（「元に戻す」で戻せる）' },
+      {
+        keys: [['Delete'], ['Backspace']],
+        description: '選んだノートを削除する（「元に戻す」で戻せる）',
+      },
       { keys: [['Enter']], description: '選んだ 1 件のノートを開く' },
       { keys: [['Esc']], description: '選択を外す' },
     ],

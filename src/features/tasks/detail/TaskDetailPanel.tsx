@@ -120,13 +120,7 @@ function TopBar({ children }: { children?: ReactNode }) {
   );
 }
 
-function TaskDetailContent({
-  taskId,
-  onClose,
-}: {
-  taskId: string;
-  onClose: () => void;
-}) {
+function TaskDetailContent({ taskId, onClose }: { taskId: string; onClose: () => void }) {
   const tasks = useTasks();
   const statuses = useStatuses();
   const tags = useTags();
@@ -208,9 +202,7 @@ export function TaskDetailPanel() {
           }}
           className="fixed inset-0 z-50 flex flex-col bg-paper focus:outline-none"
         >
-          {openTaskId !== null && (
-            <TaskDetailContent taskId={openTaskId} onClose={closeTask} />
-          )}
+          {openTaskId !== null && <TaskDetailContent taskId={openTaskId} onClose={closeTask} />}
           {/* 通知は詳細の中に出す（外に出すと、通知を押したときに詳細の外の操作とみなされて閉じる） */}
           <Toaster />
         </Dialog.Content>

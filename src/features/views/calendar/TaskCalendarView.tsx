@@ -341,65 +341,69 @@ export function TaskCalendarView({
   return (
     <div className="space-y-3">
       {!hideControls && (
-      <div role="group" aria-label="カレンダーの操作" className="flex flex-wrap items-center gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            className="px-2"
-            aria-label={`前の${unit}`}
-            onClick={() => {
-              setAnchor(shiftAnchor(anchor, mode, -1));
-            }}
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              setAnchor(today);
-            }}
-          >
-            今日
-          </Button>
-          <Button
-            variant="ghost"
-            className="px-2"
-            aria-label={`次の${unit}`}
-            onClick={() => {
-              setAnchor(shiftAnchor(anchor, mode, 1));
-            }}
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-        <h2 aria-live="polite" className="text-base font-medium text-ink">
-          {title}
-        </h2>
         <div
           role="group"
-          aria-label="カレンダーの範囲"
-          className="ml-auto flex gap-0.5 rounded-md bg-paper-sunken p-0.5"
+          aria-label="カレンダーの操作"
+          className="flex flex-wrap items-center gap-2"
         >
-          {modes.map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={mode === value}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              className="px-2"
+              aria-label={`前の${unit}`}
               onClick={() => {
-                setMode(value);
+                setAnchor(shiftAnchor(anchor, mode, -1));
               }}
-              className={cx(
-                'inline-flex min-h-8 items-center rounded px-3 text-xs transition-colors',
-                mode === value
-                  ? 'bg-paper-raised text-ink shadow-sm ring-1 ring-line'
-                  : 'text-ink-muted hover:text-ink',
-              )}
             >
-              {MODE_LABELS[value]}
-            </button>
-          ))}
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setAnchor(today);
+              }}
+            >
+              今日
+            </Button>
+            <Button
+              variant="ghost"
+              className="px-2"
+              aria-label={`次の${unit}`}
+              onClick={() => {
+                setAnchor(shiftAnchor(anchor, mode, 1));
+              }}
+            >
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Button>
+          </div>
+          <h2 aria-live="polite" className="text-base font-medium text-ink">
+            {title}
+          </h2>
+          <div
+            role="group"
+            aria-label="カレンダーの範囲"
+            className="ml-auto flex gap-0.5 rounded-md bg-paper-sunken p-0.5"
+          >
+            {modes.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={mode === value}
+                onClick={() => {
+                  setMode(value);
+                }}
+                className={cx(
+                  'inline-flex min-h-8 items-center rounded px-3 text-xs transition-colors',
+                  mode === value
+                    ? 'bg-paper-raised text-ink shadow-sm ring-1 ring-line'
+                    : 'text-ink-muted hover:text-ink',
+                )}
+              >
+                {MODE_LABELS[value]}
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
       )}
 
       <DndContext

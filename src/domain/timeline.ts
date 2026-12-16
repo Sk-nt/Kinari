@@ -29,7 +29,8 @@ export function timelineDays(anchor: DateOnly, range: TimelineRange): DateOnly[]
 export function daysBetween(from: DateOnly, to: DateOnly): DateOnly[] {
   const days: DateOnly[] = [];
   const last = parseDateOnly(to);
-  for (let day = parseDateOnly(from); day <= last; day = addDays(day, 1)) days.push(toDateOnly(day));
+  for (let day = parseDateOnly(from); day <= last; day = addDays(day, 1))
+    days.push(toDateOnly(day));
   return days;
 }
 

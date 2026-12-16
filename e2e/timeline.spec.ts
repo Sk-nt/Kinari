@@ -86,11 +86,9 @@ test('タブはボード・カレンダー・タイムラインの順で、プ�
   ).toHaveCount(0);
 
   // 期間の切り替え（1 日・2 週・1 か月）
-  await expect(page.getByRole('group', { name: 'タイムラインの期間' }).getByRole('button')).toHaveText([
-    '1日',
-    '2週',
-    '1か月',
-  ]);
+  await expect(
+    page.getByRole('group', { name: 'タイムラインの期間' }).getByRole('button'),
+  ).toHaveText(['1日', '2週', '1か月']);
   for (const name of ['2週', '1か月']) {
     await page.getByRole('button', { name, exact: true }).click();
     await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
@@ -134,7 +132,9 @@ test('1 日は時間ごとに縦に並び、時刻のないタスクは「終日
   ).toHaveValue('見積もり');
 });
 
-test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({ page }) => {
+test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({
+  page,
+}) => {
   await (await menu(page)).getByRole('link', { name: /引っ越し/ }).click();
   await page.getByRole('button', { name: 'タイムライン', exact: true }).click();
   await page.getByRole('button', { name: '1か月', exact: true }).click();

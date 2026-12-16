@@ -902,7 +902,9 @@ function ScrollTimeline({
           onScroll={handleScroll}
           className="overflow-x-auto rounded-lg border border-line bg-paper-raised focus-visible:outline-2 focus-visible:outline-ai"
         >
-          <div style={{ width: `calc(${String(LABEL_WIDTH)}rem + ${String(days.length * dayPx)}px)` }}>
+          <div
+            style={{ width: `calc(${String(LABEL_WIDTH)}rem + ${String(days.length * dayPx)}px)` }}
+          >
             <div
               aria-hidden="true"
               style={{ gridTemplateColumns: gridColumns }}
