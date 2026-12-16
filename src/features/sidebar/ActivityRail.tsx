@@ -116,7 +116,7 @@ export function ActivityRail({
                   >
                     <Keyboard aria-hidden="true" />
                     <span className="flex-1">キーボードショートカット</span>
-                    <kbd className="font-sans text-xs text-ink-muted">Ctrl+/</kbd>
+                    <kbd aria-hidden="true" className="font-sans text-xs text-ink-muted">Ctrl+/</kbd>
                   </button>
                 </Popover.Close>
               </li>
@@ -125,7 +125,7 @@ export function ActivityRail({
                   <Link to="/settings" onClick={onNavigate} className={MENU_ITEM_CLASS}>
                     <Gear aria-hidden="true" />
                     <span className="flex-1">設定</span>
-                    <kbd className="font-sans text-xs text-ink-muted">Ctrl+,</kbd>
+                    <kbd aria-hidden="true" className="font-sans text-xs text-ink-muted">Ctrl+,</kbd>
                   </Link>
                 </Popover.Close>
               </li>
