@@ -27,7 +27,7 @@ const RAIL_BUTTON_CLASS =
   'inline-flex size-10 items-center justify-center rounded-xl text-ink transition-colors hover:bg-paper [&_svg]:size-6';
 
 const MENU_ITEM_CLASS =
-  'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-paper-sunken [&_svg]:size-4 [&_svg]:shrink-0';
+  'flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-ink hover:bg-paper-sunken [&_svg]:size-5 [&_svg]:shrink-0';
 
 /**
  * サイドバーの左端の細い列。上にロゴ、アイコンで「タスク」「ノート」「カレンダー」を切り替え、

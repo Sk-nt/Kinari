@@ -53,6 +53,7 @@ import {
   SquareArrowUpRightExit as LuSquareArrowUpRightExit,
   SquareKanban as LuSquareKanban,
   Strikethrough as LuStrikethrough,
+  Sparkles as LuSparkles,
   Sun as LuSun,
   TextQuote as LuTextQuote,
   Trash as LuTrash,
@@ -71,9 +72,20 @@ import { createElement, forwardRef } from 'react';
  * 名前はアプリの中で使ってきたもののまま（使う側を変えずに済むように）。
  * 大きさは文字と同じ 1em を基本にして、使う側の size-4 などで決める
  */
+/**
+ * Lucide は 24px の格子で線の太さ 2 なので、16px では線が 1.33px になってにじむ。
+ * くっきり見えるよう、使う側の size-4（16px）は 20px、size-3.5（14px）は 18px で描く
+ * （左のアイコンの列は 24px のまま）
+ */
+function enlarge(className: string | undefined): string | undefined {
+  return className
+    ?.replace(/(^|\s)size-4(?=\s|$)/g, '$1size-5')
+    .replace(/(^|\s)size-3\.5(?=\s|$)/g, '$1size-4.5');
+}
+
 function icon(Base: LucideIcon, name: string): LucideIcon {
-  const Sized = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
-    createElement(Base, { ref, size: '1em', ...props }),
+  const Sized = forwardRef<SVGSVGElement, LucideProps>(({ className, ...props }, ref) =>
+    createElement(Base, { ref, size: '1em', className: enlarge(className), ...props }),
   );
   Sized.displayName = name;
   return Sized;
@@ -143,6 +155,8 @@ export const PlusIcon = /*#__PURE__*/ icon(LuPlus, 'PlusIcon');
 export const QuotesIcon = /*#__PURE__*/ icon(LuTextQuote, 'QuotesIcon');
 export const RepeatIcon = /*#__PURE__*/ icon(LuRepeat, 'RepeatIcon');
 export const SidebarSimpleIcon = /*#__PURE__*/ icon(LuPanelLeft, 'SidebarSimpleIcon');
+/** 色の「自動」 */
+export const SparklesIcon = /*#__PURE__*/ icon(LuSparkles, 'SparklesIcon');
 export const SunIcon = /*#__PURE__*/ icon(LuSun, 'SunIcon');
 /** 文字色ボタン（下の色の線は別に描く） */
 export const TextAIcon = /*#__PURE__*/ icon(LuType, 'TextAIcon');

@@ -88,8 +88,8 @@ function NameForm({
       }}
       className="space-y-4"
     >
-      <label className="block space-y-1.5">
-        <span className="text-sm text-ink">{fieldLabel}</span>
+      <label className="block">
+        <span className="mb-2 block text-sm text-ink">{fieldLabel}</span>
         <input
           value={name}
           autoFocus

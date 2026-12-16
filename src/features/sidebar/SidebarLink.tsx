@@ -36,7 +36,7 @@ export function SidebarLink({
       onClick={onNavigate}
       className={({ isActive }) =>
         cx(
-          'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
+          'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-5 [&_svg]:shrink-0',
           // 選択中はクイックカレンダーで選んだ日と同じ、細い枠の付いた明るい面にする
           isActive
             ? 'bg-paper font-medium text-ink ring-1 ring-line'

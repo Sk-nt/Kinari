@@ -1,4 +1,4 @@
-import { CheckIcon as Check } from '../../../components/icons';
+import { CheckIcon as Check, SparklesIcon as Sparkles } from '../../../components/icons';
 import { useId } from 'react';
 import type { TaskPatch } from '../../../domain/task';
 import { taskColor } from '../../../domain/taskColor';
@@ -35,11 +35,16 @@ export function ColorField({ task, onSave }: { task: Task; onSave: (patch: TaskP
           className={cx(
             'absolute inset-0.5 rounded-full',
             COLOR_STYLES[color].bar,
-            // 自動は文字を出さず、点線の縁で見分ける（名前は読み上げとツールチップで伝える）
-            value === null && 'outline-1 outline-offset-1 outline-ink/50 outline-dashed',
           )}
         />
-        {checked && <Check aria-hidden="true" className="relative size-4 text-[#27272a]" />}
+        {/* 自動は小さな印で見分ける（名前は読み上げとツールチップで伝える） */}
+        {checked ? (
+          <Check aria-hidden="true" className="relative size-4 text-[#27272a]" />
+        ) : (
+          value === null && (
+            <Sparkles aria-hidden="true" className="relative size-3.5 text-[#27272a]/70" />
+          )
+        )}
       </label>
     );
   }
