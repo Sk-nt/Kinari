@@ -425,7 +425,10 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
 
   // ページの一覧に親とページが並び、開いているページが選ばれている
   await expect(pages.getByRole('link', { name: /^旅行の計画/ })).toBeVisible();
-  await expect(pages.getByRole('link', { name: /^持ち物/ })).toHaveAttribute('aria-current', 'page');
+  await expect(pages.getByRole('link', { name: /^持ち物/ })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(settings.getByText('のページ')).toBeVisible();
 
   // 写真と PDF を入れる（ボタンから選ぶのと同じ）
@@ -440,7 +443,10 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   await expectAccessible(page, 'ページと写真・PDF のあるノート', 'iframe');
 
   // ページはノートの一覧には出さない
-  await settings.getByRole('link', { name: /^旅行の計画/ }).first().click();
+  await settings
+    .getByRole('link', { name: /^旅行の計画/ })
+    .first()
+    .click();
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toHaveValue('旅行の計画');
   await page
     .getByRole('navigation', { name: 'メインメニュー' })

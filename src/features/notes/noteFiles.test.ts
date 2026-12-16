@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { LOCAL_LIMIT_BYTES, SYNC_LIMIT_CHARS, fitWithin, noteFileKind, storageFor } from './noteFiles';
+import {
+  LOCAL_LIMIT_BYTES,
+  SYNC_LIMIT_CHARS,
+  fitWithin,
+  noteFileKind,
+  storageFor,
+} from './noteFiles';
 
 describe('ノートの写真・PDF', () => {
   it('写真と PDF だけを入れられる', () => {

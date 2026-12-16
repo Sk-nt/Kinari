@@ -68,7 +68,10 @@ export function NoteFileView({ node, selected }: ReactNodeViewProps) {
     <NodeViewWrapper
       data-drag-handle
       contentEditable={false}
-      className={cx('my-3 rounded-md', selected && 'ring-2 ring-ai ring-offset-2 ring-offset-paper-raised')}
+      className={cx(
+        'my-3 rounded-md',
+        selected && 'ring-2 ring-ai ring-offset-2 ring-offset-paper-raised',
+      )}
     >
       {state.status === 'loading' ? (
         <div aria-busy="true" className="h-24 rounded-md bg-paper-sunken" />

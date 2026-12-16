@@ -626,11 +626,22 @@ describe('ノートのページと写真・PDF', () => {
     const synced = await repos.noteFiles.add(note.id, photo, false);
     const local = await repos.noteFiles.add(
       note.id,
-      { ...photo, name: 'big.pdf', mime: 'application/pdf', dataUrl: 'data:application/pdf;base64,AA' },
+      {
+        ...photo,
+        name: 'big.pdf',
+        mime: 'application/pdf',
+        dataUrl: 'data:application/pdf;base64,AA',
+      },
       true,
     );
-    expect(await repos.noteFiles.get(synced.id)).toMatchObject({ local: false, file: { name: 'photo.png' } });
-    expect(await repos.noteFiles.get(local.id)).toMatchObject({ local: true, file: { name: 'big.pdf' } });
+    expect(await repos.noteFiles.get(synced.id)).toMatchObject({
+      local: false,
+      file: { name: 'photo.png' },
+    });
+    expect(await repos.noteFiles.get(local.id)).toMatchObject({
+      local: true,
+      file: { name: 'big.pdf' },
+    });
     expect(await repos.noteFiles.get('gone')).toBeUndefined();
     // バックアップにも両方入る
     const snapshot = await repos.backup.exportAll();

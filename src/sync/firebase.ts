@@ -21,7 +21,6 @@ import { SYNC_TABLES, type SyncRecord, type SyncSnapshot } from './tables';
 import type { FirebaseConfig } from './config';
 import { splitBatches } from './batches';
 
-
 export interface SyncUser {
   uid: string;
   email: string | null;

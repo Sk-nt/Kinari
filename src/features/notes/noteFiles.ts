@@ -21,16 +21,26 @@ export function noteFileKind(mime: string): NoteFileKind | null {
 }
 
 /** 保存先：同期する／この端末だけ／大きすぎて入れられない */
-export function storageFor(dataUrlLength: number, byteSize: number): 'sync' | 'local' | 'too-large' {
+export function storageFor(
+  dataUrlLength: number,
+  byteSize: number,
+): 'sync' | 'local' | 'too-large' {
   if (dataUrlLength <= SYNC_LIMIT_CHARS) return 'sync';
   if (byteSize <= LOCAL_LIMIT_BYTES) return 'local';
   return 'too-large';
 }
 
 /** 長い辺が max 以下になる大きさ（大きくはしない） */
-export function fitWithin(width: number, height: number, max: number): { width: number; height: number } {
+export function fitWithin(
+  width: number,
+  height: number,
+  max: number,
+): { width: number; height: number } {
   const scale = Math.min(1, max / Math.max(width, height));
-  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+  return {
+    width: Math.max(1, Math.round(width * scale)),
+    height: Math.max(1, Math.round(height * scale)),
+  };
 }
 
 function readAsDataUrl(blob: Blob): Promise<string> {
@@ -110,10 +120,15 @@ async function shrinkImage(file: File): Promise<NoteFileInput> {
  * ノートに入れるファイルを、保存できる形にする。local が true なら、この端末だけに置く。
  * 入れられないとき（種類・大きさ）は DomainError（文はそのまま利用者に見せる）
  */
-export async function prepareNoteFile(file: File): Promise<{ input: NoteFileInput; local: boolean }> {
+export async function prepareNoteFile(
+  file: File,
+): Promise<{ input: NoteFileInput; local: boolean }> {
   const kind = noteFileKind(file.type);
   if (kind === null) {
-    throw new DomainError('validation', `「${file.name}」は入れられません（写真か PDF を選んでください）`);
+    throw new DomainError(
+      'validation',
+      `「${file.name}」は入れられません（写真か PDF を選んでください）`,
+    );
   }
   if (kind === 'image') {
     try {
@@ -132,7 +147,14 @@ export async function prepareNoteFile(file: File): Promise<{ input: NoteFileInpu
     throw new DomainError('validation', `「${file.name}」は大きすぎます（20MB まで）`);
   }
   return {
-    input: { name: file.name, mime: file.type, size: file.size, width: null, height: null, dataUrl },
+    input: {
+      name: file.name,
+      mime: file.type,
+      size: file.size,
+      width: null,
+      height: null,
+      dataUrl,
+    },
     local: where === 'local',
   };
 }

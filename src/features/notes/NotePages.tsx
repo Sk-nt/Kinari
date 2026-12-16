@@ -16,7 +16,15 @@ function pageTitle(note: Note, isRoot: boolean): string {
  * ノートの設定パネルの「ページ」。親のノートと、その中のページを並べ、
  * 押すとそのページを開く（タイトルと本文の始めを小さく見せる）。ページの中ではページを作らず、親に足す
  */
-export function NotePages({ root, current, notes }: { root: Note; current: Note; notes: readonly Note[] }) {
+export function NotePages({
+  root,
+  current,
+  notes,
+}: {
+  root: Note;
+  current: Note;
+  notes: readonly Note[];
+}) {
   const repositories = useRepositories();
   const navigate = useNavigate();
   const pages = pagesOf(root.id, notes);

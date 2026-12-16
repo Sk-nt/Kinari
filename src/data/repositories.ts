@@ -154,7 +154,10 @@ export interface RemovedNotes {
   localFiles: NoteFile[];
 }
 
-export type NoteFileInput = Pick<NoteFile, 'name' | 'mime' | 'size' | 'width' | 'height' | 'dataUrl'>;
+export type NoteFileInput = Pick<
+  NoteFile,
+  'name' | 'mime' | 'size' | 'width' | 'height' | 'dataUrl'
+>;
 
 /** 保存した写真・PDF と、この端末だけのものか */
 export interface StoredNoteFile {

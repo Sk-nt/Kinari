@@ -57,9 +57,7 @@ export function NotesPage() {
   const path = folder ? folderPath(folder.id, folders.data) : [];
   const shownFolders = childFolders(folder?.id ?? null, folders.data);
   // ページは親のノートから開くので、一覧には出さない
-  const list = topLevelNotes(notes.data).filter(
-    (note) => note.folderId === (folder?.id ?? null),
-  );
+  const list = topLevelNotes(notes.data).filter((note) => note.folderId === (folder?.id ?? null));
   const title = folder ? folder.name : 'すべてのノート';
 
   const addButton = (
