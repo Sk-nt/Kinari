@@ -60,6 +60,28 @@ test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) 
   await undo.click();
   // 押した通知は消える（押せたことの確認）
   await expect(undo).toHaveCount(0);
+  await expect(page.getByText('操作に失敗しました')).toHaveCount(0);
+  // 保存されたデータ（IndexedDB）でも確かめる
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<(string | null)[]>((resolve, reject) => {
+            const request = indexedDB.open('kinari');
+            request.onerror = () => {
+              reject(new Error('IndexedDB を開けませんでした'));
+            };
+            request.onsuccess = () => {
+              const all = request.result.transaction('tasks').objectStore('tasks').getAll();
+              all.onsuccess = () => {
+                resolve((all.result as { dueDate: string | null }[]).map((t) => t.dueDate));
+                request.result.close();
+              };
+            };
+          }),
+      ),
+    )
+    .toEqual([dateFromToday(3)]);
   await expect(due(page)).toHaveValue(dateFromToday(3));
 });
 
