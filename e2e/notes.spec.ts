@@ -203,7 +203,29 @@ test('ノートのカードをフォルダのカードへドラッグすると�
   await drag(page, card, folderCard);
   await expect(page.getByText('「あとで読む」をフォルダ「資料」に移しました')).toBeVisible();
   await expect(folderCard).toContainText('ノート 1 件');
-  await expect(card).toContainText('資料');
+  // 「すべてのノート」には、フォルダの外のノートだけが出る
+  await expect(card).toHaveCount(0);
+
+  // フォルダはクリックで選び（開かない）、F2 で名前を変える
+  await folderCard.click();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのノート' })).toBeVisible();
+  await expect(folderCard).toHaveClass(/bg-ai-soft/);
+  await page.keyboard.press('F2');
+  const renameFolder = page.getByRole('dialog', { name: 'フォルダの名前を変更' });
+  await renameFolder.getByLabel('フォルダ名').fill('参考資料');
+  await renameFolder.getByRole('button', { name: '変更する' }).click();
+  await expect(renameFolder).toBeHidden();
+
+  // ダブルクリックで開く。中のノートも F2 で名前を変えられる
+  await main.getByRole('link', { name: /^参考資料/ }).dblclick();
+  await expect(page.getByRole('heading', { level: 1, name: '参考資料' })).toBeVisible();
+  const inFolder = main.getByRole('list', { name: '参考資料のノート' });
+  await inFolder.getByRole('link', { name: /^あとで読む/ }).click();
+  await page.keyboard.press('F2');
+  const renameNote = page.getByRole('dialog', { name: 'ノートの名前を変更' });
+  await renameNote.getByLabel('ノート名').fill('読んだ');
+  await renameNote.getByRole('button', { name: '変更する' }).click();
+  await expect(inFolder.getByRole('link', { name: /^読んだ/ })).toBeVisible();
 });
 
 test('ノートの一覧で右クリックすると、作る・移す・消すができる', async ({ page }) => {
@@ -231,13 +253,18 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
   await page.getByRole('menuitem', { name: '旅行' }).click();
   await expect(page.getByText('「持ち物」をフォルダ「旅行」に移しました')).toBeVisible();
   await expect(main.getByRole('link', { name: /^旅行/ })).toContainText('ノート 1 件');
+  await expect(card).toHaveCount(0);
 
-  // 削除は確認してから
-  await card.click({ button: 'right' });
+  // 削除は確認してから（フォルダを開いて、その中で）
+  await main.getByRole('link', { name: /^旅行/ }).dblclick();
+  const inFolder = main
+    .getByRole('list', { name: '旅行のノート' })
+    .getByRole('link', { name: /^持ち物/ });
+  await inFolder.click({ button: 'right' });
   await page.getByRole('menuitem', { name: '削除' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: '削除する' }).click();
-  await expect(card).toHaveCount(0);
-  await expect(main.getByText('ノートはまだありません')).toBeVisible();
+  await expect(inFolder).toHaveCount(0);
+  await expect(main.getByText('このフォルダにノートはありません')).toBeVisible();
 });
 
 test('ノートを複数選んで、まとめてフォルダへ移したり消したりできる', async ({ page }) => {
@@ -288,6 +315,19 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await page.getByRole('option', { name: '資料', exact: true }).click();
   await expect(page.getByText('2 件のノートをフォルダ「資料」に移しました')).toBeVisible();
   await expect(main.getByRole('link', { name: /^資料/ })).toContainText('ノート 2 件');
+  await expect(bar).toBeHidden();
+  await expect(list.getByRole('link')).toHaveCount(1);
+
+  // フォルダの中で切り取り、「すべてのノート」で貼り付けると、フォルダの外へ戻る
+  await main.getByRole('link', { name: /^資料/ }).dblclick();
+  await expect(page.getByRole('heading', { level: 1, name: '資料' })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+a');
+  await page.keyboard.press('ControlOrMeta+x');
+  await openAllNotes();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(page.getByText('2 件のノートを「フォルダなし」に移しました')).toBeVisible();
+  await expect(list.getByRole('link')).toHaveCount(3);
+  await page.keyboard.press('Escape');
   await expect(bar).toBeHidden();
 
   // カードのない所から四角で囲んで選び、まとめて消す

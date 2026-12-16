@@ -30,6 +30,7 @@ import {
   ArrowSquareOutIcon as Open,
   CaretRightIcon as ChevronRight,
   FolderSimpleIcon as Folder,
+  PencilSimpleIcon as PencilSimple,
   PlusIcon as Plus,
   TrashIcon as Trash2,
   XIcon as X,
@@ -50,6 +51,7 @@ import {
   MENU_ITEM_CLASS,
   type FolderAction,
 } from './folderActions';
+import { FolderNameDialog } from './FolderNameDialog';
 import { FolderPicker } from './FolderPicker';
 import { excerpt, formatUpdatedAt } from './format';
 import { createNoteAndOpen } from './noteActions';
@@ -95,7 +97,6 @@ export function NoteBoard({
   folders,
   currentFolder,
   shownFolders,
-  showFolderName,
   emptyMessage,
   empty,
 }: {
@@ -109,7 +110,6 @@ export function NoteBoard({
   /** カードとして出すフォルダ（すべてのノートでは最上位、フォルダの中ではその子） */
   shownFolders: readonly NoteFolder[];
   /** ノートのカードに入っているフォルダの名前を出すか */
-  showFolderName: boolean;
   /** フォルダはあるがノートがないときの文 */
   emptyMessage: string;
   /** フォルダもノートもないときに出すもの */
@@ -121,6 +121,7 @@ export function NoteBoard({
   const coarse = useMediaQuery('(pointer: coarse)');
   const [folderAction, setFolderAction] = useState<FolderAction | null>(null);
   const [deletingNote, setDeletingNote] = useState<Note | null>(null);
+  const [renamingNote, setRenamingNote] = useState<Note | null>(null);
   // メニューから別の画面へ移るときは、閉じたメニューがカードへフォーカスを戻さないようにする
   // （戻すと、開いたノートのタイトル欄からフォーカスが奪われる）
   const leavingRef = useRef(false);
@@ -178,7 +179,22 @@ export function NoteBoard({
   const selectedNotes = notes.filter((note) => selected.has(note.id));
   const selectIds = (ids: Iterable<ID>) => {
     setSelection({ scope, ids: new Set(ids) });
+    setFolderSelection(null);
   };
+  // 選んだフォルダ（クリックで 1 つ選び、ダブルクリックで開く。F2 で名前を変える）。ノートの選択とは同時に持たない
+  const [folderSelection, setFolderSelection] = useState<{ scope: string; id: ID } | null>(null);
+  const selectedFolder =
+    folderSelection?.scope === scope
+      ? shownFolders.find((folder) => folder.id === folderSelection.id)
+      : undefined;
+  function handleFolderClick(event: MouseEvent<HTMLAnchorElement>, folder: NoteFolder) {
+    const native = event.nativeEvent as globalThis.MouseEvent & { pointerType?: string };
+    const byMouse = event.detail > 0 && (native.pointerType ?? 'mouse') === 'mouse';
+    if (!byMouse) return;
+    event.preventDefault();
+    setSelection({ scope, ids: new Set() });
+    setFolderSelection({ scope, id: folder.id });
+  }
   // Shift＋クリックで範囲を選ぶときの起点（最後に Ctrl＋クリック・チェックしたノート）
   const anchorRef = useRef<ID | null>(null);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -423,7 +439,28 @@ export function NoteBoard({
       if (selected.size !== 1 || only === undefined) return;
       event.preventDefault();
       open(`/notes/${only}`);
-    } else if (event.key === 'Escape' && selected.size > 0) {
+    } else if (!mod && event.key === 'F2') {
+      // 選んだ 1 つ（なければフォーカスのあるカード）の名前を変える
+      const focused = target instanceof Element ? target.closest('[data-note-id], [data-folder-id]') : null;
+      const [only] = selected;
+      const note =
+        selected.size === 1
+          ? notes.find((n) => n.id === only)
+          : notes.find((n) => n.id === focused?.getAttribute('data-note-id'));
+      const folder =
+        selectedFolder ??
+        shownFolders.find((f) => f.id === focused?.getAttribute('data-folder-id'));
+      if (note !== undefined && selected.size > 0) {
+        event.preventDefault();
+        setRenamingNote(note);
+      } else if (folder !== undefined) {
+        event.preventDefault();
+        setFolderAction({ kind: 'rename', folder });
+      } else if (note !== undefined) {
+        event.preventDefault();
+        setRenamingNote(note);
+      }
+    } else if (event.key === 'Escape' && (selected.size > 0 || selectedFolder !== undefined)) {
       selectIds([]);
     }
   });
@@ -591,7 +628,17 @@ export function NoteBoard({
                             >
                               {/* カードはドラッグの受け皿を持つので、メニューは外側の箱で受ける */}
                               <div>
-                                <FolderCard folder={folder} count={counts.get(folder.id) ?? 0} />
+                                <FolderCard
+                                  folder={folder}
+                                  count={counts.get(folder.id) ?? 0}
+                                  selected={selectedFolder?.id === folder.id}
+                                  onClick={(event) => {
+                                    handleFolderClick(event, folder);
+                                  }}
+                                  onDoubleClick={() => {
+                                    open(`/notes/folders/${folder.id}`);
+                                  }}
+                                />
                               </div>
                             </ContextMenu.Trigger>
                             <ContextMenu.Portal>
@@ -715,11 +762,6 @@ export function NoteBoard({
                               <div className="group relative">
                                 <NoteCard
                                   note={note}
-                                  folderName={
-                                    showFolderName && note.folderId !== null
-                                      ? folderNames.get(note.folderId)
-                                      : undefined
-                                  }
                                   selected={selected.has(note.id)}
                                   ghost={
                                     activeId !== null &&
@@ -769,6 +811,15 @@ export function NoteBoard({
                                 >
                                   <Open aria-hidden="true" className="size-4" />
                                   開く
+                                </ContextMenu.Item>
+                                <ContextMenu.Item
+                                  onSelect={() => {
+                                    setRenamingNote(note);
+                                  }}
+                                  className={MENU_ITEM_CLASS}
+                                >
+                                  <PencilSimple aria-hidden="true" className="size-4" />
+                                  名前を変更
                                 </ContextMenu.Item>
                                 <ContextMenu.Sub>
                                   <ContextMenu.SubTrigger className={MENU_ITEM_CLASS}>
@@ -853,11 +904,6 @@ export function NoteBoard({
         {activeNote ? (
           <NoteDragOverlay
             note={activeNote}
-            folderName={
-              showFolderName && activeNote.folderId !== null
-                ? folderNames.get(activeNote.folderId)
-                : undefined
-            }
             count={selected.has(activeNote.id) ? selected.size : 1}
           />
         ) : null}
@@ -891,6 +937,20 @@ export function NoteBoard({
         folders={folders}
         notes={allNotes}
       />
+      <FolderNameDialog
+        open={renamingNote !== null}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setRenamingNote(null);
+        }}
+        title="ノートの名前を変更"
+        fieldLabel="ノート名"
+        initialName={renamingNote?.title ?? ''}
+        submitLabel="変更する"
+        onSubmit={async (name) => {
+          if (renamingNote === null) return;
+          await repositories.notes.update(renamingNote.id, { title: name });
+        }}
+      />
       <ConfirmDialog
         open={deletingNote !== null}
         onOpenChange={(isOpen) => {
@@ -915,15 +975,39 @@ function stopToParentMenu(event: MouseEvent) {
   event.stopPropagation();
 }
 
-function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
+/**
+ * フォルダのカード。マウスはクリックで選び、ダブルクリックで開く（ノートのカードと同じ）。
+ * キーボードの Enter と指のタップは、リンクのまま開く
+ */
+function FolderCard({
+  folder,
+  count,
+  selected,
+  onClick,
+  onDoubleClick,
+}: {
+  folder: NoteFolder;
+  count: number;
+  selected: boolean;
+  onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onDoubleClick: () => void;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: `${FOLDER_PREFIX}${folder.id}` });
   return (
     <Link
       ref={setNodeRef}
       to={`/notes/folders/${folder.id}`}
+      data-folder-id={folder.id}
+      aria-current={selected ? 'true' : undefined}
+      onClick={onClick}
+      onDoubleClick={onDoubleClick}
       className={cx(
-        'flex min-h-14 items-center gap-3 rounded-lg border bg-paper-raised px-4 py-3 text-sm text-ink transition-colors hover:bg-paper-sunken',
-        isOver ? 'border-ai bg-ai-soft ring-2 ring-ai' : 'border-line',
+        'flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-sm text-ink transition-colors',
+        isOver
+          ? 'border-ai bg-ai-soft ring-2 ring-ai'
+          : selected
+            ? 'border-ai bg-ai-soft ring-1 ring-ai'
+            : 'border-line bg-paper-raised hover:bg-paper-sunken',
       )}
     >
       <Folder aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
@@ -934,7 +1018,7 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
 }
 
 /** ノートのカードの中身（一覧のカードと、掴んでいる間にポインターについてくるカードで共通） */
-function NoteCardFace({ note, folderName }: { note: Note; folderName: string | undefined }) {
+function NoteCardFace({ note }: { note: Note }) {
   const text = excerpt(note.body, 240);
   return (
     <>
@@ -942,7 +1026,6 @@ function NoteCardFace({ note, folderName }: { note: Note; folderName: string | u
       <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
       <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
         <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
-        {folderName !== undefined && <span>{folderName}</span>}
         {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
       </span>
     </>
@@ -954,14 +1037,12 @@ const NOTE_CARD_CLASS =
 
 function NoteCard({
   note,
-  folderName,
   selected,
   ghost,
   onClick,
   onDoubleClick,
 }: {
   note: Note;
-  folderName: string | undefined;
   selected: boolean;
   /** 掴んで動かしている間、元の場所に薄く残す（タスクのボードと同じ） */
   ghost: boolean;
@@ -986,7 +1067,7 @@ function NoteCard({
         (isDragging || ghost) && 'opacity-40',
       )}
     >
-      <NoteCardFace note={note} folderName={folderName} />
+      <NoteCardFace note={note} />
     </Link>
   );
 }
@@ -994,11 +1075,9 @@ function NoteCard({
 /** 掴んでいる間にポインターについてくるカード。複数を動かすときは件数を添える */
 function NoteDragOverlay({
   note,
-  folderName,
   count,
 }: {
   note: Note;
-  folderName: string | undefined;
   count: number;
 }) {
   return (
@@ -1008,7 +1087,7 @@ function NoteDragOverlay({
         'relative cursor-grabbing border-line bg-paper-raised shadow-xl ring-1 ring-ai/40',
       )}
     >
-      <NoteCardFace note={note} folderName={folderName} />
+      <NoteCardFace note={note} />
       {count > 1 && (
         <span className="absolute top-2 right-2 rounded-full bg-ai-fill px-2 py-0.5 text-xs font-medium text-on-ai-fill">
           {`${String(count)} 件`}

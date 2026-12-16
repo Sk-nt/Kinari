@@ -10,6 +10,7 @@ export function FolderNameDialog({
   title,
   initialName,
   submitLabel,
+  fieldLabel = 'フォルダ名',
   onSubmit,
 }: {
   open: boolean;
@@ -17,6 +18,8 @@ export function FolderNameDialog({
   title: string;
   initialName: string;
   submitLabel: string;
+  /** 入力欄の名前（ノートの名前を変えるときは「ノート名」） */
+  fieldLabel?: string;
   /** 失敗したら例外を投げる（ダイアログにエラーを出す） */
   onSubmit: (name: string) => Promise<void>;
 }) {
@@ -33,6 +36,7 @@ export function FolderNameDialog({
             <NameForm
               initialName={initialName}
               submitLabel={submitLabel}
+              fieldLabel={fieldLabel}
               onSubmit={onSubmit}
               onDone={() => {
                 onOpenChange(false);
@@ -48,11 +52,13 @@ export function FolderNameDialog({
 function NameForm({
   initialName,
   submitLabel,
+  fieldLabel,
   onSubmit,
   onDone,
 }: {
   initialName: string;
   submitLabel: string;
+  fieldLabel: string;
   onSubmit: (name: string) => Promise<void>;
   onDone: () => void;
 }) {
@@ -83,7 +89,7 @@ function NameForm({
       className="space-y-4"
     >
       <label className="block space-y-1.5">
-        <span className="text-sm text-ink">フォルダ名</span>
+        <span className="text-sm text-ink">{fieldLabel}</span>
         <input
           value={name}
           autoFocus

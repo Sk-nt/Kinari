@@ -62,6 +62,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
         description: '選んだノートを削除する（「元に戻す」で戻せる）',
       },
       { keys: [['Enter']], description: '選んだ 1 件のノートを開く' },
+      { keys: [['F2']], description: '選んだノート・フォルダの名前を変える' },
       { keys: [['Esc']], description: '選択を外す' },
     ],
   },

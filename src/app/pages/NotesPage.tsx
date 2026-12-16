@@ -14,7 +14,10 @@ import { useNoteFolders, useNotes } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { PageContainer } from './PageContainer';
 
-/** ノートの一覧。フォルダを選んでいればそのフォルダの中（中のフォルダも出す）、なければすべてのノート */
+/**
+ * ノートの一覧。フォルダを選んでいればそのフォルダの中、なければ「すべてのノート」（いちばん上の階層）。
+ * どちらも、すぐ下のフォルダとノートだけを出す（フォルダの中のノートは、フォルダを開いて見る）
+ */
 export function NotesPage() {
   const { folderId } = useParams();
   const notes = useNotes();
@@ -53,7 +56,7 @@ export function NotesPage() {
 
   const path = folder ? folderPath(folder.id, folders.data) : [];
   const shownFolders = childFolders(folder?.id ?? null, folders.data);
-  const list = folder ? notes.data.filter((note) => note.folderId === folder.id) : notes.data;
+  const list = notes.data.filter((note) => note.folderId === (folder?.id ?? null));
   const title = folder ? folder.name : 'すべてのノート';
 
   const addButton = (
@@ -94,8 +97,7 @@ export function NotesPage() {
         folders={folders.data}
         currentFolder={folder ?? null}
         shownFolders={shownFolders}
-        showFolderName={!folder}
-        emptyMessage={folder ? 'このフォルダにノートはありません' : 'ノートはまだありません'}
+        emptyMessage={folder ? 'このフォルダにノートはありません' : 'フォルダの外にノートはありません'}
         empty={
           <EmptyState
             icon={<Notebook />}
