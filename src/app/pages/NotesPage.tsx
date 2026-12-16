@@ -97,7 +97,9 @@ export function NotesPage() {
         folders={folders.data}
         currentFolder={folder ?? null}
         shownFolders={shownFolders}
-        emptyMessage={folder ? 'このフォルダにノートはありません' : 'フォルダの外にノートはありません'}
+        emptyMessage={
+          folder ? 'このフォルダにノートはありません' : 'フォルダの外にノートはありません'
+        }
         empty={
           <EmptyState
             icon={<Notebook />}

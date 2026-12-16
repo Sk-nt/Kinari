@@ -441,7 +441,8 @@ export function NoteBoard({
       open(`/notes/${only}`);
     } else if (!mod && event.key === 'F2') {
       // 選んだ 1 つ（なければフォーカスのあるカード）の名前を変える
-      const focused = target instanceof Element ? target.closest('[data-note-id], [data-folder-id]') : null;
+      const focused =
+        target instanceof Element ? target.closest('[data-note-id], [data-folder-id]') : null;
       const [only] = selected;
       const note =
         selected.size === 1
@@ -1073,13 +1074,7 @@ function NoteCard({
 }
 
 /** 掴んでいる間にポインターについてくるカード。複数を動かすときは件数を添える */
-function NoteDragOverlay({
-  note,
-  count,
-}: {
-  note: Note;
-  count: number;
-}) {
+function NoteDragOverlay({ note, count }: { note: Note; count: number }) {
   return (
     <div
       className={cx(
