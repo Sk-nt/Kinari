@@ -15,7 +15,9 @@ import type { Note, NoteFolder, StatusDef, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { formatUpdatedAt } from '../../features/notes/format';
 import { FolderPicker } from '../../features/notes/FolderPicker';
-import RichTextEditor from '../../features/notes/RichTextEditor';
+import RichTextEditor, { type AddedFile } from '../../features/notes/RichTextEditor';
+import { prepareNoteFile } from '../../features/notes/noteFiles';
+import { NotePages } from '../../features/notes/NotePages';
 import { reportActionError } from '../../features/tasks/taskActions';
 import { useNoteFolders, useNotes, useStatuses, useTasks } from '../../state/liveData';
 import { useMediaQuery } from '../../state/media';
@@ -78,6 +80,7 @@ export function NotePage() {
     <NoteEditor
       key={note.id}
       note={note}
+      notes={notes.data}
       folders={folders.data}
       tasks={tasks.data}
       statuses={statuses.data}
@@ -87,11 +90,13 @@ export function NotePage() {
 
 function NoteEditor({
   note,
+  notes,
   folders,
   tasks,
   statuses,
 }: {
   note: Note;
+  notes: readonly Note[];
   folders: readonly NoteFolder[];
   tasks: readonly Task[];
   statuses: readonly StatusDef[];
@@ -100,7 +105,31 @@ function NoteEditor({
   const navigate = useNavigate();
   const location = useLocation();
   const [deleting, setDeleting] = useState(false);
-  const path = note.folderId === null ? [] : folderPath(note.folderId, folders);
+  // ページなら親のノート（親が見つからなければ、このノートをふつうのノートとして扱う）
+  const parent = note.parentId == null ? undefined : notes.find((n) => n.id === note.parentId);
+  const root = parent ?? note;
+  const path = root.folderId === null ? [] : folderPath(root.folderId, folders);
+
+  /** 写真・PDF を保存する。大きな PDF はこの端末だけに置き、そのことを知らせる */
+  async function addFile(file: File): Promise<AddedFile | null> {
+    try {
+      const { input, local } = await prepareNoteFile(file);
+      const saved = await repositories.noteFiles.add(note.id, input, local);
+      if (local) {
+        showToast({
+          message: `「${file.name}」は大きいので、この端末だけに保存しました（ほかの端末には出ません）`,
+        });
+      }
+      return {
+        fileId: saved.id,
+        kind: input.mime === 'application/pdf' ? 'pdf' : 'image',
+        name: file.name,
+      };
+    } catch (error: unknown) {
+      reportActionError(error, `「${file.name}」を入れられませんでした。もう一度お試しください`);
+      return null;
+    }
+  }
 
   function save(patch: Parameters<typeof repositories.notes.update>[1]) {
     repositories.notes.update(note.id, patch).catch((error: unknown) => {
@@ -149,6 +178,7 @@ function NoteEditor({
           initial={note.body}
           label="本文"
           onSave={(body) => repositories.notes.update(note.id, { body })}
+          onAddFile={addFile}
         />
       </div>
 
@@ -204,13 +234,23 @@ function NoteEditor({
                 ))}
               </ol>
             </nav>
-            <FolderPicker
-              folders={folders}
-              value={note.folderId}
-              onChange={(folderId) => {
-                save({ folderId });
-              }}
-            />
+            {parent ? (
+              // ページの場所は親のノートで決まる（フォルダは親のノートで変える）
+              <p className="text-xs text-ink-muted">
+                <Link to={`/notes/${parent.id}`} className="text-ink hover:underline">
+                  {noteTitle(parent)}
+                </Link>
+                のページ
+              </p>
+            ) : (
+              <FolderPicker
+                folders={folders}
+                value={note.folderId}
+                onChange={(folderId) => {
+                  save({ folderId });
+                }}
+              />
+            )}
           </section>
 
           <LinkedTasks
@@ -222,6 +262,8 @@ function NoteEditor({
             }}
           />
 
+          <NotePages root={root} current={note} notes={notes} />
+
           <div className="space-y-3 border-t border-line pt-4">
             <p className="text-xs text-ink-muted">{`更新 ${formatUpdatedAt(note.updatedAt)}`}</p>
             <Button
@@ -231,7 +273,7 @@ function NoteEditor({
               }}
             >
               <Trash2 aria-hidden="true" className="size-4" />
-              このノートを削除
+              {parent ? 'このページを削除' : 'このノートを削除'}
             </Button>
           </div>
         </aside>
@@ -240,14 +282,22 @@ function NoteEditor({
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}
-        title={`ノート「${noteTitle(note)}」を削除`}
-        description="ノートを削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        title={parent ? `ページ「${noteTitle(note)}」を削除` : `ノート「${noteTitle(note)}」を削除`}
+        description={
+          parent
+            ? 'ページと、その中の写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
+            : 'ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
+        }
         confirmLabel="削除する"
         danger
         onConfirm={async () => {
           await repositories.notes.remove(note.id);
-          showToast({ message: `ノート「${noteTitle(note)}」を削除しました` });
-          void navigate(note.folderId === null ? '/notes' : `/notes/folders/${note.folderId}`);
+          showToast({
+            message: `${parent ? 'ページ' : 'ノート'}「${noteTitle(note)}」を削除しました`,
+          });
+          // ページなら親のノートへ、ふつうのノートなら入っていたフォルダへ戻る
+          if (parent) void navigate(`/notes/${parent.id}`);
+          else void navigate(note.folderId === null ? '/notes' : `/notes/folders/${note.folderId}`);
         }}
       />
     </div>

@@ -7,8 +7,11 @@ test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
-async function expectAccessible(page: Page, screen: string) {
-  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+/** exclude は検査しない所（ブラウザ自身が描く PDF の表示枠など） */
+async function expectAccessible(page: Page, screen: string, exclude?: string) {
+  const builder = new AxeBuilder({ page }).withTags(WCAG_TAGS);
+  if (exclude !== undefined) builder.exclude(exclude);
+  const results = await builder.analyze();
   const problems = results.violations.map(
     (violation) =>
       `${violation.id} ${violation.help} → ${violation.nodes
@@ -390,4 +393,59 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await page.getByRole('button', { name: '元に戻す' }).click();
   await expect(copy).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(2);
+});
+
+// 1×1 の PNG と、1 ページだけの小さな PDF
+const PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+  'base64',
+);
+const PDF = Buffer.from(
+  '%PDF-1.1\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 200 200]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n',
+);
+
+test('ノートにページを作り、写真と PDF を入れられる', async ({ page }) => {
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'ノート', exact: true })
+    .click();
+  await page.getByRole('button', { name: '新しいノート' }).first().click();
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+  await page.keyboard.type('旅行の計画');
+  await page.keyboard.press('Enter');
+
+  // 右のパネルの「ページ」（関連タスクと更新日時の間）
+  const settings = page.getByRole('complementary', { name: 'ノートの設定' });
+  const pages = settings.getByRole('region', { name: 'ページ' });
+  await expect(pages.getByText('ページはまだありません。')).toBeVisible();
+  await pages.getByRole('button', { name: 'ページを追加' }).click();
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+  await page.keyboard.type('持ち物');
+  await page.keyboard.press('Enter');
+
+  // ページの一覧に親とページが並び、開いているページが選ばれている
+  await expect(pages.getByRole('link', { name: /^旅行の計画/ })).toBeVisible();
+  await expect(pages.getByRole('link', { name: /^持ち物/ })).toHaveAttribute('aria-current', 'page');
+  await expect(settings.getByText('のページ')).toBeVisible();
+
+  // 写真と PDF を入れる（ボタンから選ぶのと同じ）
+  const fileInput = page.getByLabel('写真・PDF を選ぶ');
+  await fileInput.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
+  const body = page.getByRole('textbox', { name: '本文', exact: true });
+  await expect(body.getByRole('img', { name: 'photo.png' })).toBeVisible();
+  await fileInput.setInputFiles({ name: 'memo.pdf', mimeType: 'application/pdf', buffer: PDF });
+  await expect(body.locator('iframe[title="PDF「memo.pdf」"]')).toBeAttached();
+  await expect(body.getByRole('link', { name: '「memo.pdf」を開く' })).toBeVisible();
+  // PDF の表示枠の中は Chrome 自身の PDF 表示なので、検査しない（枠の名前は上で確かめた）
+  await expectAccessible(page, 'ページと写真・PDF のあるノート', 'iframe');
+
+  // ページはノートの一覧には出さない
+  await settings.getByRole('link', { name: /^旅行の計画/ }).first().click();
+  await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toHaveValue('旅行の計画');
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'すべてのノート' })
+    .click();
+  await expect(page.getByRole('main').getByText('旅行の計画', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('持ち物', { exact: true })).toHaveCount(0);
 });

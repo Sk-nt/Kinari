@@ -42,6 +42,7 @@ import {
   Moon as LuMoon,
   ClockExclamationPoint as LuClockExclamationPoint,
   PanelLeft as LuPanelLeft,
+  Paperclip as LuPaperclip,
   PartyPopper as LuPartyPopper,
   Pencil as LuPencil,
   Plus as LuPlus,
@@ -129,6 +130,7 @@ export const CompassIcon = /*#__PURE__*/ icon(LuCompass, 'CompassIcon');
 export const ConfettiIcon = /*#__PURE__*/ icon(LuPartyPopper, 'ConfettiIcon');
 export const DownloadSimpleIcon = /*#__PURE__*/ icon(LuDownload, 'DownloadSimpleIcon');
 export const FileTextIcon = /*#__PURE__*/ icon(LuFileText, 'FileTextIcon');
+export const PaperclipIcon = /*#__PURE__*/ icon(LuPaperclip, 'PaperclipIcon');
 export const FolderOpenIcon = /*#__PURE__*/ icon(LuFolderOpen, 'FolderOpenIcon');
 export const FolderSimpleIcon = /*#__PURE__*/ icon(LuFolder, 'FolderSimpleIcon');
 export const FunnelIcon = /*#__PURE__*/ icon(LuFunnel, 'FunnelIcon');

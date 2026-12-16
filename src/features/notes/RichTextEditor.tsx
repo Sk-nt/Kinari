@@ -5,6 +5,7 @@ import StarterKit from '@tiptap/starter-kit';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ListBulletsIcon as ListBullets,
+  PaperclipIcon as Paperclip,
   ListNumbersIcon as ListNumbers,
   QuotesIcon as Quotes,
   TextAIcon as TextA,
@@ -17,6 +18,7 @@ import { isHtmlBody } from '../../domain/notes';
 import { cx } from '../../lib/cx';
 import { reportActionError } from '../tasks/taskActions';
 import { markdownToEditorHtml } from './markdownToHtml';
+import { NoteFileNode } from './noteFileNode';
 
 /** 入力が止まってから保存するまでの時間 */
 const SAVE_DELAY_MS = 600;
@@ -44,6 +46,14 @@ const SIZES = [
 ] as const;
 type SizeValue = (typeof SIZES)[number]['value'];
 
+/** 本文に入れた写真・PDF（保存できなかったら null） */
+export interface AddedFile {
+  fileId: string;
+  kind: 'image' | 'pdf';
+  name: string;
+}
+type AddFile = (file: File) => Promise<AddedFile | null>;
+
 /**
  * ノートの本文を、書式つきで編集する（Tiptap）。太字・斜体・下線・取り消し線・文字色・大きさ・箇条書き・引用。
  * 入力が止まったら onSave で HTML を保存する。別のノートを開くときは key を変えて作り直すこと
@@ -52,10 +62,13 @@ export default function RichTextEditor({
   initial,
   label,
   onSave,
+  onAddFile,
 }: {
   initial: string;
   label: string;
   onSave: (body: string) => Promise<unknown>;
+  /** 写真・PDF を保存する（渡さなければ、入れるボタンを出さない） */
+  onAddFile?: AddFile;
 }) {
   // 開いたときの本文だけを使う（あとから本文が変わっても作り直さない）
   const [first] = useState(initial);
@@ -83,7 +96,7 @@ export default function RichTextEditor({
       />
     );
   }
-  return <EditorBody content={content} label={label} onSave={onSave} />;
+  return <EditorBody content={content} label={label} onSave={onSave} onAddFile={onAddFile} />;
 }
 
 /** 編集画面の本体。content は HTML（はじめの 1 回だけ使う） */
@@ -91,18 +104,41 @@ function EditorBody({
   content,
   label,
   onSave,
+  onAddFile,
 }: {
   content: string;
   label: string;
   onSave: (body: string) => Promise<unknown>;
+  onAddFile: AddFile | undefined;
 }) {
   const pendingRef = useRef<string | null>(null);
   const timerRef = useRef<number | undefined>(undefined);
   // 保存の関数は描画のたびに変わりうるので、最新のものを覚えておいて使う
   const saveRef = useRef(onSave);
+  const addFileRef = useRef(onAddFile);
   useEffect(() => {
     saveRef.current = onSave;
+    addFileRef.current = onAddFile;
   });
+  const editorRef = useRef<Editor | null>(null);
+
+  /** 写真・PDF を保存して、カーソルの位置に入れる（貼り付け・ドロップ・ボタンから） */
+  const insertFiles = useCallback((files: readonly File[]) => {
+    const add = addFileRef.current;
+    if (!add) return;
+    void (async () => {
+      for (const file of files) {
+        const added = await add(file);
+        const current = editorRef.current;
+        if (added === null || !current) continue;
+        current
+          .chain()
+          .focus()
+          .insertContent({ type: 'noteFile', attrs: { ...added } })
+          .run();
+      }
+    })();
+  }, []);
 
   const flush = useCallback(() => {
     window.clearTimeout(timerRef.current);
@@ -125,6 +161,7 @@ function EditorBody({
       }),
       TextStyle,
       Color,
+      NoteFileNode,
     ],
     content,
     immediatelyRender: true,
@@ -135,6 +172,21 @@ function EditorBody({
         'aria-multiline': 'true',
         'aria-label': label,
         class: 'markdown rich-text min-h-full px-4 py-3 text-ink outline-none sm:px-6',
+      },
+      // 写真・PDF を貼り付けたり、落としたりしたら本文に入れる
+      handlePaste: (_view, event) => {
+        const files = [...(event.clipboardData?.files ?? [])];
+        if (files.length === 0 || !addFileRef.current) return false;
+        event.preventDefault();
+        insertFiles(files);
+        return true;
+      },
+      handleDrop: (_view, event, _slice, moved) => {
+        const files = moved ? [] : [...(event.dataTransfer?.files ?? [])];
+        if (files.length === 0 || !addFileRef.current) return false;
+        event.preventDefault();
+        insertFiles(files);
+        return true;
       },
     },
     onUpdate: ({ editor: current }) => {
@@ -147,17 +199,27 @@ function EditorBody({
 
   // 画面を離れるときも、まだ保存していない入力を保存する
   useEffect(() => flush, [flush]);
+  useEffect(() => {
+    editorRef.current = editor;
+  }, [editor]);
 
   return (
     // 与えられた高さいっぱいに広げ、本文が長いときは書式のボタンを残したまま本文の中だけをスクロールする
     <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-paper-raised focus-within:border-ai">
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} onInsertFiles={onAddFile ? insertFiles : undefined} />
       <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
     </div>
   );
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+function Toolbar({
+  editor,
+  onInsertFiles,
+}: {
+  editor: Editor;
+  onInsertFiles: ((files: readonly File[]) => void) | undefined;
+}) {
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -254,6 +316,37 @@ function Toolbar({ editor }: { editor: Editor }) {
       >
         <Quotes aria-hidden="true" className="size-4" />
       </MarkButton>
+      {onInsertFiles && (
+        <>
+          <Separator />
+          <button
+            type="button"
+            title="写真・PDF を追加（貼り付け・ドロップでも入れられます）"
+            onClick={() => {
+              fileInputRef.current?.click();
+            }}
+            className={TOOL_BUTTON_CLASS}
+          >
+            <Paperclip aria-hidden="true" className="size-4" />
+            <span className="sr-only">写真・PDF を追加</span>
+          </button>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif,image/avif,image/bmp,application/pdf"
+            multiple
+            tabIndex={-1}
+            aria-label="写真・PDF を選ぶ"
+            className="sr-only"
+            onChange={(event) => {
+              const files = [...(event.target.files ?? [])];
+              // 同じファイルをもう一度選んでも反応するよう、選んだものを空にする
+              event.target.value = '';
+              if (files.length > 0) onInsertFiles(files);
+            }}
+          />
+        </>
+      )}
     </div>
   );
 }
