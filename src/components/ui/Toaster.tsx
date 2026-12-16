@@ -75,9 +75,14 @@ function ToastItem({ toast }: { toast: Toast }) {
   );
 }
 
-/** 画面下に出る短い通知。新しい通知は読み上げられる */
-export function Toaster() {
+/**
+ * 画面下に出る短い通知。新しい通知は読み上げられる。
+ * hidden のときは出さない（全画面のタスクの詳細を開いている間は、詳細の中の Toaster が代わりに出す。
+ * 外に出すと、通知を押したことが詳細の外の操作とみなされ、詳細が閉じてしまうため）
+ */
+export function Toaster({ hidden = false }: { hidden?: boolean }) {
   const toasts = useToasts();
+  if (hidden) return null;
   return (
     <section
       aria-label="通知"

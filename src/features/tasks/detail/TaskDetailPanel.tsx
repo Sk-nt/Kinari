@@ -9,6 +9,7 @@ import { Button } from '../../../components/ui/Button';
 import { ErrorState, LoadingState } from '../../../components/ui/States';
 import type { StatusDef, Tag, Task } from '../../../domain/types';
 import { cx } from '../../../lib/cx';
+import { Toaster } from '../../../components/ui/Toaster';
 import { useMediaQuery } from '../../../state/media';
 import { useStatuses, useTags, useTasks } from '../../../state/liveData';
 import { useRepositories } from '../../../state/repositoriesContext';
@@ -281,6 +282,8 @@ export function TaskDetailPanel() {
           {openTaskId !== null && (
             <TaskDetailContent taskId={openTaskId} onClose={closeTask} panel={panel} />
           )}
+          {/* 通知は詳細の中に出す（外に出すと、通知を押したときに詳細の外の操作とみなされて閉じる） */}
+          <Toaster />
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

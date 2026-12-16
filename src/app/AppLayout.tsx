@@ -18,6 +18,7 @@ import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
 import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
 import { useMediaQuery } from '../state/media';
+import { useTaskPanel } from '../state/taskPanel';
 
 import { cx } from '../lib/cx';
 import { AppErrorBoundary } from './AppErrorBoundary';
@@ -146,6 +147,8 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
 /** 左のサイドバー＋上のバー＋メイン領域。スマホの幅ではサイドバーをメニュー（ドロワー）に収める */
 export function AppLayout() {
   const location = useLocation();
+  // タスクの詳細（全画面）を開いている間は、通知を詳細の中に出す
+  const taskOpen = useTaskPanel().openTaskId !== null;
   useQuickAddShortcut();
   usePaletteShortcut();
   useShortcutsShortcut();
@@ -205,7 +208,7 @@ export function AppLayout() {
       <TaskDetailPanel />
       <QuickAddDialog />
       <CommandPalette />
-      <Toaster />
+      <Toaster hidden={taskOpen} />
     </div>
   );
 }

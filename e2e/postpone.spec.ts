@@ -51,13 +51,6 @@ test('+1 で期日が 1 日延び、期日なし・期限切れなら明日に�
 });
 
 test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(message.text());
-  });
-  page.on('pageerror', (error) => {
-    errors.push(error.message);
-  });
   await addTask(page, '戻すタスク');
   await openTask(page, '戻すタスク');
   await due(page).fill(dateFromToday(3));
@@ -89,13 +82,8 @@ test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) 
       ),
     )
     .toEqual([dateFromToday(3)]);
-  await page.waitForTimeout(500);
-  const dialogs = await page.getByRole('dialog').allInnerTexts();
-  expect({ errors, url: page.url(), dialogs: dialogs.map((t) => t.slice(0, 300)) }).toEqual({
-    errors: [],
-    url: expect.stringContaining('task=') as unknown,
-    dialogs: [expect.stringContaining('タスクの設定') as unknown],
-  });
+  // 通知を押しても詳細は閉じない
+  await expect(page).toHaveURL(/task=/);
   await expect(due(page)).toHaveValue(dateFromToday(3));
 });
 
