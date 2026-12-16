@@ -83,14 +83,15 @@ function enlarge(className: string | undefined): string | undefined {
 }
 
 function icon(Base: LucideIcon, name: string): LucideIcon {
-  const Sized = forwardRef<SVGSVGElement, LucideProps & { 'data-icon-fixed'?: boolean }>(({ className, ...props }, ref) =>
-    createElement(Base, {
-      ref,
-      size: '1em',
-      // 小さな札の中など、24px にすると収まらない所は data-icon-fixed で大きさをそのままにする
-      className: props['data-icon-fixed'] === undefined ? enlarge(className) : className,
-      ...props,
-    }),
+  const Sized = forwardRef<SVGSVGElement, LucideProps & { 'data-icon-fixed'?: boolean }>(
+    ({ className, ...props }, ref) =>
+      createElement(Base, {
+        ref,
+        size: '1em',
+        // 小さな札の中など、24px にすると収まらない所は data-icon-fixed で大きさをそのままにする
+        className: props['data-icon-fixed'] === undefined ? enlarge(className) : className,
+        ...props,
+      }),
   );
   Sized.displayName = name;
   return Sized;
