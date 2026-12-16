@@ -11,7 +11,8 @@ import {
 import { eventTitle, occurrencesBetween, type EventOccurrence } from '../../domain/events';
 import { WEEKDAY_LABELS } from '../../domain/recurrence';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
-import { useCalendarSettings } from '../../state/liveData';
+import { useCalendarLists, useCalendarSettings } from '../../state/liveData';
+import { eventColor } from '../../domain/calendarLists';
 import { taskColor } from '../../domain/taskColor';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
@@ -90,6 +91,8 @@ export function TimeGrid({
   const first = days[0] ?? today;
   const last = days.at(-1) ?? today;
   const live = useCalendarSettings();
+  const listsLive = useCalendarLists();
+  const lists = listsLive.status === 'ready' ? listsLive.data : [];
   const settings = live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS;
   const occurrences = occurrencesBetween(events, first, last, settings);
 
@@ -377,7 +380,7 @@ export function TimeGrid({
                         }}
                         className={cx(
                           'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
-                          COLOR_STYLES[ev.color].bar,
+                          COLOR_STYLES[eventColor(ev, lists)].bar,
                         )}
                       >
                         <span className="truncate font-medium">{eventTitle(ev)}</span>

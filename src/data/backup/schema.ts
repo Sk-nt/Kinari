@@ -66,6 +66,7 @@ export const taskSchema = z.object({
   recurrenceSourceId: id.nullable(),
   inbox: z.boolean(),
   color: z.enum(COLOR_TOKENS).nullable(),
+  calendarListId: id.nullable().optional(),
 });
 
 export const statusSchema = z.object({
@@ -132,12 +133,22 @@ const eventSchema = z.object({
   startTime: timeOfDay,
   endDate: dateOnly,
   endTime: timeOfDay,
-  color,
+  color: color.nullable(),
+  listId: id.nullable().optional(),
   location: z.string(),
   memo: z.string(),
   recurrence: recurrenceSchema.nullable(),
   recurrenceUntil: dateOnly.nullable(),
   dateRule: dateRuleSchema.nullable().optional(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const calendarListSchema = z.object({
+  id,
+  name: z.string().min(1),
+  color,
+  order: z.number(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });
@@ -160,6 +171,7 @@ export const backupDataSchema = z.object({
   noteFolders: z.array(noteFolderSchema),
   events: z.array(eventSchema),
   calendarSettings: z.array(calendarSettingsSchema),
+  calendarLists: z.array(calendarListSchema),
 });
 
 /** ファイル全体。schemaVersion は中身を読む前に確かめる */

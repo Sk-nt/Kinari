@@ -24,6 +24,7 @@ import { ProjectDialog } from '../projects/ProjectDialog';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { NoteLinks } from '../notes/NoteSidebar';
 import { ActivityRail } from './ActivityRail';
+import { CalendarListPanel } from './CalendarListPanel';
 import { areaOf } from './area';
 import { useSidePanelOpen } from '../../state/sidePanel';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
@@ -297,6 +298,7 @@ function CalendarLinks({ onNavigate }: SidebarProps) {
       <p className="px-2.5 text-xs leading-relaxed text-ink-muted">
         予定と、日付のある未完了のタスクを出します。
       </p>
+      <CalendarListPanel headingClassName={SECTION_HEADING_CLASS} />
     </section>
   );
 }

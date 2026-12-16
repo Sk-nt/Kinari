@@ -88,6 +88,8 @@ export interface Task {
   inbox: boolean;
   /** カレンダー・タイムラインの帯の色。null は自動（タスクごとに決まった色） */
   color: ColorToken | null;
+  /** カレンダーのリスト（2026-12-16 に追加。ないか null ならメイン） */
+  calendarListId?: ID | null;
 }
 
 export interface StatusDef {
@@ -152,7 +154,10 @@ export interface CalendarEvent {
   startTime: TimeOfDay;
   endDate: DateOnly;
   endTime: TimeOfDay;
-  color: ColorToken;
+  /** 予定ごとの色。null はリストの色（2026-12-16 から） */
+  color: ColorToken | null;
+  /** カレンダーのリスト（2026-12-16 に追加。ないか null ならメイン） */
+  listId?: ID | null;
   location: string;
   memo: string;
   recurrence: Recurrence | null;
@@ -162,6 +167,17 @@ export interface CalendarEvent {
    * 2026-12-16 に足したので、前のデータにはない（ないときは null と同じ）
    */
   dateRule?: DateRule | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** カレンダーのリスト（仕事・プライベートなど。カレンダーで表示を切り替える） */
+export interface CalendarList {
+  id: ID;
+  name: string;
+  color: ColorToken;
+  /** 並び順（小さいほど前） */
+  order: number;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

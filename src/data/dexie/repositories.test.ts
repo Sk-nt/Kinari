@@ -568,3 +568,36 @@ describe('予定', () => {
     expect(snapshot.events).toHaveLength(1);
   });
 });
+
+describe('カレンダーのリスト', () => {
+  it('はじめからメインがあり、新しいリストは後ろに並ぶ', async () => {
+    expect((await repos.calendarLists.list()).map((list) => list.name)).toEqual(['メイン']);
+    await repos.calendarLists.create({ name: '仕事', color: 'green' });
+    expect((await repos.calendarLists.list()).map((list) => list.name)).toEqual(['メイン', '仕事']);
+  });
+
+  it('メインの名前・色を変えられ、消せない', async () => {
+    await repos.calendarLists.update('main', { name: 'ふだん', color: 'red' });
+    const [main] = await repos.calendarLists.list();
+    expect(main).toMatchObject({ id: 'main', name: 'ふだん', color: 'red' });
+    await expectDomainError(repos.calendarLists.remove('main'), 'validation');
+  });
+
+  it('同じ名前のリストは作れない', async () => {
+    await repos.calendarLists.create({ name: '仕事', color: 'green' });
+    await expectDomainError(
+      repos.calendarLists.create({ name: ' 仕事 ', color: 'blue' }),
+      'duplicate-name',
+    );
+  });
+
+  it('リストを消すと、その予定とタスクはメインに戻る', async () => {
+    const work = await repos.calendarLists.create({ name: '仕事', color: 'green' });
+    const event = await repos.events.create({ startDate: '2026-12-02', listId: work.id });
+    const task = await repos.tasks.create({ title: '報告書', calendarListId: work.id });
+    expect(event.listId).toBe(work.id);
+    await repos.calendarLists.remove(work.id);
+    expect((await repos.events.list())[0]?.listId).toBeNull();
+    expect((await repos.tasks.get(task.id))?.calendarListId).toBeNull();
+  });
+});

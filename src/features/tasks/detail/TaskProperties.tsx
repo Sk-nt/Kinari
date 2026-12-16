@@ -3,6 +3,8 @@ import { useId, type ReactNode } from 'react';
 import type { TaskPatch } from '../../../domain/task';
 import { sortByOrder } from '../../../domain/order';
 import { PRIORITIES, type StatusDef, type Tag, type Task } from '../../../domain/types';
+import { MAIN_LIST, MAIN_LIST_ID, knownListId, taskListId } from '../../../domain/calendarLists';
+import { useCalendarLists } from '../../../state/liveData';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { ProjectSelect } from '../../projects/ProjectSelect';
 import { PRIORITY_LABELS } from '../labels';
@@ -103,6 +105,9 @@ export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertie
   const priorityId = useId();
   const tagLabelId = useId();
   const projectId = useId();
+  const listId = useId();
+  const listsLive = useCalendarLists();
+  const lists = listsLive.status === 'ready' ? listsLive.data : [MAIN_LIST];
 
   const draft = onChange !== undefined;
 
@@ -177,6 +182,24 @@ export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertie
         <RecurrenceField task={task} onSave={save} />
 
         <ColorField task={task} onSave={save} />
+
+        <PropertyRow label="リスト" htmlFor={listId}>
+          <select
+            id={listId}
+            value={knownListId(taskListId(task), lists)}
+            onChange={(event) => {
+              const value = event.target.value;
+              save({ calendarListId: value === MAIN_LIST_ID ? null : value });
+            }}
+            className={controlClass}
+          >
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.name}
+              </option>
+            ))}
+          </select>
+        </PropertyRow>
 
         <PropertyRow label="プロジェクト" htmlFor={projectId}>
           <ProjectSelect

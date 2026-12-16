@@ -11,6 +11,7 @@ export function createBackupRepository(db: KinariDB): BackupRepository {
     db.noteFolders,
     db.events,
     db.calendarSettings,
+    db.calendarLists,
   ];
 
   return {
@@ -24,6 +25,7 @@ export function createBackupRepository(db: KinariDB): BackupRepository {
         noteFolders: await db.noteFolders.toArray(),
         events: await db.events.toArray(),
         calendarSettings: await db.calendarSettings.toArray(),
+        calendarLists: await db.calendarLists.toArray(),
       }));
     },
 
@@ -39,6 +41,7 @@ export function createBackupRepository(db: KinariDB): BackupRepository {
         await db.noteFolders.bulkAdd(data.noteFolders);
         await db.events.bulkAdd(data.events);
         await db.calendarSettings.bulkAdd(data.calendarSettings);
+        await db.calendarLists.bulkAdd(data.calendarLists);
       });
     },
   };

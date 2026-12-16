@@ -35,6 +35,7 @@ export type TaskEditableFields = Pick<
   | 'recurrence'
   | 'inbox'
   | 'color'
+  | 'calendarListId'
 >;
 
 /** 部分更新。undefined の項目は変更しない。null は「値を消す」 */
@@ -60,6 +61,8 @@ export interface NewTaskInput {
   inbox?: boolean;
   /** 帯の色（省略すると自動） */
   color?: ColorToken | null;
+  /** カレンダーのリスト（省略するとメイン） */
+  calendarListId?: ID | null;
 }
 
 export interface BuildTaskContext {
@@ -103,7 +106,7 @@ export function resolveCompletedAt(
 }
 
 /** 項目の形式を検証し、正規化する（前後の空白を除く、日付がなければ時刻も消す、など） */
-export function normalizeTaskFields(fields: TaskEditableFields): TaskEditableFields {
+function normalizeTaskFields(fields: TaskEditableFields): TaskEditableFields {
   const title = fields.title.trim();
   if (title.length > MAX_TITLE_LENGTH) {
     throw new DomainError(
@@ -161,6 +164,7 @@ export function buildTask(input: NewTaskInput, context: BuildTaskContext): Task 
     recurrence: input.recurrence ?? null,
     inbox: input.inbox ?? false,
     color: input.color ?? null,
+    calendarListId: input.calendarListId ?? null,
   });
   return {
     id: context.id,
@@ -190,6 +194,7 @@ function editableFieldsOf(task: Task): TaskEditableFields {
     recurrence: task.recurrence,
     inbox: task.inbox,
     color: task.color,
+    calendarListId: task.calendarListId ?? null,
   };
 }
 

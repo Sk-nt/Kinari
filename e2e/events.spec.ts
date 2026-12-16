@@ -129,7 +129,7 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
   await openCalendar(page);
   await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
   await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('集金');
-  await dialog(page).getByLabel('繰り返し').selectOption('rule:monthDays');
+  await dialog(page).getByLabel('繰り返し', { exact: true }).selectOption('rule:monthDays');
   await dialog(page).getByRole('button', { name: '5 のつく日' }).click();
   await expect(dialog(page).getByRole('button', { name: '15', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -139,7 +139,7 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
   await expectAccessible(page, '日付のルール');
 
   // 式：誤りはその場で伝え、直すと次の回が出る
-  await dialog(page).getByLabel('繰り返し').selectOption('rule:formula');
+  await dialog(page).getByLabel('繰り返し', { exact: true }).selectOption('rule:formula');
   const formula = dialog(page).getByRole('textbox', { name: '式', exact: true });
   await formula.fill('日 ==');
   await expect(dialog(page).getByText('式が途中で終わっています')).toBeVisible();
@@ -171,4 +171,49 @@ test('会社の休みを設定すると、カレンダーに名前が出る', as
 
   await openCalendar(page);
   await expect(page.getByRole('main').getByText('創立記念日').first()).toBeVisible();
+});
+
+test('リスト：仕事のリストを作って予定を入れ、チェックを外すとカレンダーから隠れる', async ({
+  page,
+}) => {
+  await openCalendar(page);
+  // いまの種類のアイコンをもう一度押すと、サイドパネル（一覧）が開く
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'カレンダー', exact: true })
+    .click();
+  const panel = page.getByRole('region', { name: 'リスト' });
+  await expect(panel.getByRole('checkbox', { name: 'メイン' })).toBeChecked();
+
+  await panel.getByRole('button', { name: 'リストを作成' }).click();
+  const listDialog = page.getByRole('dialog', { name: 'リストを作成' });
+  await listDialog.getByRole('textbox', { name: 'リスト名' }).fill('仕事');
+  await listDialog.getByRole('radio', { name: 'グリーン' }).check();
+  await expectAccessible(page, 'リストの作成');
+  await listDialog.getByRole('button', { name: '作成' }).click();
+  await expect(listDialog).toBeHidden();
+  await expect(panel.getByRole('checkbox', { name: '仕事' })).toBeChecked();
+
+  // 予定は、はじめメインのリストに入る。仕事に変える
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await expect(dialog(page).getByLabel('リスト', { exact: true })).toHaveValue('main');
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('打ち合わせ');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('開始時刻').fill('14:00');
+  await dialog(page).getByLabel('終了時刻').fill('15:00');
+  await dialog(page).getByLabel('リスト', { exact: true }).selectOption({ label: '仕事' });
+  await expect(dialog(page).getByRole('radio', { name: /^リストの色/ })).toBeChecked();
+  await expectAccessible(page, '予定の小窓（リスト）');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  const block = page.getByRole('button', { name: '打ち合わせ、14:00〜15:00' });
+  await expect(block).toBeVisible();
+  await expectAccessible(page, 'カレンダーのリスト');
+
+  // 仕事を隠すと出なくなり、戻すとまた出る
+  await panel.getByRole('checkbox', { name: '仕事' }).uncheck();
+  await expect(block).toHaveCount(0);
+  await panel.getByRole('checkbox', { name: '仕事' }).check();
+  await expect(block).toBeVisible();
 });

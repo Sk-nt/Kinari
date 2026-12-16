@@ -2,6 +2,7 @@ import { useCallback, useSyncExternalStore } from 'react';
 import type { ErrorListener, Listener, Unsubscribe } from '../data/repositories';
 import type {
   CalendarEvent,
+  CalendarList,
   CalendarSettings,
   Note,
   NoteFolder,
@@ -110,6 +111,12 @@ export function useDeletedTasks(): LiveState<Task[]> {
 export function useNotes(): LiveState<Note[]> {
   const { notes } = useRepositories();
   return useSharedLiveData(notes, 'all', (l, e) => notes.subscribe(l, e));
+}
+
+/** カレンダーのリスト（先頭はメイン） */
+export function useCalendarLists(): LiveState<CalendarList[]> {
+  const { calendarLists } = useRepositories();
+  return useSharedLiveData(calendarLists, 'all', (l, e) => calendarLists.subscribe(l, e));
 }
 
 /** 営業日・休みの設定 */

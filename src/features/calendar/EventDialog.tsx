@@ -13,7 +13,8 @@ import { COLOR_TOKENS, type CalendarEvent, type ColorToken } from '../../domain/
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
-import { useEvents } from '../../state/liveData';
+import { useCalendarLists, useEvents } from '../../state/liveData';
+import { MAIN_LIST, MAIN_LIST_ID, eventListId } from '../../domain/calendarLists';
 import { DateRuleFields } from './DateRuleFields';
 import {
   EMPTY_RULE_DRAFT,
@@ -50,7 +51,9 @@ const labelClass = 'text-xs font-medium text-ink-muted';
 
 interface FormValues extends EventDraft {
   title: string;
-  color: ColorToken;
+  /** null はリストの色 */
+  color: ColorToken | null;
+  listId: string;
   location: string;
   memo: string;
   repeat: RepeatValue;
@@ -67,6 +70,7 @@ function valuesOf(event: CalendarEvent): FormValues {
     endDate: event.endDate,
     endTime: event.endTime,
     color: event.color,
+    listId: eventListId(event),
     location: event.location,
     memo: event.memo,
     repeat: event.dateRule
@@ -94,7 +98,8 @@ export function EventDialog() {
       ? {
           ...target.draft,
           title: '',
-          color: 'blue',
+          color: null,
+          listId: MAIN_LIST_ID,
           location: '',
           memo: '',
           repeat: '',
@@ -133,6 +138,9 @@ export function EventDialog() {
 function EventForm({ initial, editing }: { initial: FormValues; editing: CalendarEvent | null }) {
   const repositories = useRepositories();
   const [values, setValues] = useState(initial);
+  const listsLive = useCalendarLists();
+  const lists = listsLive.status === 'ready' ? listsLive.data : [MAIN_LIST];
+  const listColor = (lists.find((list) => list.id === values.listId) ?? MAIN_LIST).color;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const ids = useId();
@@ -157,6 +165,7 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       endDate: values.endDate,
       endTime: values.endTime,
       color: values.color,
+      listId: values.listId === MAIN_LIST_ID ? null : values.listId,
       location: values.location.trim(),
       memo: values.memo,
       recurrence: preset === undefined ? null : presetRecurrence(preset, values.startDate),
@@ -338,9 +347,51 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
         )}
       </div>
 
+      <div className="space-y-1.5">
+        <label htmlFor={`${ids}-list`} className={labelClass}>
+          リスト
+        </label>
+        <select
+          id={`${ids}-list`}
+          value={values.listId}
+          onChange={(e) => {
+            set({ listId: e.target.value });
+          }}
+          className={fieldClass}
+        >
+          {lists.map((list) => (
+            <option key={list.id} value={list.id}>
+              {list.name}
+            </option>
+          ))}
+        </select>
+      </div>
+
       <fieldset className="space-y-1.5">
         <legend className={labelClass}>色</legend>
         <div className="flex flex-wrap gap-2">
+          <label className="cursor-pointer" title="リストの色">
+            <input
+              type="radio"
+              name={`${ids}-color`}
+              value=""
+              checked={values.color === null}
+              onChange={() => {
+                set({ color: null });
+              }}
+              aria-label={`リストの色（${COLOR_STYLES[listColor].label}）`}
+              className="peer sr-only"
+            />
+            <span
+              className={cx(
+                // リストの色を使う。ほかの色と見分けられるよう、中に印を出す
+                'flex size-6 items-center justify-center rounded-full text-[0.625rem] font-bold ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
+                COLOR_STYLES[listColor].bar,
+              )}
+            >
+              <span aria-hidden="true">L</span>
+            </span>
+          </label>
           {COLOR_TOKENS.map((token) => (
             <label key={token} className="cursor-pointer" title={COLOR_STYLES[token].label}>
               <input

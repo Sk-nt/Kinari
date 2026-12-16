@@ -12,7 +12,9 @@ import type { DateOnly, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { parseDateOnly } from '../../lib/date';
 import { useToday } from '../../state/clock';
-import { useStatuses, useTasks } from '../../state/liveData';
+import { useCalendarLists, useStatuses, useTasks } from '../../state/liveData';
+import { useHiddenListIds } from '../../state/hiddenLists';
+import { shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
 
 /**
@@ -28,7 +30,15 @@ export function QuickCalendar() {
   const statuses = useStatuses();
   const { openTask } = useTaskPanel();
 
-  const list = tasks.status === 'ready' ? tasks.data : EMPTY;
+  const lists = useCalendarLists();
+  const hidden = useHiddenListIds();
+  const allTasks = tasks.status === 'ready' ? tasks.data : EMPTY;
+  const listData = lists.status === 'ready' ? lists.data : undefined;
+  // 隠したリストのタスクは出さない（リストを読み終えるまでは全部）
+  const list = useMemo(
+    () => (listData === undefined ? allTasks : shownTasks(allTasks, listData, hidden)),
+    [allTasks, listData, hidden],
+  );
   // 週の 7 日分と選んだ日の予定は、タスクか選んだ日が変わったときだけ数え直す
   const { week, busy, agenda } = useMemo(() => {
     const days = calendarWeeks(selected, 'week')[0] ?? [selected];

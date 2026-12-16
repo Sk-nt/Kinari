@@ -5,6 +5,7 @@
 import type { NewTaskInput, TaskPatch } from '../domain/task';
 import type {
   CalendarEvent,
+  CalendarList,
   CalendarSettings,
   DateRule,
   ColorToken,
@@ -149,7 +150,9 @@ export interface CalendarEventInput {
   startTime?: TimeOfDay;
   endDate?: DateOnly;
   endTime?: TimeOfDay;
-  color?: ColorToken;
+  /** 省略するとリストの色 */
+  color?: ColorToken | null;
+  listId?: ID | null;
   location?: string;
   memo?: string;
   recurrence?: Recurrence | null;
@@ -170,6 +173,23 @@ export interface CalendarEventRepository {
   subscribe(listener: Listener<CalendarEvent[]>, onError?: ErrorListener): Unsubscribe;
 }
 
+export interface CalendarListInput {
+  name: string;
+  color: ColorToken;
+}
+export type CalendarListPatch = Partial<Pick<CalendarList, 'name' | 'color' | 'order'>>;
+
+/** カレンダーのリスト（メインは保存していなくても必ずある） */
+export interface CalendarListRepository {
+  /** 並び順。先頭はメイン */
+  list(): Promise<CalendarList[]>;
+  create(input: CalendarListInput): Promise<CalendarList>;
+  update(id: ID, patch: CalendarListPatch): Promise<CalendarList>;
+  /** メインは消せない。中の予定・タスクはメインへ移す */
+  remove(id: ID): Promise<void>;
+  subscribe(listener: Listener<CalendarList[]>, onError?: ErrorListener): Unsubscribe;
+}
+
 export type CalendarSettingsPatch = Partial<Omit<CalendarSettings, 'id' | 'updatedAt'>>;
 
 /** 営業日・休みの設定（1 件だけ。まだ保存していなければ、はじめの設定） */
@@ -188,6 +208,7 @@ export interface BackupData {
   noteFolders: NoteFolder[];
   events: CalendarEvent[];
   calendarSettings: CalendarSettings[];
+  calendarLists: CalendarList[];
 }
 
 export interface BackupRepository {
@@ -207,4 +228,5 @@ export interface Repositories {
   noteFolders: NoteFolderRepository;
   events: CalendarEventRepository;
   calendarSettings: CalendarSettingsRepository;
+  calendarLists: CalendarListRepository;
 }

@@ -61,6 +61,7 @@ export function createTaskRepository(db: KinariDB, deps: RepositoryDeps): TaskRe
         recurrence: done.recurrence,
         recurrenceSourceId: done.id,
         color: done.color,
+        calendarListId: done.calendarListId ?? null,
       },
       { id: deps.createId(), now: timestamp(deps), order: nextOrder(tasks), statuses },
     );

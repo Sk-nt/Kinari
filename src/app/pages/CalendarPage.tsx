@@ -18,7 +18,9 @@ import { cx } from '../../lib/cx';
 import { parseDateOnly } from '../../lib/date';
 import { useNow, useToday } from '../../state/clock';
 import { openNewEvent } from '../../state/eventDialog';
-import { useEvents, useStatuses, useTasks } from '../../state/liveData';
+import { useCalendarLists, useEvents, useStatuses, useTasks } from '../../state/liveData';
+import { useHiddenListIds } from '../../state/hiddenLists';
+import { shownEvents, shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
 import { PageContainer } from './PageContainer';
 
@@ -54,6 +56,8 @@ export function CalendarPage() {
   const events = useEvents();
   const tasks = useTasks();
   const statuses = useStatuses();
+  const lists = useCalendarLists();
+  const hidden = useHiddenListIds();
   const { openTask } = useTaskPanel();
   const [mode, setMode] = useState<CalendarMode>('week');
   const [anchor, setAnchor] = useState<DateOnly>(today);
@@ -73,7 +77,10 @@ export function CalendarPage() {
     );
   }
 
-  const agenda = agendaTasks(tasks.data, statuses.data);
+  // 隠したリストの予定・タスクは、カレンダーにだけ出さない
+  const listData = lists.status === 'ready' ? lists.data : [];
+  const agenda = agendaTasks(shownTasks(tasks.data, listData, hidden), statuses.data);
+  const visibleEvents = shownEvents(events.data, listData, hidden);
   const step = MODES.find((m) => m.mode === mode)?.step ?? '';
   const showDay = (date: DateOnly) => {
     setAnchor(date);
@@ -158,7 +165,7 @@ export function CalendarPage() {
         <MonthGrid
           anchor={anchor}
           today={today}
-          events={events.data}
+          events={visibleEvents}
           tasks={agenda}
           onOpenTask={openTask}
           onShowDay={showDay}
@@ -169,7 +176,7 @@ export function CalendarPage() {
           days={calendarWeeks(anchor, mode)[0] ?? [anchor]}
           today={today}
           now={now}
-          events={events.data}
+          events={visibleEvents}
           tasks={agenda}
           onOpenTask={openTask}
           onShowDay={showDay}
