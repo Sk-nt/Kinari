@@ -22,37 +22,39 @@ function idsOf(values: readonly unknown[]): string[] {
     .filter((id): id is string => id !== null);
 }
 
-async function changedIds(table: DBCoreTable, req: DBCoreMutateRequest): Promise<string[]> {
-  if (req.type === 'deleteRange') {
-    // 範囲で消す（clear など）ときは、消す前にどの記録かを調べておく
-    const found = await table.query({
-      trans: req.trans,
-      values: false,
-      query: { index: table.schema.primaryKey, range: req.range },
-    });
-    return found.result.map(String);
-  }
-  if (req.type === 'delete') return req.keys.map(String);
-  return req.keys ? req.keys.map(String) : idsOf(req.values);
-}
-
 function wrapTable(table: DBCoreTable, name: SyncTable, onChange: (change: LocalChange) => void) {
   return {
     ...table,
-    async mutate(req: DBCoreMutateRequest) {
+    // async/await は使わない。Dexie は自分の Promise の then でトランザクションの文脈（PSD）を引き継ぐので、
+    // ネイティブの await をはさむと、下の層（hooks）がトランザクションを見失う
+    mutate(req: DBCoreMutateRequest) {
       const trans = req.trans as unknown as IDBTransaction;
       if (remoteTransactions.has(trans)) return table.mutate(req);
 
-      const ids = await changedIds(table, req);
-
-      const response = await table.mutate(req);
-      if (ids.length > 0) {
+      const notify = (ids: string[]) => {
+        if (ids.length === 0) return;
         // 途中で失敗して取り消されたときは送らないよう、確定してから知らせる
         trans.addEventListener('complete', () => {
           onChange({ table: name, ids });
         });
+      };
+
+      if (req.type === 'deleteRange') {
+        // 範囲で消す（clear など）ときは、消す前にどの記録かを調べておく
+        return table
+          .query({
+            trans: req.trans,
+            values: false,
+            query: { index: table.schema.primaryKey, range: req.range },
+          })
+          .then((found) => {
+            notify(found.result.map(String));
+            return table.mutate(req);
+          });
       }
-      return response;
+      if (req.type === 'delete') notify(req.keys.map(String));
+      else notify(req.keys ? req.keys.map(String) : idsOf(req.values));
+      return table.mutate(req);
     },
   };
 }
