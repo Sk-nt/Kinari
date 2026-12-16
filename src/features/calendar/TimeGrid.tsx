@@ -220,10 +220,14 @@ export function TimeGrid({
                 onClick={() => {
                   onShowDay(date);
                 }}
-                aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日(${WEEKDAY_LABELS[day.getDay()] ?? ''})の予定を 1 日で見る`}
+                title="この日を 1 日で見る"
                 className="flex flex-col items-center py-1.5 text-xs text-ink-muted hover:text-ink"
               >
-                <span>{WEEKDAY_LABELS[day.getDay()]}</span>
+                {/* 名前は見えている文字から作る（「日曜日、13日の予定を 1 日で見る」と読む） */}
+                <span>
+                  {WEEKDAY_LABELS[day.getDay()]}
+                  <span className="sr-only">曜日、</span>
+                </span>
                 <span
                   className={cx(
                     'mt-0.5 flex size-7 items-center justify-center rounded-full text-sm',
@@ -232,6 +236,7 @@ export function TimeGrid({
                 >
                   {day.getDate()}
                 </span>
+                <span className="sr-only">日の予定を 1 日で見る</span>
               </button>
             );
           })}

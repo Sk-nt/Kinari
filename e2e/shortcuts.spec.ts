@@ -21,9 +21,10 @@ test('ショートカット一覧は小窓で、左下の ≡ のメニューか
   await expect(dialog(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
   await expect(dialog(page).getByRole('heading', { name: 'ボード・カレンダー' })).toBeVisible();
   // 画面は移らない。× で閉じる
-  await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
+  await expect(page).not.toHaveURL(/settings/);
   await dialog(page).getByRole('button', { name: '閉じる' }).click();
   await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 
   // 設定の画面には一覧を置かない
   await openSettings(page);
