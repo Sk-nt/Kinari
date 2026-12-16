@@ -388,8 +388,8 @@ interface ScrollHandle {
   step: (direction: number) => void;
   /** その日が左端に来るようにする */
   goTo: (date: DateOnly) => void;
-  /** いま左端に見えている日 */
-  visibleDate: () => DateOnly;
+  /** いま見えている最初と最後の日 */
+  visibleDates: () => { first: DateOnly; last: DateOnly };
 }
 
 /**
@@ -428,8 +428,11 @@ export function TaskTimelineView({
   }
 
   function changeRange(next: TimelineRange) {
-    // 横にスクロールしていたら、いま見ている日を引き継ぐ
-    if (scrolling && scrollRef.current) setAnchor(scrollRef.current.visibleDate());
+    // 横にスクロールしていたら、いま見ている日を引き継ぐ（今日が見えていれば今日）
+    if (scrolling && scrollRef.current) {
+      const { first, last } = scrollRef.current.visibleDates();
+      setAnchor(first <= today && today <= last ? today : first);
+    }
     setRange(next);
   }
 
@@ -700,7 +703,13 @@ function ScrollTimeline({
       goTo(shiftTimeline(middle, range, direction));
     },
     goTo,
-    visibleDate: () => days[visibleRange().first] ?? span.start,
+    visibleDates: () => {
+      const { first, count } = visibleRange();
+      return {
+        first: days[first] ?? span.start,
+        last: days[Math.min(first + count - 1, days.length - 1)] ?? span.end,
+      };
+    },
   }));
 
   const rows = useMemo<Row[]>(() => {
