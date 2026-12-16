@@ -56,7 +56,10 @@ test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) 
   await due(page).fill(dateFromToday(3));
   await plusOne(page, '戻すタスク').click();
   await expect(due(page)).toHaveValue(dateFromToday(4));
-  await page.getByRole('button', { name: '元に戻す' }).click();
+  const undo = page.getByRole('button', { name: '元に戻す' });
+  await undo.click();
+  // 押した通知は消える（押せたことの確認）
+  await expect(undo).toHaveCount(0);
   await expect(due(page)).toHaveValue(dateFromToday(3));
 });
 

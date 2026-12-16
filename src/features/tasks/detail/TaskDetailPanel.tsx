@@ -259,8 +259,8 @@ export function TaskDetailPanel() {
       <Dialog.Portal>
         <Dialog.Content
           aria-describedby={undefined}
-          // パネルの中で削除したあと、通知の「元に戻す」を押しても閉じない
-          onPointerDownOutside={(event) => {
+          // 通知の「元に戻す」を押しても、フォーカスが通知へ移っても閉じない
+          onInteractOutside={(event) => {
             if (event.target instanceof Element && event.target.closest('[data-toaster]')) {
               event.preventDefault();
             }
