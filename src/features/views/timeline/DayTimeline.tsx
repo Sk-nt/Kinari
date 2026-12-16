@@ -44,7 +44,7 @@ interface Block {
  * 開始日がその日で開始時刻があればそこから、期日がその日で期日の時刻があればそこまで。
  * 片方しかないときは 1 時間の長さにする。重なるものは横に並べる
  */
-export function dayBlocks(tasks: readonly Task[], date: DateOnly): Block[] {
+function dayBlocks(tasks: readonly Task[], date: DateOnly): Block[] {
   const blocks: Omit<Block, 'lane' | 'lanes'>[] = [];
   for (const task of tasks) {
     const startAt =
