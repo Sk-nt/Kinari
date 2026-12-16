@@ -23,7 +23,12 @@ const RAIL_STROKE = 2;
 const AREAS: readonly { area: AppArea; to: string; label: string; icon: ReactNode }[] = [
   { area: 'tasks', to: '/', label: 'タスク', icon: <CheckSquare strokeWidth={RAIL_STROKE} /> },
   { area: 'notes', to: '/notes', label: 'ノート', icon: <Notebook strokeWidth={RAIL_STROKE} /> },
-  { area: 'calendar', to: '/calendar', label: 'カレンダー', icon: <Calendar strokeWidth={RAIL_STROKE} /> },
+  {
+    area: 'calendar',
+    to: '/calendar',
+    label: 'カレンダー',
+    icon: <Calendar strokeWidth={RAIL_STROKE} />,
+  },
 ];
 
 const RAIL_BUTTON_CLASS =
