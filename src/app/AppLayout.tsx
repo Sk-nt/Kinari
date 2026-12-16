@@ -17,13 +17,13 @@ import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
+import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
 import { LayoutSwitcher } from '../features/views/ViewControls';
 import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
 import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
 import { useMediaQuery } from '../state/media';
 import { useTaskPanel } from '../state/taskPanel';
-import { useQuickAddOpen } from '../state/quickAddStore';
 import { useShortcutsOpen } from '../state/shortcutsStore';
 
 import { cx } from '../lib/cx';
@@ -36,15 +36,13 @@ import { HeaderSlotProvider } from './headerSlot';
 const EventDialog = lazy(() =>
   import('../features/calendar/EventDialog').then((m) => ({ default: m.EventDialog })),
 );
-// タスクの詳細・追加ダイアログ・ショートカットの一覧も、開くときにだけ読み込む。
-// 開くためのキー操作（Q・? など）は、下の AppLayout で常に受け付ける
+// タスクの詳細・ショートカットの一覧も、開くときにだけ読み込む。
+// 開くためのキー操作（? など）は、下の AppLayout で常に受け付ける。
+// タスクの追加は、開いてすぐ打った文字を落とさないよう、はじめから読み込んでおく
 const TaskDetailPanel = lazy(() =>
   import('../features/tasks/detail/TaskDetailPanel').then((m) => ({
     default: m.TaskDetailPanel,
   })),
-);
-const QuickAddDialog = lazy(() =>
-  import('../features/tasks/QuickAddDialog').then((m) => ({ default: m.QuickAddDialog })),
 );
 const ShortcutsDialog = lazy(() =>
   import('../features/shortcuts/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
@@ -193,7 +191,6 @@ export function AppLayout() {
   useQuickAddShortcut();
   usePaletteShortcut();
   const eventDialogOpen = useEventDialog().target !== null;
-  const quickAddOpen = useQuickAddOpen();
   const shortcutsOpen = useShortcutsOpen();
   useShortcutsShortcut();
   useApplyTheme();
@@ -257,11 +254,7 @@ export function AppLayout() {
           <TaskDetailPanel />
         </Suspense>
       )}
-      {quickAddOpen && (
-        <Suspense fallback={null}>
-          <QuickAddDialog />
-        </Suspense>
-      )}
+      <QuickAddDialog />
       <CommandPalette />
       {shortcutsOpen && (
         <Suspense fallback={null}>
