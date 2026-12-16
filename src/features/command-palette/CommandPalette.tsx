@@ -371,7 +371,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
                     index === activeIndex && 'bg-ai-soft',
                   )}
                 >
-                  <span aria-hidden="true" className="text-ink-muted [&_svg]:size-5">
+                  <span aria-hidden="true" className="text-ink-muted [&_svg]:size-6">
                     {item.icon}
                   </span>
                   <span className="min-w-0 flex-1">

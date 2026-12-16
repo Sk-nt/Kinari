@@ -40,7 +40,7 @@ import {
   Menu as LuMenu,
   Monitor as LuMonitor,
   Moon as LuMoon,
-  OctagonExclamationPoint as LuOctagonExclamationPoint,
+  ClockExclamationPoint as LuClockExclamationPoint,
   PanelLeft as LuPanelLeft,
   PartyPopper as LuPartyPopper,
   Pencil as LuPencil,
@@ -73,19 +73,24 @@ import { createElement, forwardRef } from 'react';
  * 大きさは文字と同じ 1em を基本にして、使う側の size-4 などで決める
  */
 /**
- * Lucide は 24px の格子で線の太さ 2 なので、16px では線が 1.33px になってにじむ。
- * くっきり見えるよう、使う側の size-4（16px）は 20px、size-3.5（14px）は 18px で描く
- * （左のアイコンの列は 24px のまま）
+ * Lucide は 24px の格子に線の太さ 2 で描かれていて、線が画素にぴったり乗るのは 24px（と 48px）のときだけ。
+ * くっきり見えるよう、使う側の大きさ（size-3〜size-5）は 24px、size-8 は 48px で描く（2026-12-16 の依頼）
  */
 function enlarge(className: string | undefined): string | undefined {
   return className
-    ?.replace(/(^|\s)size-4(?=\s|$)/g, '$1size-5')
-    .replace(/(^|\s)size-3\.5(?=\s|$)/g, '$1size-4.5');
+    ?.replace(/(^|\s)size-(?:3|3\.5|4|4\.5|5)(?=\s|$)/g, '$1size-6')
+    .replace(/(^|\s)size-8(?=\s|$)/g, '$1size-12');
 }
 
 function icon(Base: LucideIcon, name: string): LucideIcon {
-  const Sized = forwardRef<SVGSVGElement, LucideProps>(({ className, ...props }, ref) =>
-    createElement(Base, { ref, size: '1em', className: enlarge(className), ...props }),
+  const Sized = forwardRef<SVGSVGElement, LucideProps & { 'data-icon-fixed'?: boolean }>(({ className, ...props }, ref) =>
+    createElement(Base, {
+      ref,
+      size: '1em',
+      // 小さな札の中など、24px にすると収まらない所は data-icon-fixed で大きさをそのままにする
+      className: props['data-icon-fixed'] === undefined ? enlarge(className) : className,
+      ...props,
+    }),
   );
   Sized.displayName = name;
   return Sized;
@@ -168,8 +173,6 @@ export const TrashIcon = /*#__PURE__*/ icon(LuTrash, 'TrashIcon');
 export const TrayIcon = /*#__PURE__*/ icon(LuInbox, 'TrayIcon');
 export const UploadSimpleIcon = /*#__PURE__*/ icon(LuUpload, 'UploadSimpleIcon');
 export const WarningCircleIcon = /*#__PURE__*/ icon(LuCircleExclamationPoint, 'WarningCircleIcon');
-export const WarningOctagonIcon = /*#__PURE__*/ icon(
-  LuOctagonExclamationPoint,
-  'WarningOctagonIcon',
-);
+/** 期限切れ */
+export const WarningOctagonIcon = /*#__PURE__*/ icon(LuClockExclamationPoint, 'WarningOctagonIcon');
 export const XIcon = /*#__PURE__*/ icon(LuX, 'XIcon');
