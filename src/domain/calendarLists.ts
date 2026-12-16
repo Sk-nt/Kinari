@@ -1,4 +1,11 @@
-import { COLOR_TOKENS, type CalendarEvent, type CalendarList, type ColorToken, type ID, type Task } from './types';
+import {
+  COLOR_TOKENS,
+  type CalendarEvent,
+  type CalendarList,
+  type ColorToken,
+  type ID,
+  type Task,
+} from './types';
 
 /** はじめからある「メイン」のリスト。どの端末でも同じ id にして、同期で 2 つにならないようにする */
 export const MAIN_LIST_ID = 'main';

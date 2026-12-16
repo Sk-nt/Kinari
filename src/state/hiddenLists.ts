@@ -44,4 +44,3 @@ export function useHiddenListIds(): readonly string[] {
 export function toggleListHidden(id: string): void {
   hiddenListsStore.getState().toggle(id);
 }
-

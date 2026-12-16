@@ -10,7 +10,11 @@ export function newestByUpdatedAt<T extends { updatedAt: string }>(
   for (const item of list) {
     const last = top.at(-1);
     // もう count 件あり、いちばん古いものより新しくなければ入れない
-    if (top.length >= count && last !== undefined && item.updatedAt.localeCompare(last.updatedAt) <= 0) {
+    if (
+      top.length >= count &&
+      last !== undefined &&
+      item.updatedAt.localeCompare(last.updatedAt) <= 0
+    ) {
       continue;
     }
     // 自分より古いものの手前に入れる（同じ時刻のものの後ろ）

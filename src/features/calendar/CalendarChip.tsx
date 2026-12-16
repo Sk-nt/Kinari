@@ -65,10 +65,7 @@ export function TaskChip({ task, onOpen }: { task: Task; onOpen: (id: string) =>
         aria-hidden="true"
         className={cx('h-3 w-1 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
       />
-      <CheckSquare
-        aria-hidden="true"
-        className="size-3.5 shrink-0 text-ink-muted"
-      />
+      <CheckSquare aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
       {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}
       <span className="truncate">{task.title}</span>
     </button>
