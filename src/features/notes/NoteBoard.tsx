@@ -1,5 +1,6 @@
 import {
   DndContext,
+  DragOverlay,
   MouseSensor,
   TouchSensor,
   pointerWithin,
@@ -9,9 +10,9 @@ import {
   useSensors,
   type Announcements,
   type DragEndEvent,
+  type DragStartEvent,
   type UniqueIdentifier,
 } from '@dnd-kit/core';
-import { CSS } from '@dnd-kit/utilities';
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import * as Popover from '@radix-ui/react-popover';
 import {
@@ -140,11 +141,15 @@ export function NoteBoard({
   // dnd-kit はこのクリックを document で止めるので React の onClick には届かないが、カードはリンクなので
   // ブラウザがそのまま移動してしまう。document より先に通る window の捕捉で既定の動きを止める
   const ignoreClickUntilRef = useRef(0);
-  const ignoreClicksWhileDragging = () => {
+  // 掴んでいるノート（ゴースト表示とポインターについてくるカードに使う）
+  const [activeId, setActiveId] = useState<ID | null>(null);
+  const handleDragStart = ({ active }: DragStartEvent) => {
     ignoreClickUntilRef.current = Number.POSITIVE_INFINITY;
+    setActiveId(String(active.id));
   };
   const ignoreNextClick = () => {
     ignoreClickUntilRef.current = Date.now() + 400;
+    setActiveId(null);
   };
   useEffect(() => {
     const blockClick = (event: globalThis.MouseEvent) => {
@@ -539,6 +544,8 @@ export function NoteBoard({
     [folders],
   );
 
+  const activeNote = activeId === null ? undefined : notes.find((n) => n.id === activeId);
+
   const cardMenus = {
     disabled: coarse,
     contentProps: { collisionPadding: 8, onCloseAutoFocus: keepFocusWhenLeaving },
@@ -548,7 +555,7 @@ export function NoteBoard({
     <DndContext
       sensors={sensors}
       collisionDetection={pointerWithin}
-      onDragStart={ignoreClicksWhileDragging}
+      onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={ignoreNextClick}
       accessibility={{ announcements }}
@@ -714,6 +721,11 @@ export function NoteBoard({
                                       : undefined
                                   }
                                   selected={selected.has(note.id)}
+                                  ghost={
+                                    activeId !== null &&
+                                    selected.has(activeId) &&
+                                    selected.has(note.id)
+                                  }
                                   onClick={(event) => {
                                     handleCardClick(event, note);
                                   }}
@@ -837,6 +849,19 @@ export function NoteBoard({
         </ContextMenu.Portal>
       </ContextMenu.Root>
 
+      <DragOverlay dropAnimation={null}>
+        {activeNote ? (
+          <NoteDragOverlay
+            note={activeNote}
+            folderName={
+              showFolderName && activeNote.folderId !== null
+                ? folderNames.get(activeNote.folderId)
+                : undefined
+            }
+            count={selected.has(activeNote.id) ? selected.size : 1}
+          />
+        ) : null}
+      </DragOverlay>
       {band !== null && (
         <div
           aria-hidden="true"
@@ -908,21 +933,42 @@ function FolderCard({ folder, count }: { folder: NoteFolder; count: number }) {
   );
 }
 
+/** ノートのカードの中身（一覧のカードと、掴んでいる間にポインターについてくるカードで共通） */
+function NoteCardFace({ note, folderName }: { note: Note; folderName: string | undefined }) {
+  const text = excerpt(note.body, 240);
+  return (
+    <>
+      <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
+      <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
+      <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
+        <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
+        {folderName !== undefined && <span>{folderName}</span>}
+        {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
+      </span>
+    </>
+  );
+}
+
+const NOTE_CARD_CLASS =
+  'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border p-4 pr-10 transition-shadow';
+
 function NoteCard({
   note,
   folderName,
   selected,
+  ghost,
   onClick,
   onDoubleClick,
 }: {
   note: Note;
   folderName: string | undefined;
   selected: boolean;
+  /** 掴んで動かしている間、元の場所に薄く残す（タスクのボードと同じ） */
+  ghost: boolean;
   onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
   onDoubleClick: (event: MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const { setNodeRef, listeners, transform, isDragging } = useDraggable({ id: note.id });
-  const text = excerpt(note.body, 240);
+  const { setNodeRef, listeners, isDragging } = useDraggable({ id: note.id });
   return (
     <Link
       ref={setNodeRef}
@@ -933,20 +979,41 @@ function NoteCard({
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       data-note-id={note.id}
-      style={{ transform: CSS.Translate.toString(transform) }}
       className={cx(
-        'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border p-4 pr-10 transition-shadow hover:shadow-md',
+        NOTE_CARD_CLASS,
+        'hover:shadow-md',
         selected ? 'border-ai bg-ai-soft ring-1 ring-ai' : 'border-line bg-paper-raised',
-        isDragging && 'relative z-20 cursor-grabbing opacity-90 shadow-lg',
+        (isDragging || ghost) && 'opacity-40',
       )}
     >
-      <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
-      <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
-      <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
-        <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
-        {folderName !== undefined && <span>{folderName}</span>}
-        {note.taskIds.length > 0 && <span>{`関連タスク ${String(note.taskIds.length)} 件`}</span>}
-      </span>
+      <NoteCardFace note={note} folderName={folderName} />
     </Link>
+  );
+}
+
+/** 掴んでいる間にポインターについてくるカード。複数を動かすときは件数を添える */
+function NoteDragOverlay({
+  note,
+  folderName,
+  count,
+}: {
+  note: Note;
+  folderName: string | undefined;
+  count: number;
+}) {
+  return (
+    <div
+      className={cx(
+        NOTE_CARD_CLASS,
+        'relative cursor-grabbing border-line bg-paper-raised shadow-xl ring-1 ring-ai/40',
+      )}
+    >
+      <NoteCardFace note={note} folderName={folderName} />
+      {count > 1 && (
+        <span className="absolute top-2 right-2 rounded-full bg-ai-fill px-2 py-0.5 text-xs font-medium text-on-ai-fill">
+          {`${String(count)} 件`}
+        </span>
+      )}
+    </div>
   );
 }

@@ -23,7 +23,7 @@ export function TaskCardGrid({
   return (
     <ul
       aria-label={label}
-      className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 pb-4"
+      className="grid grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] content-start gap-3 pt-1 pb-4"
     >
       {tasks.map((task) => (
         <StaticTaskCard
