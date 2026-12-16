@@ -154,7 +154,11 @@ export function NoteBoard({
   };
   useEffect(() => {
     const blockClick = (event: globalThis.MouseEvent) => {
-      if (Date.now() < ignoreClickUntilRef.current) event.preventDefault();
+      // 止めるのはカード（リンク）のクリックだけ。置いた直後に開いた小窓のボタンなどは止めない
+      const onCard =
+        event.target instanceof Element &&
+        event.target.closest('[data-note-id], [data-folder-id]') !== null;
+      if (onCard && Date.now() < ignoreClickUntilRef.current) event.preventDefault();
     };
     window.addEventListener('click', blockClick, true);
     return () => {

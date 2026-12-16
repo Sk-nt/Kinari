@@ -50,6 +50,8 @@ async function drag(page: Page, source: Locator, target: Locator) {
   await page.mouse.move(to.x, to.y, { steps: 20 });
   await page.mouse.move(to.x, to.y + 2, { steps: 2 });
   await page.mouse.up();
+  // 置いた直後のクリックは 1 回無視するので、人の操作ではありえない速さで次へ進まない（ボードの試験と同じ）
+  await page.waitForTimeout(500);
 }
 
 test.beforeEach(async ({ page }) => {
