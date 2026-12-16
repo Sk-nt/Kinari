@@ -293,20 +293,20 @@ export function Sidebar({ onNavigate, drawer = false }: SidebarProps & { drawer?
     <nav aria-label="メインメニュー" className="flex h-full">
       <ActivityRail area={area} drawer={drawer} onNavigate={onNavigate} />
       {area !== null && panelOpen && (
-      <div
-        className={cx(
-          'flex min-w-0 flex-col gap-6 overflow-y-auto border-l border-line px-3 py-5',
-          drawer ? 'flex-1' : 'w-60',
-        )}
-      >
-        {area === 'notes' ? (
-          <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
-        ) : area === 'calendar' ? (
-          <CalendarLinks />
-        ) : (
-          <TaskLinks onNavigate={onNavigate} />
-        )}
-      </div>
+        <div
+          className={cx(
+            'flex min-w-0 flex-col gap-6 overflow-y-auto border-l border-line px-3 py-5',
+            drawer ? 'flex-1' : 'w-60',
+          )}
+        >
+          {area === 'notes' ? (
+            <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
+          ) : area === 'calendar' ? (
+            <CalendarLinks />
+          ) : (
+            <TaskLinks onNavigate={onNavigate} />
+          )}
+        </div>
       )}
     </nav>
   );

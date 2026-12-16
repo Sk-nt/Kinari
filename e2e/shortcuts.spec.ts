@@ -27,9 +27,9 @@ test('ショートカット一覧は小窓で、左下の ≡ のメニューか
 
   // 設定の画面には一覧を置かない
   await openSettings(page);
-  await expect(page.getByRole('heading', { level: 2, name: 'キーボードショートカット' })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole('heading', { level: 2, name: 'キーボードショートカット' }),
+  ).toHaveCount(0);
 });
 
 test('? キーと Ctrl＋/ で一覧を開き、Esc で閉じる', async ({ page }) => {

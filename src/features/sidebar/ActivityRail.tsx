@@ -55,7 +55,9 @@ export function ActivityRail({
           const current = item.area === area;
           // 名前は変えず、開け閉めの状態は aria-expanded で伝える（見た目の説明は title に）
           const hint =
-            drawer || !current ? item.label : `${item.label}（一覧を${panelOpen ? '閉じる' : '開く'}）`;
+            drawer || !current
+              ? item.label
+              : `${item.label}（一覧を${panelOpen ? '閉じる' : '開く'}）`;
           return (
             <li key={item.area}>
               <Link
@@ -73,10 +75,7 @@ export function ActivityRail({
                     sidePanelStore.getState().setOpen(true);
                   }
                 }}
-                className={cx(
-                  RAIL_BUTTON_CLASS,
-                  current && 'bg-paper text-ink ring-1 ring-line',
-                )}
+                className={cx(RAIL_BUTTON_CLASS, current && 'bg-paper text-ink ring-1 ring-line')}
               >
                 <span aria-hidden="true">{item.icon}</span>
               </Link>
