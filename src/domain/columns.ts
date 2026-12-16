@@ -1,29 +1,6 @@
 import type { TaskField } from './types';
 
-/** リスト（表）で使える列（並びは表示順） */
-export const TABLE_COLUMNS = [
-  'title',
-  'status',
-  'priority',
-  'dueDate',
-  'startDate',
-  'tags',
-  'project',
-  'createdAt',
-  'updatedAt',
-  'completedAt',
-] as const satisfies readonly TaskField[];
-export type TableColumn = (typeof TABLE_COLUMNS)[number];
-
-/** 新しいリストで最初に表示する列 */
-export const DEFAULT_VISIBLE_COLUMNS: TableColumn[] = [
-  'title',
-  'status',
-  'priority',
-  'dueDate',
-  'tags',
-];
-
+/** 項目の表示名（絞り込み・並び替えのメニューで使う） */
 export const COLUMN_LABELS: Record<TaskField, string> = {
   title: 'タイトル',
   status: 'ステータス',
@@ -36,27 +13,3 @@ export const COLUMN_LABELS: Record<TaskField, string> = {
   updatedAt: '更新日時',
   completedAt: '完了日時',
 };
-
-/** タイトルは常に表示する（行を見分けられなくなるため） */
-export const REQUIRED_COLUMN: TableColumn = 'title';
-
-export function isTableColumn(value: unknown): value is TableColumn {
-  return TABLE_COLUMNS.some((column) => column === value);
-}
-
-/** 保存された列の指定を整える：知らない列と重複を除き、表示順にそろえ、タイトルを必ず含める */
-export function normalizeVisibleColumns(columns: readonly unknown[]): TableColumn[] {
-  const chosen = new Set(columns.filter(isTableColumn));
-  chosen.add(REQUIRED_COLUMN);
-  return TABLE_COLUMNS.filter((column) => chosen.has(column));
-}
-
-/** 列の表示・非表示を切り替えた結果（タイトルは非表示にできない） */
-export function setColumnVisible(
-  columns: readonly TableColumn[],
-  column: TableColumn,
-  visible: boolean,
-): TableColumn[] {
-  const next = visible ? [...columns, column] : columns.filter((c) => c !== column);
-  return normalizeVisibleColumns(next);
-}

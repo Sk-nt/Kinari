@@ -4,8 +4,7 @@ import { isTaskDone } from './task';
 import type { Task } from './types';
 
 /** あらかじめ用意された、条件の決まったビュー（「今日」「今週」はカレンダーの 1 日・週に移した） */
-export const SMART_VIEW_IDS = ['done', 'overdue'] as const;
-export type SmartViewId = (typeof SMART_VIEW_IDS)[number];
+export type SmartViewId = 'done' | 'overdue';
 
 export const SMART_VIEW_LABELS: Record<SmartViewId, string> = {
   overdue: '期限切れ',

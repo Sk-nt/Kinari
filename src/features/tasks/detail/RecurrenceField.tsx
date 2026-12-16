@@ -12,8 +12,7 @@ import {
 import type { TaskPatch } from '../../../domain/task';
 import type { Recurrence, Task, Weekday } from '../../../domain/types';
 import { cx } from '../../../lib/cx';
-import { toDateOnly } from '../../../lib/date';
-import { useNow } from '../../../state/clock';
+import { useToday } from '../../../state/clock';
 
 const controlClass =
   'min-h-8 rounded-md border border-ink/20 bg-paper-raised px-2 text-sm text-ink hover:border-ink/40 focus:border-ai disabled:opacity-40';
@@ -91,7 +90,8 @@ export function RecurrenceField({
   onSave: (patch: TaskPatch) => void;
 }) {
   const selectId = useId();
-  const now = useNow();
+  // 次の期日の表示に要るのは日付だけ（時刻が進むたびに描き直さない）
+  const today = useToday();
   const rule = task.recurrence;
   const dueDate = task.dueDate;
   const preset = rule === null ? '' : presetOf(rule);
@@ -171,7 +171,7 @@ export function RecurrenceField({
             )}
             <p className="text-xs text-ink-muted">
               {describeRecurrence(rule)}。完了にすると、次回分（
-              {shortDateLabel(nextDueDate(rule, dueDate, toDateOnly(now)))}）を作ります
+              {shortDateLabel(nextDueDate(rule, dueDate, today))}）を作ります
             </p>
           </div>
         )}

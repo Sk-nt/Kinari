@@ -244,7 +244,7 @@ function compareKeys(a: string | number, b: string | number): number {
 }
 
 /** 並び替えの比較。空の値は向きにかかわらず最後。同じなら元の並び順（order） */
-export function compareTasks(
+function compareTasks(
   a: Task,
   b: Task,
   sorts: readonly SortRule[],

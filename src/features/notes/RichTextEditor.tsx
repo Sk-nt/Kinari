@@ -2,8 +2,7 @@ import * as Popover from '@radix-ui/react-popover';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
-import { createElement, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   ListBulletsIcon as ListBullets,
   ListNumbersIcon as ListNumbers,
@@ -16,8 +15,8 @@ import {
 } from '../../components/icons';
 import { isHtmlBody } from '../../domain/notes';
 import { cx } from '../../lib/cx';
-import MarkdownPreview from '../tasks/detail/MarkdownPreview';
 import { reportActionError } from '../tasks/taskActions';
+import { markdownToEditorHtml } from './markdownToHtml';
 
 /** 入力が止まってから保存するまでの時間 */
 const SAVE_DELAY_MS = 600;
@@ -46,18 +45,6 @@ const SIZES = [
 type SizeValue = (typeof SIZES)[number]['value'];
 
 /**
- * 前に Markdown で書いた本文を、編集画面で開ける HTML にする。見出しはこの編集画面の段階（h3〜h5）に下げる。
- * 保存の形が変わるのは、開いて書き直したときだけ（開いただけでは保存しない）
- */
-function toEditorHtml(body: string): string {
-  if (body === '' || isHtmlBody(body)) return body;
-  const html = renderToStaticMarkup(createElement(MarkdownPreview, { source: body }));
-  return html.replace(/<(\/?)h([1-6])\b/g, (_, slash: string, level: string) => {
-    return `<${slash}h${String(Math.min(Number(level) + 2, 5))}`;
-  });
-}
-
-/**
  * ノートの本文を、書式つきで編集する（Tiptap）。太字・斜体・下線・取り消し線・文字色・大きさ・箇条書き・引用。
  * 入力が止まったら onSave で HTML を保存する。別のノートを開くときは key を変えて作り直すこと
  */
@@ -67,6 +54,45 @@ export default function RichTextEditor({
   onSave,
 }: {
   initial: string;
+  label: string;
+  onSave: (body: string) => Promise<unknown>;
+}) {
+  // 開いたときの本文だけを使う（あとから本文が変わっても作り直さない）
+  const [first] = useState(initial);
+  const needsConversion = first !== '' && !isHtmlBody(first);
+  // 前に Markdown で書いた本文は、HTML に変換し終わってから編集画面を出す
+  const [converted, setConverted] = useState<string | null>(null);
+  useEffect(() => {
+    if (!needsConversion) return;
+    let cancelled = false;
+    void markdownToEditorHtml(first).then((html) => {
+      if (!cancelled) setConverted(html);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [first, needsConversion]);
+
+  const content = needsConversion ? converted : first;
+  if (content === null) {
+    // 変換を待つ間は、同じ大きさの空の枠だけを出す
+    return (
+      <div
+        aria-busy="true"
+        className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-paper-raised"
+      />
+    );
+  }
+  return <EditorBody content={content} label={label} onSave={onSave} />;
+}
+
+/** 編集画面の本体。content は HTML（はじめの 1 回だけ使う） */
+function EditorBody({
+  content,
+  label,
+  onSave,
+}: {
+  content: string;
   label: string;
   onSave: (body: string) => Promise<unknown>;
 }) {
@@ -88,7 +114,6 @@ export default function RichTextEditor({
     });
   }, []);
 
-  const [content] = useState(() => toEditorHtml(initial));
   const editor = useEditor({
     extensions: [
       StarterKit.configure({

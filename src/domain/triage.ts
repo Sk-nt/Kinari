@@ -7,8 +7,7 @@ import type { StatusDef, Task } from './types';
  * Inbox の仕分けの質問。
  * G：事前チェック、U：緊急度、I：重要度、D：担当（緊急だが重要ではないときだけ）
  */
-export const TRIAGE_QUESTION_IDS = ['G1', 'G2', 'U1', 'U2', 'I1', 'I2', 'D1'] as const;
-export type TriageQuestionId = (typeof TRIAGE_QUESTION_IDS)[number];
+export type TriageQuestionId = 'G1' | 'G2' | 'U1' | 'U2' | 'I1' | 'I2' | 'D1';
 
 export interface TriageQuestion {
   id: TriageQuestionId;
@@ -53,16 +52,7 @@ export const TRIAGE_QUESTIONS: Record<TriageQuestionId, TriageQuestion> = {
  * discard：実行しない（ゴミ箱かメモ）／doNow：今すぐ実行（2 分以内）／top：最優先（今日中）／
  * delegate：依頼する／spare：すき間時間で処理／plan：計画（実施日を設定）／hold：保留（いつかやる）
  */
-export const TRIAGE_OUTCOMES = [
-  'discard',
-  'doNow',
-  'top',
-  'delegate',
-  'spare',
-  'plan',
-  'hold',
-] as const;
-export type TriageOutcome = (typeof TRIAGE_OUTCOMES)[number];
+export type TriageOutcome = 'discard' | 'doNow' | 'top' | 'delegate' | 'spare' | 'plan' | 'hold';
 
 export const TRIAGE_OUTCOME_LABELS: Record<TriageOutcome, string> = {
   discard: '実行しない',
@@ -75,7 +65,7 @@ export const TRIAGE_OUTCOME_LABELS: Record<TriageOutcome, string> = {
 };
 
 /** 緊急度の判定に使う日数（期日が今日から何日以内なら緊急か） */
-export const URGENT_WITHIN_DAYS = 3;
+const URGENT_WITHIN_DAYS = 3;
 
 export type TriageAnswers = Partial<Record<TriageQuestionId, boolean>>;
 

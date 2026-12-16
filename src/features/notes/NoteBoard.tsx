@@ -16,6 +16,8 @@ import {
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import * as Popover from '@radix-ui/react-popover';
 import {
+  memo,
+  useCallback,
   useEffect,
   useEffectEvent,
   useId,
@@ -239,6 +241,22 @@ export function NoteBoard({
       selectIds([note.id]);
     }
   }
+
+  // カードへ渡すクリックの処理は、描き直しても同じ関数にする（変わらないカードを描き直さないため）。
+  // 中では最新の選択の状態を使う
+  const cardClickRef = useRef(handleCardClick);
+  const openRef = useRef(open);
+  useEffect(() => {
+    cardClickRef.current = handleCardClick;
+    openRef.current = open;
+  });
+  const onCardClick = useCallback((event: MouseEvent<HTMLAnchorElement>, note: Note) => {
+    cardClickRef.current(event, note);
+  }, []);
+  const onCardDoubleClick = useCallback((event: MouseEvent<HTMLAnchorElement>, note: Note) => {
+    if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+    openRef.current(`/notes/${note.id}`);
+  }, []);
 
   // 中身の領域（左右の余白も含む）のカードのない所からマウスで四角を描くと、重なったノートを選ぶ
   // （Ctrl・Shift を押していれば足す）
@@ -775,13 +793,8 @@ export function NoteBoard({
                                       selected.has(activeId) &&
                                       selected.has(note.id)
                                     }
-                                    onClick={(event) => {
-                                      handleCardClick(event, note);
-                                    }}
-                                    onDoubleClick={(event) => {
-                                      if (event.ctrlKey || event.metaKey || event.shiftKey) return;
-                                      open(`/notes/${note.id}`);
-                                    }}
+                                    onCardClick={onCardClick}
+                                    onCardDoubleClick={onCardDoubleClick}
                                   />
                                   {/* キーボードや指でも選べるよう、角にチェックを置く（ふだんは触れたときだけ見せる） */}
                                   <span
@@ -1025,9 +1038,12 @@ function FolderCard({
   );
 }
 
-/** ノートのカードの中身（一覧のカードと、掴んでいる間にポインターについてくるカードで共通） */
-function NoteCardFace({ note }: { note: Note }) {
-  const text = excerpt(note.body, 240);
+/**
+ * ノートのカードの中身（一覧のカードと、掴んでいる間にポインターについてくるカードで共通）。
+ * ドラッグ中はカードが動くたびに描き直されるので、ノートが変わらなければ中身は描き直さない
+ */
+const NoteCardFace = memo(function NoteCardFace({ note }: { note: Note }) {
+  const text = useMemo(() => excerpt(note.body, 240), [note.body]);
   return (
     <>
       <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
@@ -1038,24 +1054,25 @@ function NoteCardFace({ note }: { note: Note }) {
       </span>
     </>
   );
-}
+});
 
 const NOTE_CARD_CLASS =
   'flex aspect-[3/4] flex-col gap-2 overflow-hidden rounded-lg border p-4 pr-10 transition-shadow';
 
-function NoteCard({
+/** ノートのカード。ノート・選択・薄く残す状態が変わらなければ描き直さない */
+const NoteCard = memo(function NoteCard({
   note,
   selected,
   ghost,
-  onClick,
-  onDoubleClick,
+  onCardClick,
+  onCardDoubleClick,
 }: {
   note: Note;
   selected: boolean;
   /** 掴んで動かしている間、元の場所に薄く残す（タスクのボードと同じ） */
   ghost: boolean;
-  onClick: (event: MouseEvent<HTMLAnchorElement>) => void;
-  onDoubleClick: (event: MouseEvent<HTMLAnchorElement>) => void;
+  onCardClick: (event: MouseEvent<HTMLAnchorElement>, note: Note) => void;
+  onCardDoubleClick: (event: MouseEvent<HTMLAnchorElement>, note: Note) => void;
 }) {
   const { setNodeRef, listeners, isDragging } = useDraggable({ id: note.id });
   return (
@@ -1065,8 +1082,12 @@ function NoteCard({
       // 名前はカードの中の文字そのもの（タイトルが先頭。見えている文字と名前を食い違わせない）
       // ドラッグはマウスと指だけ（キーボードでは、ノートを開いて「フォルダ」の欄から移す）
       {...listeners}
-      onClick={onClick}
-      onDoubleClick={onDoubleClick}
+      onClick={(event) => {
+        onCardClick(event, note);
+      }}
+      onDoubleClick={(event) => {
+        onCardDoubleClick(event, note);
+      }}
       data-note-id={note.id}
       className={cx(
         NOTE_CARD_CLASS,
@@ -1078,7 +1099,7 @@ function NoteCard({
       <NoteCardFace note={note} />
     </Link>
   );
-}
+});
 
 /** 掴んでいる間にポインターについてくるカード。複数を動かすときは件数を添える */
 function NoteDragOverlay({ note, count }: { note: Note; count: number }) {

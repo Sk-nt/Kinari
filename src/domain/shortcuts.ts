@@ -11,7 +11,7 @@ export interface ShortcutGroup {
 }
 
 /** Ctrl / Cmd のように OS で変わる修飾キーの表示 */
-export const MOD_KEY = 'Ctrl / ⌘';
+const MOD_KEY = 'Ctrl / ⌘';
 
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {

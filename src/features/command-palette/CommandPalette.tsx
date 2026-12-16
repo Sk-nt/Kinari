@@ -29,8 +29,7 @@ import { matchesTerms, searchTasks, searchTerms } from '../../domain/search';
 import { isTaskDone } from '../../domain/task';
 import type { CalendarEvent, Note, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
-import { toDateOnly } from '../../lib/date';
-import { useNow } from '../../state/clock';
+import { useToday } from '../../state/clock';
 import { useEvents, useNotes, useProjects, useStatuses, useTasks } from '../../state/liveData';
 import { eventTimeLabel, eventTitle } from '../../domain/events';
 import { openEvent } from '../../state/eventDialog';
@@ -42,6 +41,7 @@ import { openShortcuts } from '../../state/shortcutsStore';
 import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
+import { newestByUpdatedAt } from './recent';
 
 type Section = '最近' | '操作' | '移動' | 'タスク' | 'ノート' | '予定';
 
@@ -74,7 +74,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
   const notes = useNotes();
   const events = useEvents();
   const repositories = useRepositories();
-  const now = useNow();
+  const today = useToday();
   const listId = useId();
   // 上部の検索窓から開いたときは、打った文字を入れておく
   const [query, setQuery] = useState(initialPaletteQuery);
@@ -103,7 +103,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         keywords: 'add today ついか きょう',
         icon: <CalendarPlus />,
         run: () => {
-          openQuickAdd({ dueDate: toDateOnly(now) });
+          openQuickAdd({ dueDate: today });
         },
       },
       {
@@ -192,7 +192,16 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       run: go('/settings'),
     });
     return items;
-  }, [navigate, now, projects, repositories]);
+  }, [navigate, today, projects, repositories]);
+
+  // ノートの検索に使う文字（タイトルと本文）。文字を打つたびに本文を作り直さないよう、ノートが変わったときだけ作る
+  const noteSearchText = useMemo(() => {
+    const map = new Map<string, string>();
+    if (notes.status === 'ready') {
+      for (const note of notes.data) map.set(note.id, `${note.title} ${noteBodyText(note.body)}`);
+    }
+    return map;
+  }, [notes]);
 
   const items = useMemo<PaletteItem[]>(() => {
     const terms = searchTerms(query);
@@ -234,11 +243,20 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
     const allEvents = events.status === 'ready' ? events.data : [];
 
     if (terms.length === 0) {
-      // 最近：タスク・ノート・予定を、変えた順にまとめて
+      // 最近：タスク・ノート・予定を、変えた順にまとめて（それぞれ新しいものだけを取り出してから並べる）
       const recent = [
-        ...all.map((task) => ({ at: task.updatedAt, item: taskItem('最近', task, null) })),
-        ...allNotes.map((note) => ({ at: note.updatedAt, item: noteItem('最近', note) })),
-        ...allEvents.map((event) => ({ at: event.updatedAt, item: eventItem('最近', event) })),
+        ...newestByUpdatedAt(all, RECENT_COUNT).map((task) => ({
+          at: task.updatedAt,
+          item: taskItem('最近', task, null),
+        })),
+        ...newestByUpdatedAt(allNotes, RECENT_COUNT).map((note) => ({
+          at: note.updatedAt,
+          item: noteItem('最近', note),
+        })),
+        ...newestByUpdatedAt(allEvents, RECENT_COUNT).map((event) => ({
+          at: event.updatedAt,
+          item: eventItem('最近', event),
+        })),
       ]
         .sort((a, b) => b.at.localeCompare(a.at))
         .slice(0, RECENT_COUNT)
@@ -251,7 +269,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
     const found = searchTasks(all, query).map((hit) => taskItem('タスク', hit.task, hit.snippet));
     // ノートはタイトルと本文から探す
     const noteHits = allNotes
-      .filter((note) => matchesTerms(`${note.title} ${noteBodyText(note.body)}`, terms))
+      .filter((note) => matchesTerms(noteSearchText.get(note.id) ?? note.title, terms))
       .slice(0, 20)
       .map((note) => noteItem('ノート', note));
     // 予定はタイトル・場所・メモから探す
@@ -261,7 +279,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
       .slice(0, 20)
       .map((event) => eventItem('予定', event));
     return [...found, ...noteHits, ...eventHits, ...matched];
-  }, [commands, query, tasks, statuses, notes, events, openTask, navigate]);
+  }, [commands, query, tasks, statuses, notes, noteSearchText, events, openTask, navigate]);
 
   const activeIndex = Math.min(active, Math.max(items.length - 1, 0));
   const activeItem = items[activeIndex];
@@ -371,7 +389,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
                     index === activeIndex && 'bg-ai-soft',
                   )}
                 >
-                  <span aria-hidden="true" className="text-ink-muted [&_svg]:size-6">
+                  <span aria-hidden="true" className="text-ink-muted [&_svg]:size-4">
                     {item.icon}
                   </span>
                   <span className="min-w-0 flex-1">

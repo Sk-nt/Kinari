@@ -52,13 +52,13 @@ function nthWeekdayOfMonth(
 }
 
 /** 日付がその月の第何◯曜日か（5 回目なら最終とみなす） */
-export function weekOfMonthOf(date: DateOnly): WeekOfMonth {
+function weekOfMonthOf(date: DateOnly): WeekOfMonth {
   const n = Math.ceil(parseDateOnly(date).getDate() / 7);
   return n >= 5 ? -1 : (n as WeekOfMonth);
 }
 
 /** その日が月の最後の◯曜日か */
-export function isLastWeekdayOfMonth(date: DateOnly): boolean {
+function isLastWeekdayOfMonth(date: DateOnly): boolean {
   const d = parseDateOnly(date);
   return d.getDate() + 7 > daysInMonth(d.getFullYear(), d.getMonth());
 }

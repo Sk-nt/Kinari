@@ -14,8 +14,8 @@ import type { ReactElement, ReactNode } from 'react';
 import { isTaskDone } from '../../domain/task';
 import type { Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
-import { toDateOnly } from '../../lib/date';
-import { useNow } from '../../state/clock';
+import { parseDateOnly, toDateOnly } from '../../lib/date';
+import { useToday } from '../../state/clock';
 import { useStatuses } from '../../state/liveData';
 import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
@@ -57,9 +57,9 @@ function MenuItems({ task }: { task: Task }) {
   const repositories = useRepositories();
   const statuses = useStatuses();
   const { openTask } = useTaskPanel();
-  const now = useNow();
-  const today = toDateOnly(now);
-  const tomorrow = toDateOnly(addDays(now, 1));
+  // 期日の操作に要るのは日付だけ（時刻が進むたびに描き直さない）
+  const today = useToday();
+  const tomorrow = toDateOnly(addDays(parseDateOnly(today), 1));
   const done = statuses.status === 'ready' && isTaskDone(task, statuses.data);
 
   function toggleDone() {
@@ -119,7 +119,7 @@ function MenuItems({ task }: { task: Task }) {
           <Item
             icon={<CalendarPlus />}
             onSelect={() => {
-              postponeTask(repositories, task, now);
+              postponeTask(repositories, task, parseDateOnly(today));
             }}
           >
             1 日延ばす（+1）

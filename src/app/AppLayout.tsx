@@ -12,20 +12,19 @@ import { ErrorState } from '../components/ui/States';
 import { Toaster } from '../components/ui/Toaster';
 import { CommandPalette } from '../features/command-palette/CommandPalette';
 import { usePaletteShortcut } from '../features/command-palette/usePaletteShortcut';
-import { ShortcutsDialog } from '../features/shortcuts/ShortcutsDialog';
 import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut';
 import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
-import { TaskDetailPanel } from '../features/tasks/detail/TaskDetailPanel';
-import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
 import { LayoutSwitcher } from '../features/views/ViewControls';
 import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
 import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
 import { useMediaQuery } from '../state/media';
 import { useTaskPanel } from '../state/taskPanel';
+import { useQuickAddOpen } from '../state/quickAddStore';
+import { useShortcutsOpen } from '../state/shortcutsStore';
 
 import { cx } from '../lib/cx';
 import { setPaletteOpen } from '../state/paletteStore';
@@ -36,6 +35,19 @@ import { HeaderSlotProvider } from './headerSlot';
 // 予定の小窓は、開くときにだけ読み込む（検索やサイドパネルから、どの画面でも開ける）
 const EventDialog = lazy(() =>
   import('../features/calendar/EventDialog').then((m) => ({ default: m.EventDialog })),
+);
+// タスクの詳細・追加ダイアログ・ショートカットの一覧も、開くときにだけ読み込む。
+// 開くためのキー操作（Q・? など）は、下の AppLayout で常に受け付ける
+const TaskDetailPanel = lazy(() =>
+  import('../features/tasks/detail/TaskDetailPanel').then((m) => ({
+    default: m.TaskDetailPanel,
+  })),
+);
+const QuickAddDialog = lazy(() =>
+  import('../features/tasks/QuickAddDialog').then((m) => ({ default: m.QuickAddDialog })),
+);
+const ShortcutsDialog = lazy(() =>
+  import('../features/shortcuts/ShortcutsDialog').then((m) => ({ default: m.ShortcutsDialog })),
 );
 
 /** クイックカレンダーを出す横幅（一覧の幅を確保するため、広い画面だけ） */
@@ -181,6 +193,8 @@ export function AppLayout() {
   useQuickAddShortcut();
   usePaletteShortcut();
   const eventDialogOpen = useEventDialog().target !== null;
+  const quickAddOpen = useQuickAddOpen();
+  const shortcutsOpen = useShortcutsOpen();
   useShortcutsShortcut();
   useApplyTheme();
   // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
@@ -237,10 +251,23 @@ export function AppLayout() {
         </div>
       )}
 
-      <TaskDetailPanel />
-      <QuickAddDialog />
+      {/* 閉じたら外す。閉じたときのフォーカスの戻し先は、小窓が外れるときに Radix が戻す */}
+      {taskOpen && (
+        <Suspense fallback={null}>
+          <TaskDetailPanel />
+        </Suspense>
+      )}
+      {quickAddOpen && (
+        <Suspense fallback={null}>
+          <QuickAddDialog />
+        </Suspense>
+      )}
       <CommandPalette />
-      <ShortcutsDialog />
+      {shortcutsOpen && (
+        <Suspense fallback={null}>
+          <ShortcutsDialog />
+        </Suspense>
+      )}
       <TaskRenameDialog />
       {eventDialogOpen && (
         <Suspense fallback={null}>

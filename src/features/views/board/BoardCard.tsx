@@ -1,5 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { memo } from 'react';
 import {
   CalendarDotsIcon as CalendarDays,
   CaretRightIcon as ChevronRight,
@@ -31,8 +32,11 @@ function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
 }
 
-/** カードの中身（ドラッグ中に指先に表示するカードでも使う） */
-function CardBody({ task, statuses, tags, now }: CardContentProps) {
+/**
+ * カードの中身（ドラッグ中に指先に表示するカードでも使う）。
+ * ドラッグ中はカードが動くたびに描き直されるので、受け取るものが変わらなければ中身は描き直さない
+ */
+const CardBody = memo(function CardBody({ task, statuses, tags, now }: CardContentProps) {
   const done = isTaskDone(task, statuses);
   const overdue = isOverdue(task, statuses, now);
   const assigned = task.tagIds
@@ -103,7 +107,7 @@ function CardBody({ task, statuses, tags, now }: CardContentProps) {
       )}
     </div>
   );
-}
+});
 
 const cardClass = 'flex rounded-lg bg-paper-raised p-2.5 shadow-sm ring-1 ring-line/80';
 
@@ -245,9 +249,10 @@ function isMouseClick(event: MouseEvent): boolean {
 /**
  * ボードのカード。ダブルクリックで詳細を開き（キーボードでは Enter、指では 1 回のタップ）、
  * つかんで動かすと移動する。
- * キーボードでは Space で持ち上げ、矢印キーで動かし、もう一度 Space で置く
+ * キーボードでは Space で持ち上げ、矢印キーで動かし、もう一度 Space で置く。
+ * 受け取るものが変わらなければ描き直さない（ほかのカードが変わったときに、全部を描き直さないため）
  */
-export function BoardCard({
+export const BoardCard = memo(function BoardCard({
   task,
   statuses,
   tags,
@@ -308,7 +313,7 @@ export function BoardCard({
       </li>
     </TaskContextMenu>
   );
-}
+});
 
 /**
  * 動かさないカード（「完了」の画面で、ステータスの列に分けずに並べる）。ダブルクリック（Enter）で詳細を開く
