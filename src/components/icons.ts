@@ -73,7 +73,7 @@ import { createElement, forwardRef } from 'react';
  * 大きさは文字と同じ 1em を基本にして、使う側の size-4 などで決める
  */
 /**
- * 線の太さは、どの大きさでも画面上で 2px にそろえる（absoluteStrokeWidth）。
+ * 線の太さは、どの大きさでも画面上で 2px にそろえる（nonScalingStroke）。
  * 2026-12-16 に、よく使う 18 個のアイコンを 14〜24px・線 1〜2px の組み合わせで描き、
  * 縁が中間色になる画素の割合（にじみ）を測って決めた：
  * - 16px：Lucide そのまま（線 1.33px）は 73%、線 2px は 47%（24px より小さい中でいちばんくっきり）
@@ -82,7 +82,7 @@ import { createElement, forwardRef } from 'react';
  */
 function icon(Base: LucideIcon, name: string): LucideIcon {
   const Sized = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
-    createElement(Base, { ref, size: '1em', strokeWidth: 2, absoluteStrokeWidth: true, ...props }),
+    createElement(Base, { ref, size: '1em', strokeWidth: 2, nonScalingStroke: true, ...props }),
   );
   Sized.displayName = name;
   return Sized;
