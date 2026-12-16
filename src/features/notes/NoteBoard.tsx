@@ -109,9 +109,8 @@ export function NoteBoard({
   currentFolder: NoteFolder | null;
   /** カードとして出すフォルダ（すべてのノートでは最上位、フォルダの中ではその子） */
   shownFolders: readonly NoteFolder[];
-  /** ノートのカードに入っているフォルダの名前を出すか */
-  /** フォルダはあるがノートがないときの文 */
-  emptyMessage: string;
+  /** フォルダはあるがノートがないときの文（null なら、ノートの欄ごと出さない） */
+  emptyMessage: string | null;
   /** フォルダもノートもないときに出すもの */
   empty: ReactNode;
 }) {
@@ -679,7 +678,7 @@ export function NoteBoard({
                   </section>
                 )}
 
-                <section aria-labelledby={noteHeadingId} className="space-y-3">
+                {(notes.length > 0 || emptyMessage !== null) && (<section aria-labelledby={noteHeadingId} className="space-y-3">
                   {/* 見出しの行に、選んだノートの操作を出す（高さを変えないので、四角で囲む途中でカードがずれない）。
                       長い一覧でも使えるよう、上に貼り付ける */}
                   <div
@@ -874,7 +873,7 @@ export function NoteBoard({
                       ))}
                     </ul>
                   )}
-                </section>
+                </section>)}
               </>
             )}
           </div>
