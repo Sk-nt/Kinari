@@ -124,7 +124,10 @@ export function TimeGrid({
       );
       setDrag({ ...drag, moved, start, day: drag.event.recurrence ? drag.day : day });
     } else {
-      setDrag({ ...drag, end: Math.min(DAY_MINUTES, Math.max(drag.start + 15, snapMinutes(minutes))) });
+      setDrag({
+        ...drag,
+        end: Math.min(DAY_MINUTES, Math.max(drag.start + 15, snapMinutes(minutes))),
+      });
     }
   }
 
@@ -204,7 +207,10 @@ export function TimeGrid({
       {/* 曜日と日付。押すとその日の表示へ */}
       <div className="flex border-b border-line bg-paper-sunken [scrollbar-gutter:stable] overflow-y-hidden">
         <div className="w-14 shrink-0" />
-        <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}>
+        <div
+          className="grid flex-1"
+          style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}
+        >
           {days.map((date) => {
             const day = parseDateOnly(date);
             return (
@@ -237,7 +243,10 @@ export function TimeGrid({
         <div className="flex w-14 shrink-0 items-start justify-end px-1.5 py-1 text-[0.6875rem] text-ink-muted">
           終日
         </div>
-        <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}>
+        <div
+          className="grid flex-1"
+          style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}
+        >
           {days.map((date) => (
             <ul
               key={date}
@@ -262,7 +271,10 @@ export function TimeGrid({
       </div>
 
       {/* 時刻の目盛り */}
-      <div ref={scrollRef} className="flex min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+      <div
+        ref={scrollRef}
+        className="flex min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]"
+      >
         <div className="relative w-14 shrink-0" style={{ height: 24 * HOUR_PX }}>
           {HOURS.slice(1).map((hour) => (
             <span
@@ -331,7 +343,8 @@ export function TimeGrid({
                   const ev = o.event;
                   const start = toMinutes(ev.startTime);
                   const end = toMinutes(ev.endTime);
-                  const dragging = drag !== null && drag.kind !== 'create' && drag.event.id === ev.id;
+                  const dragging =
+                    drag !== null && drag.kind !== 'create' && drag.event.id === ev.id;
                   return (
                     <div
                       key={ev.id}
@@ -386,7 +399,10 @@ export function TimeGrid({
                       >
                         <span
                           aria-hidden="true"
-                          className={cx('mt-0.5 h-3 w-1 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
+                          className={cx(
+                            'mt-0.5 h-3 w-1 shrink-0 rounded-full',
+                            COLOR_STYLES[taskColor(task)].dot,
+                          )}
                         />
                         <span className="truncate">{task.title}</span>
                       </button>
@@ -394,17 +410,26 @@ export function TimeGrid({
                   );
                 })}
                 {/* ドラッグ中の予定・作る予定の見本 */}
-                {drag !== null && drag.day === dayIndex && drag.kind !== 'resize' && (drag.kind === 'create' || drag.moved) && (
-                  <PreviewBlock
-                    start={drag.kind === 'create' ? Math.min(drag.anchor, drag.current) : drag.start}
-                    end={
-                      drag.kind === 'create'
-                        ? Math.max(drag.anchor, drag.current, Math.min(drag.anchor, drag.current) + 15)
-                        : drag.start + drag.duration
-                    }
-                    title={drag.kind === 'create' ? '新しい予定' : eventTitle(drag.event)}
-                  />
-                )}
+                {drag !== null &&
+                  drag.day === dayIndex &&
+                  drag.kind !== 'resize' &&
+                  (drag.kind === 'create' || drag.moved) && (
+                    <PreviewBlock
+                      start={
+                        drag.kind === 'create' ? Math.min(drag.anchor, drag.current) : drag.start
+                      }
+                      end={
+                        drag.kind === 'create'
+                          ? Math.max(
+                              drag.anchor,
+                              drag.current,
+                              Math.min(drag.anchor, drag.current) + 15,
+                            )
+                          : drag.start + drag.duration
+                      }
+                      title={drag.kind === 'create' ? '新しい予定' : eventTitle(drag.event)}
+                    />
+                  )}
                 {drag !== null && drag.kind === 'resize' && drag.day === dayIndex && (
                   <PreviewBlock start={drag.start} end={drag.end} title={eventTitle(drag.event)} />
                 )}

@@ -51,11 +51,13 @@ export function MonthGrid({
         className="grid min-h-0 flex-1 auto-rows-fr overflow-y-auto"
       >
         {weeks.map((week) => (
-          <div key={week[0]} role="row" className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0">
+          <div
+            key={week[0]}
+            role="row"
+            className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
+          >
             {week.map((date) => {
-              const dayEvents = occurrences.filter(
-                (o) => o.startDate <= date && date <= o.endDate,
-              );
+              const dayEvents = occurrences.filter((o) => o.startDate <= date && date <= o.endDate);
               const dayTasks = [
                 ...tasksOnDay(tasks, date),
                 ...tasks.filter((task) => taskTime(task)?.date === date),
@@ -96,7 +98,10 @@ export function MonthGrid({
                     {day.getDate()}
                   </span>
                   {shownEvents.map((occurrence) => (
-                    <EventChip key={`${occurrence.event.id}-${occurrence.startDate}`} occurrence={occurrence} />
+                    <EventChip
+                      key={`${occurrence.event.id}-${occurrence.startDate}`}
+                      occurrence={occurrence}
+                    />
                   ))}
                   {shownTasks.map((task) => (
                     <TaskChip key={task.id} task={task} onOpen={onOpenTask} />

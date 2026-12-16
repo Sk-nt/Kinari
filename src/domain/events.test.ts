@@ -49,9 +49,12 @@ describe('eventOccurrences', () => {
       recurrence: { frequency: 'weekly', interval: 1, weekdays: [1, 3] },
       recurrenceUntil: '2026-12-23',
     });
-    expect(
-      eventOccurrences(weekly, '2026-12-01', '2026-12-31').map((o) => o.startDate),
-    ).toEqual(['2026-12-14', '2026-12-16', '2026-12-21', '2026-12-23']);
+    expect(eventOccurrences(weekly, '2026-12-01', '2026-12-31').map((o) => o.startDate)).toEqual([
+      '2026-12-14',
+      '2026-12-16',
+      '2026-12-21',
+      '2026-12-23',
+    ]);
   });
 
   it('始まる前の範囲には出さない', () => {
@@ -67,9 +70,7 @@ describe('occurrencesBetween', () => {
     const allDay = event({ id: 'all', allDay: true });
     const early = event({ id: 'early', startTime: '08:00', endTime: '09:00' });
     expect(
-      occurrencesBetween([late, allDay, early], '2026-12-14', '2026-12-14').map(
-        (o) => o.event.id,
-      ),
+      occurrencesBetween([late, allDay, early], '2026-12-14', '2026-12-14').map((o) => o.event.id),
     ).toEqual(['all', 'early', 'late']);
   });
 });
@@ -90,8 +91,8 @@ describe('validateEventRange', () => {
 
 describe('moveEventDates', () => {
   it('日数を保って動かす', () => {
-    expect(moveEventDates({ startDate: '2026-12-12', endDate: '2026-12-14' }, '2026-12-30')).toEqual(
-      { startDate: '2026-12-30', endDate: '2027-01-01' },
-    );
+    expect(
+      moveEventDates({ startDate: '2026-12-12', endDate: '2026-12-14' }, '2026-12-30'),
+    ).toEqual({ startDate: '2026-12-30', endDate: '2027-01-01' });
   });
 });

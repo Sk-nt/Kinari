@@ -72,10 +72,7 @@ describe('taskTime と tasksOnDay', () => {
     const day = task('day', { dueDate: '2026-12-14' });
     expect(taskTime(timed)).toEqual({ date: '2026-12-14', time: '15:00' });
     expect(taskTime(span)).toBeNull();
-    expect(tasksOnDay([timed, span, day], '2026-12-14').map((t) => t.id)).toEqual([
-      'span',
-      'day',
-    ]);
+    expect(tasksOnDay([timed, span, day], '2026-12-14').map((t) => t.id)).toEqual(['span', 'day']);
     expect(tasksOnDay([timed, span, day], '2026-12-16')).toEqual([]);
   });
 });

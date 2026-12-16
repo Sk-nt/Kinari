@@ -554,9 +554,7 @@ describe('予定', () => {
 
     const moved = await repos.events.update(created.id, { startTime: '13:00', endTime: '14:00' });
     expect(moved.startTime).toBe('13:00');
-    await expect(repos.events.update(created.id, { endTime: '12:00' })).rejects.toThrow(
-      '終了時刻',
-    );
+    await expect(repos.events.update(created.id, { endTime: '12:00' })).rejects.toThrow('終了時刻');
     await expect(
       repos.events.create({ startDate: '2026-12-14', endDate: '2026-12-13' }),
     ).rejects.toThrow('終了日');
