@@ -19,9 +19,8 @@ import {
 import type { RemoteStore } from './remote';
 import { SYNC_TABLES, type SyncRecord, type SyncSnapshot } from './tables';
 import type { FirebaseConfig } from './config';
+import { splitBatches } from './batches';
 
-/** Firestore の 1 回のまとめ書きの上限（500）より少し少なくする */
-const BATCH_SIZE = 400;
 
 export interface SyncUser {
   uid: string;
@@ -82,9 +81,12 @@ export function createFirestoreRemote(firestore: Firestore, uid: string): Remote
         ...records.map((record) => ({ kind: 'set' as const, id: record.id, record })),
         ...removeIds.map((id) => ({ kind: 'delete' as const, id, record: null })),
       ];
-      for (let start = 0; start < operations.length; start += BATCH_SIZE) {
+      const groups = splitBatches(operations, (operation) =>
+        operation.record === null ? 100 : JSON.stringify(operation.record).length,
+      );
+      for (const group of groups) {
         const batch = writeBatch(firestore);
-        for (const operation of operations.slice(start, start + BATCH_SIZE)) {
+        for (const operation of group) {
           const ref = doc(tableRef(name), operation.id);
           if (operation.kind === 'set') batch.set(ref, operation.record);
           else batch.delete(ref);
