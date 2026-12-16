@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -14,7 +15,7 @@ test('ショートカット一覧は設定画面の中にあり、専用の画�
   page,
 }) => {
   await expect(page.getByRole('button', { name: /ショートカット一覧/ })).toHaveCount(0);
-  await page.getByRole('link', { name: '設定' }).click();
+  await openSettings(page);
   await expect(section(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
   await expect(section(page).getByRole('heading', { name: 'ボード・カレンダー' })).toBeVisible();
 });

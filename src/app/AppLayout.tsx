@@ -9,7 +9,8 @@ import { CommandPalette } from '../features/command-palette/CommandPalette';
 import { SearchField } from '../features/command-palette/SearchField';
 import { usePaletteShortcut } from '../features/command-palette/usePaletteShortcut';
 import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut';
-import { LogoMark, Sidebar } from '../features/sidebar/Sidebar';
+import { LogoMark } from '../features/sidebar/LogoMark';
+import { Sidebar } from '../features/sidebar/Sidebar';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
 import { TaskDetailPanel } from '../features/tasks/detail/TaskDetailPanel';
 import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
@@ -57,6 +58,8 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
   const navigate = useNavigate();
   const onCollection = showsTaskCollection(location.pathname);
   const onNotes = location.pathname.startsWith('/notes');
+  // 表示形式のタブは、タスクの画面とタスクのない画面（設定など）だけに出す
+  const noTabs = onNotes || location.pathname.startsWith('/calendar');
   return (
     <header className="z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
@@ -85,7 +88,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
                   const current = hashPath === '' ? '/' : hashPath;
                   if (current !== openedFromRef.current) event.preventDefault();
                 }}
-                className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] bg-paper-sunken shadow-xl focus:outline-none"
+                className="fixed inset-y-0 left-0 z-50 w-80 max-w-[90vw] bg-paper-sunken shadow-xl focus:outline-none"
               >
                 <Dialog.Title className="sr-only">メニュー</Dialog.Title>
                 <Dialog.Close asChild>
@@ -112,7 +115,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
           {/* ノートを開いているときは、ここにタイトルが入る */}
           <div ref={onSlot} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
         </div>
-        {!onNotes && (
+        {!noTabs && (
           <div className="order-last w-full min-w-0 md:order-none md:w-auto">
             <LayoutSwitcher
               value={prefs.layout ?? 'board'}
@@ -126,7 +129,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
         <div
           className={cx(
             'flex items-center justify-end gap-1',
-            onNotes ? 'shrink-0' : 'flex-1 basis-0',
+            noTabs ? 'shrink-0' : 'flex-1 basis-0',
           )}
         >
           <SearchField />
@@ -144,7 +147,9 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
   );
 }
 
-/** 左のサイドバー＋上のバー＋メイン領域。スマホの幅ではサイドバーをメニュー（ドロワー）に収める */
+/**
+ * 左のサイドバー（アイコンの列＋一覧）＋上のバー＋メイン領域。スマホの幅ではサイドバーをメニュー（ドロワー）に収める
+ */
 export function AppLayout() {
   const location = useLocation();
   // タスクの詳細（全画面）を開いている間は、通知を詳細の中に出す
@@ -172,7 +177,7 @@ export function AppLayout() {
         メインコンテンツへ移動
       </a>
 
-      <aside className="hidden h-full w-60 shrink-0 border-r border-line bg-paper-sunken md:block">
+      <aside className="hidden h-full w-76 shrink-0 border-r border-line bg-paper-sunken md:block">
         <Sidebar />
       </aside>
 

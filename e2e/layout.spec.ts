@@ -13,7 +13,26 @@ test.describe('パソコンの画面幅', () => {
     );
     await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeHidden();
 
-    await page.getByRole('link', { name: '設定' }).click();
+    // 左端のアイコンで、タスク・ノート・カレンダーを切り替える（一覧も切り替わる）
+    await nav.getByRole('link', { name: 'ノート', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'すべてのノート' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: 'ノート', exact: true })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    await expect(nav.getByRole('link', { name: /^すべてのノート/ })).toBeVisible();
+    await nav.getByRole('link', { name: 'カレンダー', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'カレンダー' })).toBeVisible();
+    await expect(nav.getByRole('heading', { level: 2, name: 'Calendar' })).toBeVisible();
+    await nav.getByRole('link', { name: 'タスク', exact: true }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
+
+    // 設定は左下の ≡ のメニューから
+    await nav.getByRole('button', { name: 'その他のメニュー' }).click();
+    await page
+      .getByRole('dialog', { name: 'その他のメニュー' })
+      .getByRole('link', { name: '設定' })
+      .click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
     for (const name of ['未着手', '進行中', '完了', '保留']) {
@@ -56,7 +75,19 @@ test.describe('スマホの画面幅', () => {
     const drawer = page.getByRole('dialog', { name: 'メニュー' });
     await expect(drawer).toBeVisible();
 
-    await drawer.getByRole('link', { name: '設定' }).click();
+    // 左端のアイコンではドロワーは閉じず、一覧が切り替わる
+    await drawer.getByRole('link', { name: 'ノート', exact: true }).click();
+    await expect(drawer.getByRole('link', { name: /^すべてのノート/ })).toBeVisible();
+    await drawer.getByRole('link', { name: /^すべてのノート/ }).click();
+    await expect(drawer).toBeHidden();
+    await expect(page.getByRole('heading', { level: 1, name: 'すべてのノート' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'メニューを開く' }).click();
+    await drawer.getByRole('button', { name: 'その他のメニュー' }).click();
+    await page
+      .getByRole('dialog', { name: 'その他のメニュー' })
+      .getByRole('link', { name: '設定' })
+      .click();
     await expect(drawer).toBeHidden();
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
   });

@@ -61,13 +61,13 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await addTask(page, '見積もり');
 
   // フォルダ「仕事」と、その中の「会議」
-  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page, 'notes')).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '仕事');
-  await (await menu(page)).getByRole('link', { name: /^仕事/ }).click({ button: 'right' });
+  await (await menu(page, 'notes')).getByRole('link', { name: /^仕事/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
   await nameFolder(page, '「仕事」の中にフォルダを追加', '会議');
 
-  await (await menu(page)).getByRole('link', { name: /^会議/ }).click();
+  await (await menu(page, 'notes')).getByRole('link', { name: /^会議/ }).click();
   await expect(page.getByRole('heading', { level: 1, name: '会議' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'フォルダの場所' })).toContainText('仕事');
   await expectAccessible(page, 'フォルダの画面');
@@ -138,26 +138,26 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
 });
 
 test('フォルダを消すと、中のノートは残ってフォルダなしになる', async ({ page }) => {
-  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page, 'notes')).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '一時');
-  await (await menu(page)).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
+  await (await menu(page, 'notes')).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'ノートを追加' }).click();
   // ノートが開いてタイトル欄にフォーカスが来てから打つ
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('残したいメモ');
   await page.keyboard.press('Enter');
   await expect(
-    (await menu(page)).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ }),
+    (await menu(page, 'notes')).getByRole('link', { name: /^一時\s*（ノート\s*1\s*件）$/ }),
   ).toBeVisible();
 
-  await (await menu(page)).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
+  await (await menu(page, 'notes')).getByRole('link', { name: /^一時/ }).click({ button: 'right' });
   await page.getByRole('menuitem', { name: '削除' }).click();
   const confirm = page.getByRole('alertdialog');
   await expect(confirm).toContainText('中のノート 1 件は消さずに');
   await confirm.getByRole('button', { name: '削除する' }).click();
 
-  await expect((await menu(page)).getByRole('link', { name: /^一時/ })).toHaveCount(0);
-  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+  await expect((await menu(page, 'notes')).getByRole('link', { name: /^一時/ })).toHaveCount(0);
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   await expect(page.getByRole('list', { name: 'すべてのノートのノート' })).toContainText(
     '残したいメモ',
   );
@@ -184,14 +184,14 @@ test('タスクの詳細パネルから、紐づいたノートを作れる', as
 });
 
 test('ノートのカードをフォルダのカードへドラッグすると、そのフォルダに入る', async ({ page }) => {
-  await (await menu(page)).getByRole('button', { name: 'フォルダを追加' }).click();
+  await (await menu(page, 'notes')).getByRole('button', { name: 'フォルダを追加' }).click();
   await nameFolder(page, 'フォルダを追加', '資料');
-  await (await menu(page)).getByRole('button', { name: 'ノートを追加' }).click();
+  await (await menu(page, 'notes')).getByRole('button', { name: 'ノートを追加' }).click();
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
   await page.keyboard.type('あとで読む');
   await page.keyboard.press('Enter');
 
-  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   const main = page.getByRole('main');
   const folderCard = main.getByRole('link', { name: /^資料/ });
   const card = main
@@ -231,7 +231,7 @@ test('ノートのカードをフォルダのカードへドラッグすると�
 });
 
 test('ノートの一覧で右クリックすると、作る・移す・消すができる', async ({ page }) => {
-  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   const main = page.getByRole('main');
 
   // カードのない所の右クリックで、フォルダとノートを作る
@@ -245,7 +245,7 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
   await page.keyboard.press('Enter');
 
   // ノートのカードの右クリックで、フォルダへ移す
-  await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   const card = main
     .getByRole('list', { name: 'すべてのノートのノート' })
     .getByRole('link', { name: /^持ち物/ });
@@ -271,7 +271,7 @@ test('ノートの一覧で右クリックすると、作る・移す・消す�
 
 test('ノートを複数選んで、まとめてフォルダへ移したり消したりできる', async ({ page }) => {
   const openAllNotes = async () => {
-    await (await menu(page)).getByRole('link', { name: /^すべてのノート/ }).click();
+    await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   };
   const main = page.getByRole('main');
   await openAllNotes();

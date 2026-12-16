@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './menu';
 import { cardMenu, cards, closeTask, openTask, setTaskField } from './taskBoard';
 
 /**
@@ -96,7 +97,7 @@ test.describe('PC', () => {
     await expect(page.getByRole('heading', { level: 3, name: '仕分けるタスク' })).toBeVisible();
     await expectAccessible(page, '未分類の欄');
 
-    await page.getByRole('link', { name: '設定' }).click();
+    await openSettings(page);
     await expect(page.getByRole('list', { name: 'ゴミ箱' })).toBeVisible();
     await expectAccessible(page, '設定');
 

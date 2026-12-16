@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { card, openTask } from './taskBoard';
-import { closeMenu, menu } from './menu';
+import { closeMenu, menu, openSettings } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -58,7 +58,7 @@ test('アーカイブするとサイドバーから消え、設定から戻せ�
   await closeMenu(page);
   await expect(page.getByText('アーカイブしたプロジェクトです。', { exact: false })).toBeVisible();
 
-  await page.getByRole('link', { name: '設定' }).click();
+  await openSettings(page);
   const settings = page.getByRole('list', { name: 'プロジェクト' });
   await expect(settings).toContainText('アーカイブ');
   await settings.getByRole('button', { name: 'プロジェクト「旅行」をアーカイブから戻す' }).click();

@@ -19,6 +19,7 @@ import {
   CaretLeftIcon as PhCaretLeft,
   CaretRightIcon as PhCaretRight,
   CheckIcon as PhCheck,
+  CheckSquareIcon as PhCheckSquare,
   CircleNotchIcon as PhCircleNotch,
   ClockIcon as PhClock,
   CompassIcon as PhCompass,
@@ -30,6 +31,7 @@ import {
   FunnelIcon as PhFunnel,
   GearSixIcon as PhGearSix,
   KeyboardIcon as PhKeyboard,
+  NotebookIcon as PhNotebook,
   ListIcon as PhList,
   ListBulletsIcon as PhListBullets,
   ListDashesIcon as PhListDashes,
@@ -216,6 +218,8 @@ export const FolderSimpleIcon = aligned(PhFolderSimple, -8, -8, 'FolderSimpleIco
 export const FunnelIcon = aligned(PhFunnel, 0, -8, 'FunnelIcon');
 export const GearSixIcon = PhGearSix;
 export const KeyboardIcon = PhKeyboard;
+export const NotebookIcon = PhNotebook;
+export const CheckSquareIcon = PhCheckSquare;
 export const ListIcon = aligned(PhList, 0, -8, 'ListIcon');
 // 行の上下の辺（56〜72 など）と右端が半ピクセルにかかるので、両方 8 ずらす（にじみ 33%）
 export const ListDashesIcon = aligned(PhListDashes, -8, -8, 'ListDashesIcon');

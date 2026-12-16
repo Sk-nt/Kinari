@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { openSettings } from './menu';
 import { closeTask, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
@@ -57,7 +58,7 @@ test.describe('OS がダークのとき', () => {
     await page.getByRole('button', { name: 'カレンダー', exact: true }).click();
     await expectAccessible(page, 'ダークのカレンダー');
 
-    await page.getByRole('link', { name: '設定' }).click();
+    await openSettings(page);
     await expect(page.getByRole('radio', { name: 'システムに合わせる' })).toBeChecked();
     await expectAccessible(page, 'ダークの設定');
 

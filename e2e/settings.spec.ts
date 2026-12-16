@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { menu } from './menu';
+import { menu, openSettings as openSettingsMenu } from './menu';
 import { cardMenu, column, setTaskField } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -14,7 +14,7 @@ async function addTask(page: Page, title: string) {
 }
 
 async function openSettings(page: Page) {
-  await page.getByRole('link', { name: '設定' }).click();
+  await openSettingsMenu(page);
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
 }
 

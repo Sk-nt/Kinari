@@ -51,7 +51,14 @@ test('ボードはページ全体からはみ出さない', async ({ page }) => 
 
 test('設定画面ははみ出さず、操作できる', async ({ page }) => {
   await page.getByRole('button', { name: 'メニューを開く' }).click();
-  await page.getByRole('dialog', { name: 'メニュー' }).getByRole('link', { name: '設定' }).click();
+  await page
+    .getByRole('dialog', { name: 'メニュー' })
+    .getByRole('button', { name: 'その他のメニュー' })
+    .click();
+  await page
+    .getByRole('dialog', { name: 'その他のメニュー' })
+    .getByRole('link', { name: '設定' })
+    .click();
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
 
   await page.getByLabel('新しいタグの名前').fill('スマホのタグ');

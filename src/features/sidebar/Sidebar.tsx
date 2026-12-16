@@ -4,7 +4,6 @@ import {
   WarningOctagonIcon as AlertCircle,
   ListDashesIcon as ListTodo,
   PlusIcon as Plus,
-  GearSixIcon as Settings,
   TrashIcon as Trash2,
 } from '../../components/icons';
 import { useMemo, useState, type ReactNode } from 'react';
@@ -23,6 +22,8 @@ import { showToast } from '../../state/toastStore';
 import { ProjectDialog } from '../projects/ProjectDialog';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { NoteLinks } from '../notes/NoteSidebar';
+import { ActivityRail } from './ActivityRail';
+import { areaOf } from './area';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
@@ -230,67 +231,72 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
   );
 }
 
-/** ロゴのマーク：濃紺の角丸の四角に、2 本の線の白いチェック（アプリのアイコンと同じ形） */
-export function LogoMark() {
+/** 「Tasks」「Notes」「Calendar」の見出し */
+const SECTION_HEADING_CLASS = 'px-2.5 text-sm font-semibold text-ink';
+
+/** タスクの一覧（すべて・完了・期限切れ・プロジェクト） */
+function TaskLinks({ onNavigate }: SidebarProps) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 50 50" className="size-7 shrink-0">
-      <rect width="50" height="50" rx="10" fill="#101828" />
-      <g stroke="#fff" strokeWidth="3.6" strokeLinecap="round" fill="none">
-        <path d="M12.5 25 19 33.5" />
-        <path d="M26 29.5 36.5 16" />
-      </g>
-    </svg>
+    <section aria-labelledby="sidebar-tasks-heading" className="space-y-4">
+      <div className="flex items-center justify-between pr-1">
+        <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
+          Tasks
+        </h2>
+        <button
+          type="button"
+          aria-label="新しいタスク"
+          title="新しいタスク（Q）"
+          onClick={() => {
+            onNavigate?.();
+            openQuickAdd();
+          }}
+          className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-paper hover:text-ink"
+        >
+          <Plus aria-hidden="true" className="size-4" />
+        </button>
+      </div>
+      <ul className="space-y-0.5">
+        <AllTasksLink onNavigate={onNavigate} />
+        <SmartViewLinks onNavigate={onNavigate} />
+      </ul>
+      <ProjectLinks onNavigate={onNavigate} />
+    </section>
   );
 }
 
-/** 「Tasks」「Notes」の見出し */
-const SECTION_HEADING_CLASS = 'px-2.5 text-sm font-semibold text-ink';
-
-/** サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示） */
-export function Sidebar({ onNavigate }: SidebarProps) {
+/** カレンダー（予定の機能はこれから作る） */
+function CalendarLinks() {
   return (
-    <div className="flex h-full flex-col gap-6 px-3 py-5">
-      <p className="flex items-center gap-2.5 px-2.5 text-lg font-semibold text-ink">
-        <LogoMark />
-        Ledger
+    <section aria-labelledby="sidebar-calendar-heading" className="space-y-3">
+      <h2 id="sidebar-calendar-heading" className={SECTION_HEADING_CLASS}>
+        Calendar
+      </h2>
+      <p className="px-2.5 text-xs leading-relaxed text-ink-muted">
+        予定を作って日・週・月で見られるカレンダーを準備中です。
       </p>
+    </section>
+  );
+}
 
-      <nav aria-label="メインメニュー" className="flex flex-1 flex-col gap-6 overflow-y-auto">
-        <section aria-labelledby="sidebar-tasks-heading" className="space-y-4">
-          <div className="flex items-center justify-between pr-1">
-            <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
-              Tasks
-            </h2>
-            <button
-              type="button"
-              aria-label="新しいタスク"
-              title="新しいタスク（Q）"
-              onClick={() => {
-                onNavigate?.();
-                openQuickAdd();
-              }}
-              className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-paper hover:text-ink"
-            >
-              <Plus aria-hidden="true" className="size-4" />
-            </button>
-          </div>
-          <ul className="space-y-0.5">
-            <AllTasksLink onNavigate={onNavigate} />
-            <SmartViewLinks onNavigate={onNavigate} />
-          </ul>
-          <ProjectLinks onNavigate={onNavigate} />
-        </section>
-
-        <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
-      </nav>
-
-      <ul className="space-y-0.5 border-t border-line pt-4">
-        <li>
-          <SidebarLink to="/settings" icon={<Settings />} onNavigate={onNavigate}>
-            設定
-          </SidebarLink>
-        </li>
-      </ul>
-    </div>
+/**
+ * サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示）。
+ * 左端の細い列に「タスク」「ノート」「カレンダー」のアイコン（と下に ≡ のメニュー）、
+ * その右に、いま開いている種類の一覧を出す
+ */
+export function Sidebar({ onNavigate }: SidebarProps) {
+  const area = areaOf(useLocation().pathname);
+  return (
+    <nav aria-label="メインメニュー" className="flex h-full">
+      <ActivityRail area={area} onNavigate={onNavigate} />
+      <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-5">
+        {area === 'notes' ? (
+          <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
+        ) : area === 'calendar' ? (
+          <CalendarLinks />
+        ) : (
+          <TaskLinks onNavigate={onNavigate} />
+        )}
+      </div>
+    </nav>
   );
 }
