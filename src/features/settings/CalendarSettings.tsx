@@ -111,7 +111,9 @@ function HolidayList({
           {settings.holidays.map((holiday) => (
             <li key={holiday.date} className="flex items-center gap-2">
               <span className="w-28 shrink-0 tabular-nums">{shortDateLabel(holiday.date)}</span>
-              <span className="min-w-0 flex-1 truncate">{holiday.name === '' ? '休み' : holiday.name}</span>
+              <span className="min-w-0 flex-1 truncate">
+                {holiday.name === '' ? '休み' : holiday.name}
+              </span>
               <button
                 type="button"
                 aria-label={`${shortDateLabel(holiday.date)}の休みを消す`}

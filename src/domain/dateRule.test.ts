@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { checkFormula, dateRuleDates, describeDateRule, upcomingDates, validateDateRule } from './dateRule';
+import {
+  checkFormula,
+  dateRuleDates,
+  describeDateRule,
+  upcomingDates,
+  validateDateRule,
+} from './dateRule';
 import type { CalendarSettings, DateRule } from './types';
 import { DEFAULT_CALENDAR_SETTINGS, isWorkday } from './workdays';
 
@@ -27,7 +33,11 @@ describe('営業日', () => {
 describe('日付のルール', () => {
   it('5 のつく日', () => {
     const rule: DateRule = { kind: 'monthDays', days: [5, 15, 25], shift: 'none' };
-    expect(dates(rule, '2027-01-01', '2027-01-31')).toEqual(['2027-01-05', '2027-01-15', '2027-01-25']);
+    expect(dates(rule, '2027-01-01', '2027-01-31')).toEqual([
+      '2027-01-05',
+      '2027-01-15',
+      '2027-01-25',
+    ]);
     expect(describeDateRule(rule)).toBe('毎月 5・15・25 日');
   });
 
@@ -47,7 +57,9 @@ describe('日付のルール', () => {
   it('第 n 営業日と最終営業日', () => {
     // 2027 年 1 月：1 日は元日、4 日（月）が第 1 営業日、29 日（金）が最終営業日
     expect(dates({ kind: 'nthWorkday', n: 1 }, '2027-01-01', '2027-01-31')).toEqual(['2027-01-04']);
-    expect(dates({ kind: 'nthWorkday', n: -1 }, '2027-01-01', '2027-01-31')).toEqual(['2027-01-29']);
+    expect(dates({ kind: 'nthWorkday', n: -1 }, '2027-01-01', '2027-01-31')).toEqual([
+      '2027-01-29',
+    ]);
   });
 
   it('式：日本語の名前を続けて書いても読める', () => {
@@ -61,7 +73,11 @@ describe('日付のルール', () => {
   });
 
   it('式：in と %', () => {
-    const rule: DateRule = { kind: 'formula', expression: 'day % 10 == 5 and month in [1, 2]', shift: 'none' };
+    const rule: DateRule = {
+      kind: 'formula',
+      expression: 'day % 10 == 5 and month in [1, 2]',
+      shift: 'none',
+    };
     expect(dates(rule, '2027-01-01', '2027-03-31')).toEqual([
       '2027-01-05',
       '2027-01-15',
@@ -85,9 +101,8 @@ describe('日付のルール', () => {
   });
 
   it('次の回の見本', () => {
-    expect(upcomingDates({ kind: 'monthDays', days: [10], shift: 'none' }, '2026-12-16', settings, 2)).toEqual([
-      '2027-01-10',
-      '2027-02-10',
-    ]);
+    expect(
+      upcomingDates({ kind: 'monthDays', days: [10], shift: 'none' }, '2026-12-16', settings, 2),
+    ).toEqual(['2027-01-10', '2027-02-10']);
   });
 });

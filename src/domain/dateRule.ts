@@ -96,7 +96,28 @@ const JAPANESE_WORDS = [
   .filter((word) => !/^[a-z]/u.test(word))
   .sort((a, b) => b.length - a.length);
 
-const OPERATORS = ['==', '!=', '<=', '>=', '&&', '||', '<', '>', '=', '!', '+', '-', '*', '/', '%', '(', ')', '[', ']', ','];
+const OPERATORS = [
+  '==',
+  '!=',
+  '<=',
+  '>=',
+  '&&',
+  '||',
+  '<',
+  '>',
+  '=',
+  '!',
+  '+',
+  '-',
+  '*',
+  '/',
+  '%',
+  '(',
+  ')',
+  '[',
+  ']',
+  ',',
+];
 
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
@@ -133,7 +154,10 @@ function tokenize(source: string): Token[] {
     }
     const op = OPERATORS.find((candidate) => rest.startsWith(candidate));
     if (op === undefined) {
-      throw new DomainError('validation', `式の ${String(i + 1)} 文字目「${rest.charAt(0)}」が読めません`);
+      throw new DomainError(
+        'validation',
+        `式の ${String(i + 1)} 文字目「${rest.charAt(0)}」が読めません`,
+      );
     }
     tokens.push({ type: 'op', value: op, at: i });
     i += op.length;
@@ -297,8 +321,10 @@ function evaluate(node: Node, facts: DayFacts): Value {
     case 'negate':
       return -toNumber(evaluate(node.operand, facts));
     case 'binary': {
-      if (node.op === '&&') return toBoolean(evaluate(node.left, facts)) && toBoolean(evaluate(node.right, facts));
-      if (node.op === '||') return toBoolean(evaluate(node.left, facts)) || toBoolean(evaluate(node.right, facts));
+      if (node.op === '&&')
+        return toBoolean(evaluate(node.left, facts)) && toBoolean(evaluate(node.right, facts));
+      if (node.op === '||')
+        return toBoolean(evaluate(node.left, facts)) || toBoolean(evaluate(node.right, facts));
       const left = evaluate(node.left, facts);
       const right = evaluate(node.right, facts);
       if (node.op === 'in') {
@@ -377,7 +403,11 @@ function factsOf(date: DateOnly, settings: CalendarSettings): DayFacts {
 }
 
 /** 休みに当たったときの扱いを決める前の、ルールに当てはまる日か */
-export function matchesDateRule(rule: DateRule, date: DateOnly, settings: CalendarSettings): boolean {
+export function matchesDateRule(
+  rule: DateRule,
+  date: DateOnly,
+  settings: CalendarSettings,
+): boolean {
   switch (rule.kind) {
     case 'monthDays': {
       const value = parseDateOnly(date);
@@ -435,7 +465,8 @@ export function dateRuleDates(
     if (!matched) continue;
     let target: DateOnly | null = date;
     if (shift !== 'none' && !isWorkday(date, settings)) {
-      target = shift === 'skip' ? null : nearestWorkday(date, shift === 'before' ? -1 : 1, settings);
+      target =
+        shift === 'skip' ? null : nearestWorkday(date, shift === 'before' ? -1 : 1, settings);
     }
     if (target !== null && target >= from && target <= to) result.add(target);
   }
@@ -446,7 +477,9 @@ export function dateRuleDates(
 export function validateDateRule(rule: DateRule): DateRule {
   switch (rule.kind) {
     case 'monthDays': {
-      const days = [...new Set(rule.days)].filter((day) => Number.isInteger(day) && day >= 1 && day <= MONTH_END);
+      const days = [...new Set(rule.days)].filter(
+        (day) => Number.isInteger(day) && day >= 1 && day <= MONTH_END,
+      );
       if (days.length === 0) throw new DomainError('validation', '日を 1 つ以上選んでください');
       return { kind: 'monthDays', days: days.sort((a, b) => a - b), shift: rule.shift };
     }

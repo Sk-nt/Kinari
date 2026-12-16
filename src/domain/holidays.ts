@@ -77,7 +77,8 @@ export function japaneseHolidays(year: number): ReadonlyMap<DateOnly, string> {
   const cached = cache.get(year);
   if (cached) return cached;
   const days = baseHolidays(year);
-  const isHoliday = (date: Date) => days.has(key(date.getFullYear(), date.getMonth() + 1, date.getDate()));
+  const isHoliday = (date: Date) =>
+    days.has(key(date.getFullYear(), date.getMonth() + 1, date.getDate()));
 
   // 国民の休日：前の日と次の日が祝日で、その日が祝日でも日曜でもない日
   for (const date of [...days.keys()]) {

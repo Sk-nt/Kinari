@@ -114,7 +114,11 @@ const noteSchema = z.object({
 
 const holidayShift = z.enum(HOLIDAY_SHIFTS);
 const dateRuleSchema = z.union([
-  z.object({ kind: z.literal('monthDays'), days: z.array(z.number().int().min(1).max(32)).min(1), shift: holidayShift }),
+  z.object({
+    kind: z.literal('monthDays'),
+    days: z.array(z.number().int().min(1).max(32)).min(1),
+    shift: holidayShift,
+  }),
   z.object({ kind: z.literal('workdays') }),
   z.object({ kind: z.literal('nthWorkday'), n: z.number().int().min(-23).max(23) }),
   z.object({ kind: z.literal('formula'), expression: z.string().min(1), shift: holidayShift }),

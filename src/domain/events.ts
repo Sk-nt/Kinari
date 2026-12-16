@@ -40,9 +40,14 @@ export function eventOccurrences(
   // 日付のルール（5 のつく日・営業日・式など）があれば、それで回の日付を決める
   const rule = event.dateRule ?? null;
   if (rule !== null) {
-    return dateRuleDates(rule, shift(from, -days), to, settings, event.startDate, event.recurrenceUntil).map(
-      (start) => ({ event, startDate: start, endDate: shift(start, days) }),
-    );
+    return dateRuleDates(
+      rule,
+      shift(from, -days),
+      to,
+      settings,
+      event.startDate,
+      event.recurrenceUntil,
+    ).map((start) => ({ event, startDate: start, endDate: shift(start, days) }));
   }
   let start = event.startDate;
   for (let i = 0; i < MAX_STEPS; i += 1) {
