@@ -2,7 +2,9 @@ import { addDays, differenceInCalendarDays } from 'date-fns';
 import { parseDateOnly, toDateOnly } from '../lib/date';
 import { DomainError } from './errors';
 import { nextOccurrence } from './recurrence';
-import type { CalendarEvent, DateOnly, TimeOfDay } from './types';
+import { dateRuleDates } from './dateRule';
+import type { CalendarEvent, CalendarSettings, DateOnly, TimeOfDay } from './types';
+import { DEFAULT_CALENDAR_SETTINGS } from './workdays';
 
 /** カレンダーに出す 1 回分の予定（繰り返しなら、その回の日付） */
 export interface EventOccurrence {
@@ -31,9 +33,17 @@ export function eventOccurrences(
   event: CalendarEvent,
   from: DateOnly,
   to: DateOnly,
+  settings: CalendarSettings = DEFAULT_CALENDAR_SETTINGS,
 ): EventOccurrence[] {
   const days = eventDays(event);
   const result: EventOccurrence[] = [];
+  // 日付のルール（5 のつく日・営業日・式など）があれば、それで回の日付を決める
+  const rule = event.dateRule ?? null;
+  if (rule !== null) {
+    return dateRuleDates(rule, shift(from, -days), to, settings, event.startDate, event.recurrenceUntil).map(
+      (start) => ({ event, startDate: start, endDate: shift(start, days) }),
+    );
+  }
   let start = event.startDate;
   for (let i = 0; i < MAX_STEPS; i += 1) {
     if (start > to) break;
@@ -51,9 +61,10 @@ export function occurrencesBetween(
   events: readonly CalendarEvent[],
   from: DateOnly,
   to: DateOnly,
+  settings: CalendarSettings = DEFAULT_CALENDAR_SETTINGS,
 ): EventOccurrence[] {
   return events
-    .flatMap((event) => eventOccurrences(event, from, to))
+    .flatMap((event) => eventOccurrences(event, from, to, settings))
     .sort(
       (a, b) =>
         a.startDate.localeCompare(b.startDate) ||

@@ -6,6 +6,8 @@ import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { parseDateOnly } from '../../lib/date';
 import { cx } from '../../lib/cx';
 import { openNewEvent } from '../../state/eventDialog';
+import { useCalendarSettings } from '../../state/liveData';
+import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
 import { EventChip, TaskChip } from './CalendarChip';
 
 /** 1 マスに出す数（それより多ければ「ほか N 件」） */
@@ -33,7 +35,9 @@ export function MonthGrid({
   const weeks = calendarWeeks(anchor, 'month');
   const first = weeks[0]?.[0] ?? anchor;
   const last = weeks.at(-1)?.[6] ?? anchor;
-  const occurrences = occurrencesBetween(events, first, last);
+  const live = useCalendarSettings();
+  const settings = live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS;
+  const occurrences = occurrencesBetween(events, first, last, settings);
   const month = parseDateOnly(anchor).getMonth();
 
   return (
@@ -66,11 +70,12 @@ export function MonthGrid({
               const shownEvents = dayEvents.slice(0, MAX_ITEMS);
               const shownTasks = dayTasks.slice(0, Math.max(0, MAX_ITEMS - shownEvents.length));
               const day = parseDateOnly(date);
+              const holiday = holidayName(date, settings);
               return (
                 <div
                   key={date}
                   role="gridcell"
-                  aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日`}
+                  aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日${holiday === null ? '' : ` ${holiday}`}`}
                   onClick={() => {
                     openNewEvent({
                       allDay: true,
@@ -97,6 +102,11 @@ export function MonthGrid({
                   >
                     {day.getDate()}
                   </span>
+                  {holiday !== null && (
+                    <span className="truncate px-1 text-center text-[0.6875rem] text-red-700">
+                      {holiday}
+                    </span>
+                  )}
                   {shownEvents.map((occurrence) => (
                     <EventChip
                       key={`${occurrence.event.id}-${occurrence.startDate}`}

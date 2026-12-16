@@ -14,6 +14,15 @@ import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
 import { useEvents } from '../../state/liveData';
+import { DateRuleFields } from './DateRuleFields';
+import {
+  EMPTY_RULE_DRAFT,
+  RULE_KIND_LABELS,
+  draftOf,
+  ruleOf,
+  type RuleDraft,
+  type RuleKind,
+} from './ruleDraft';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showUndoToast } from '../../state/toastStore';
 
@@ -26,6 +35,15 @@ const PRESETS: RecurrencePreset[] = [
   'yearly',
 ];
 
+const RULE_KINDS: RuleKind[] = ['monthDays', 'workdays', 'nthWorkday', 'formula'];
+
+/** 繰り返しの欄の値：しない（''）・ふつうの繰り返し・日付のルール（rule:種類） */
+type RepeatValue = RecurrencePreset | '' | `rule:${RuleKind}`;
+
+function ruleKindOf(repeat: RepeatValue): RuleKind | null {
+  return RULE_KINDS.find((kind) => `rule:${kind}` === repeat) ?? null;
+}
+
 const fieldClass =
   'min-h-9 w-full rounded-md border border-line bg-paper-raised px-3 text-sm text-ink';
 const labelClass = 'text-xs font-medium text-ink-muted';
@@ -35,7 +53,8 @@ interface FormValues extends EventDraft {
   color: ColorToken;
   location: string;
   memo: string;
-  preset: RecurrencePreset | '';
+  repeat: RepeatValue;
+  rule: RuleDraft;
   until: string;
 }
 
@@ -50,7 +69,12 @@ function valuesOf(event: CalendarEvent): FormValues {
     color: event.color,
     location: event.location,
     memo: event.memo,
-    preset: event.recurrence === null ? '' : presetOf(event.recurrence),
+    repeat: event.dateRule
+      ? `rule:${event.dateRule.kind}`
+      : event.recurrence === null
+        ? ''
+        : presetOf(event.recurrence),
+    rule: draftOf(event.dateRule ?? null),
     until: event.recurrenceUntil ?? '',
   };
 }
@@ -73,7 +97,8 @@ export function EventDialog() {
           color: 'blue',
           location: '',
           memo: '',
-          preset: '',
+          repeat: '',
+          rule: EMPTY_RULE_DRAFT,
           until: '',
         }
       : editing
@@ -122,6 +147,8 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
     event.preventDefault();
     setSaving(true);
     setError(null);
+    const ruleKind = ruleKindOf(values.repeat);
+    const preset = PRESETS.find((p) => p === values.repeat);
     const input = {
       title: values.title,
       allDay: values.allDay,
@@ -132,8 +159,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       color: values.color,
       location: values.location.trim(),
       memo: values.memo,
-      recurrence: values.preset === '' ? null : presetRecurrence(values.preset, values.startDate),
-      recurrenceUntil: values.preset === '' || values.until === '' ? null : values.until,
+      recurrence: preset === undefined ? null : presetRecurrence(preset, values.startDate),
+      recurrenceUntil: values.repeat === '' || values.until === '' ? null : values.until,
+      dateRule: ruleKind === null ? null : ruleOf(ruleKind, values.rule),
     };
     try {
       // 保存できたことは、カレンダーに出ることで分かるので通知は出さない
@@ -259,10 +287,12 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
         </label>
         <select
           id={`${ids}-repeat`}
-          value={values.preset}
+          value={values.repeat}
           onChange={(event) => {
-            const preset = PRESETS.find((p) => p === event.target.value);
-            set({ preset: preset ?? '' });
+            const value = event.target.value;
+            const preset = PRESETS.find((p) => p === value);
+            const kind = RULE_KINDS.find((k) => `rule:${k}` === value);
+            set({ repeat: preset ?? (kind ? `rule:${kind}` : '') });
           }}
           className={fieldClass}
         >
@@ -273,8 +303,25 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
                 {describeRecurrence(presetRecurrence(preset, values.startDate))}
               </option>
             ))}
+          <optgroup label="日付のルール（営業日・祝日を考える）">
+            {RULE_KINDS.map((kind) => (
+              <option key={kind} value={`rule:${kind}`}>
+                {RULE_KIND_LABELS[kind]}
+              </option>
+            ))}
+          </optgroup>
         </select>
-        {values.preset !== '' && (
+        {ruleKindOf(values.repeat) !== null && (
+          <DateRuleFields
+            kind={ruleKindOf(values.repeat) ?? 'workdays'}
+            draft={values.rule}
+            startDate={values.startDate}
+            onChange={(patch) => {
+              setValues((current) => ({ ...current, rule: { ...current.rule, ...patch } }));
+            }}
+          />
+        )}
+        {values.repeat !== '' && (
           <label className="flex items-center gap-2 text-sm text-ink-muted">
             <span className="shrink-0">終わりの日</span>
             <input
@@ -349,7 +396,7 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
         />
       </div>
 
-      {editing?.recurrence && (
+      {(editing?.recurrence ?? editing?.dateRule) && (
         <p className="text-xs text-ink-muted">
           繰り返しの予定は、変更・削除がすべての回に反映されます。
         </p>

@@ -5,6 +5,8 @@
 import type { NewTaskInput, TaskPatch } from '../domain/task';
 import type {
   CalendarEvent,
+  CalendarSettings,
+  DateRule,
   ColorToken,
   DateOnly,
   ID,
@@ -152,6 +154,7 @@ export interface CalendarEventInput {
   memo?: string;
   recurrence?: Recurrence | null;
   recurrenceUntil?: DateOnly | null;
+  dateRule?: DateRule | null;
 }
 export type CalendarEventPatch = Partial<Omit<CalendarEvent, 'id' | 'createdAt' | 'updatedAt'>>;
 
@@ -167,6 +170,15 @@ export interface CalendarEventRepository {
   subscribe(listener: Listener<CalendarEvent[]>, onError?: ErrorListener): Unsubscribe;
 }
 
+export type CalendarSettingsPatch = Partial<Omit<CalendarSettings, 'id' | 'updatedAt'>>;
+
+/** 営業日・休みの設定（1 件だけ。まだ保存していなければ、はじめの設定） */
+export interface CalendarSettingsRepository {
+  get(): Promise<CalendarSettings>;
+  update(patch: CalendarSettingsPatch): Promise<CalendarSettings>;
+  subscribe(listener: Listener<CalendarSettings>, onError?: ErrorListener): Unsubscribe;
+}
+
 export interface BackupData {
   tasks: Task[];
   statuses: StatusDef[];
@@ -175,6 +187,7 @@ export interface BackupData {
   notes: Note[];
   noteFolders: NoteFolder[];
   events: CalendarEvent[];
+  calendarSettings: CalendarSettings[];
 }
 
 export interface BackupRepository {
@@ -193,4 +206,5 @@ export interface Repositories {
   notes: NoteRepository;
   noteFolders: NoteFolderRepository;
   events: CalendarEventRepository;
+  calendarSettings: CalendarSettingsRepository;
 }

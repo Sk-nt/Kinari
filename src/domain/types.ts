@@ -157,7 +157,47 @@ export interface CalendarEvent {
   memo: string;
   recurrence: Recurrence | null;
   recurrenceUntil: DateOnly | null;
+  /**
+   * 日付のルール（5 のつく日・営業日・式など）。あれば recurrence の代わりにこれで回の日付を決める。
+   * 2026-12-16 に足したので、前のデータにはない（ないときは null と同じ）
+   */
+  dateRule?: DateRule | null;
   createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
+/** 回の日付が休み（営業日でない日）に当たったとき：そのまま・前の営業日・次の営業日・その回はなし */
+export type HolidayShift = 'none' | 'before' | 'after' | 'skip';
+export const HOLIDAY_SHIFTS = ['none', 'before', 'after', 'skip'] as const;
+
+/** 予定の日付のルール */
+export type DateRule =
+  /** 毎月の決まった日（1〜31。32 は月末） */
+  | { kind: 'monthDays'; days: number[]; shift: HolidayShift }
+  /** 営業日すべて */
+  | { kind: 'workdays' }
+  /** 毎月 第 n 営業日（n が負なら月末から数える。-1 は最終営業日） */
+  | { kind: 'nthWorkday'; n: number }
+  /** 式に当てはまる日（「日 in [5, 15, 25]」など） */
+  | { kind: 'formula'; expression: string; shift: HolidayShift };
+
+/** 会社などの休み（祝日のほかに休む日） */
+export interface CustomHoliday {
+  date: DateOnly;
+  name: string;
+}
+
+/** 営業日・休みの設定（1 件だけ。id は CALENDAR_SETTINGS_ID） */
+export interface CalendarSettings {
+  id: ID;
+  /** 休みの曜日（0＝日〜6＝土） */
+  offWeekdays: number[];
+  /** 日本の祝日を休みにするか */
+  useNationalHolidays: boolean;
+  /** 会社などの休み */
+  holidays: CustomHoliday[];
+  /** 休みの曜日・祝日でも営業日にする日 */
+  workdays: DateOnly[];
   updatedAt: Timestamp;
 }
 

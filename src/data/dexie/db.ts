@@ -2,6 +2,7 @@ import Dexie, { type EntityTable } from 'dexie';
 import { createDefaultStatuses } from '../../domain/defaults';
 import type {
   CalendarEvent,
+  CalendarSettings,
   Note,
   NoteFolder,
   Project,
@@ -20,6 +21,7 @@ export type KinariDB = Dexie & {
   notes: EntityTable<Note, 'id'>;
   noteFolders: EntityTable<NoteFolder, 'id'>;
   events: EntityTable<CalendarEvent, 'id'>;
+  calendarSettings: EntityTable<CalendarSettings, 'id'>;
 };
 
 export const DEFAULT_DB_NAME = 'kinari';

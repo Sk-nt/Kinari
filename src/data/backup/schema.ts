@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { COLOR_TOKENS, PRIORITIES, STATUS_CATEGORIES } from '../../domain/types';
+import { COLOR_TOKENS, HOLIDAY_SHIFTS, PRIORITIES, STATUS_CATEGORIES } from '../../domain/types';
 
 /**
  * バックアップ JSON の各データの形。domain/types.ts の型と同じ形にする。
@@ -112,6 +112,14 @@ const noteSchema = z.object({
   updatedAt: timestamp,
 });
 
+const holidayShift = z.enum(HOLIDAY_SHIFTS);
+const dateRuleSchema = z.union([
+  z.object({ kind: z.literal('monthDays'), days: z.array(z.number().int().min(1).max(32)).min(1), shift: holidayShift }),
+  z.object({ kind: z.literal('workdays') }),
+  z.object({ kind: z.literal('nthWorkday'), n: z.number().int().min(-23).max(23) }),
+  z.object({ kind: z.literal('formula'), expression: z.string().min(1), shift: holidayShift }),
+]);
+
 const eventSchema = z.object({
   id,
   title: z.string(),
@@ -125,7 +133,17 @@ const eventSchema = z.object({
   memo: z.string(),
   recurrence: recurrenceSchema.nullable(),
   recurrenceUntil: dateOnly.nullable(),
+  dateRule: dateRuleSchema.nullable().optional(),
   createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
+const calendarSettingsSchema = z.object({
+  id,
+  offWeekdays: z.array(z.number().int().min(0).max(6)),
+  useNationalHolidays: z.boolean(),
+  holidays: z.array(z.object({ date: dateOnly, name: z.string() })),
+  workdays: z.array(dateOnly),
   updatedAt: timestamp,
 });
 
@@ -137,6 +155,7 @@ export const backupDataSchema = z.object({
   notes: z.array(noteSchema),
   noteFolders: z.array(noteFolderSchema),
   events: z.array(eventSchema),
+  calendarSettings: z.array(calendarSettingsSchema),
 });
 
 /** ファイル全体。schemaVersion は中身を読む前に確かめる */

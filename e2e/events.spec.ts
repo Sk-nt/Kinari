@@ -124,3 +124,51 @@ test('日付のある未完了のタスクもカレンダーに出る', async ({
   await chip.click();
   await expect(page).toHaveURL(/task=/);
 });
+
+test('日付のルール：5 のつく日を選べ、式の誤りはその場で分かる', async ({ page }) => {
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('集金');
+  await dialog(page).getByLabel('繰り返し').selectOption('rule:monthDays');
+  await dialog(page).getByRole('button', { name: '5 のつく日' }).click();
+  await expect(dialog(page).getByRole('button', { name: '15', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog(page).getByText(/^次の回：/)).toBeVisible();
+  await expectAccessible(page, '日付のルール');
+
+  // 式：誤りはその場で伝え、直すと次の回が出る
+  await dialog(page).getByLabel('繰り返し').selectOption('rule:formula');
+  const formula = dialog(page).getByRole('textbox', { name: '式', exact: true });
+  await formula.fill('日 ==');
+  await expect(dialog(page).getByText('式が途中で終わっています')).toBeVisible();
+  await formula.fill('日 in [5, 15, 25]');
+  await expect(dialog(page).getByText(/^次の回：/)).toBeVisible();
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  // 次の月の 15 日に出る
+  await page.getByRole('button', { name: '月', exact: true }).click();
+  await page.getByRole('button', { name: '次の月' }).click();
+  const next = new Date();
+  next.setDate(1);
+  next.setMonth(next.getMonth() + 1);
+  await expect(
+    page
+      .getByRole('gridcell', { name: new RegExp(`^${String(next.getMonth() + 1)}月15日`) })
+      .getByRole('button', { name: /^集金、/ }),
+  ).toBeVisible();
+});
+
+test('会社の休みを設定すると、カレンダーに名前が出る', async ({ page }) => {
+  await page.goto('./#/settings');
+  const section = page.getByRole('region', { name: '営業日・休み' });
+  await section.getByLabel('休みの日').fill(iso(0));
+  await section.getByRole('textbox', { name: '休みの名前' }).fill('創立記念日');
+  await section.getByRole('button', { name: '休みを追加' }).click();
+  await expect(section.getByText('創立記念日')).toBeVisible();
+
+  await openCalendar(page);
+  await expect(page.getByRole('main').getByText('創立記念日').first()).toBeVisible();
+});

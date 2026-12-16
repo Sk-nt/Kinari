@@ -10,6 +10,8 @@ import {
 } from '../../domain/agenda';
 import { eventTitle, occurrencesBetween, type EventOccurrence } from '../../domain/events';
 import { WEEKDAY_LABELS } from '../../domain/recurrence';
+import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
+import { useCalendarSettings } from '../../state/liveData';
 import { taskColor } from '../../domain/taskColor';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
@@ -87,7 +89,9 @@ export function TimeGrid({
 
   const first = days[0] ?? today;
   const last = days.at(-1) ?? today;
-  const occurrences = occurrencesBetween(events, first, last);
+  const live = useCalendarSettings();
+  const settings = live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS;
+  const occurrences = occurrencesBetween(events, first, last, settings);
 
   /** ポインターの位置を、列（日）の番号と 0 時からの分にする */
   function pointAt(clientX: number, clientY: number): { day: number; minutes: number } {
@@ -236,7 +240,13 @@ export function TimeGrid({
                 >
                   {day.getDate()}
                 </span>
-                <span className="sr-only">日の予定を 1 日で見る</span>
+                <span className="sr-only">日</span>
+                {holidayName(date, settings) !== null && (
+                  <span className="max-w-full truncate px-1 text-[0.6875rem] text-red-700">
+                    {holidayName(date, settings)}
+                  </span>
+                )}
+                <span className="sr-only">の予定を 1 日で見る</span>
               </button>
             );
           })}

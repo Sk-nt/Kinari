@@ -1,6 +1,7 @@
 import { DomainError } from '../../domain/errors';
 import { validateEventRange } from '../../domain/events';
 import { validateRecurrence } from '../../domain/recurrence';
+import { validateDateRule } from '../../domain/dateRule';
 import type { CalendarEvent } from '../../domain/types';
 import { mergeDefined } from '../../lib/object';
 import type { CalendarEventRepository } from '../repositories';
@@ -43,6 +44,7 @@ export function createEventRepository(db: KinariDB, deps: RepositoryDeps): Calen
         memo: input.memo ?? '',
         recurrence: input.recurrence ? validateRecurrence(input.recurrence) : null,
         recurrenceUntil: input.recurrenceUntil ?? null,
+        dateRule: input.dateRule ? validateDateRule(input.dateRule) : null,
         createdAt: now,
         updatedAt: now,
       };
@@ -57,6 +59,8 @@ export function createEventRepository(db: KinariDB, deps: RepositoryDeps): Calen
         if (!current) throw new DomainError('not-found', '予定が見つかりません');
         const next = mergeDefined<CalendarEvent>(current, patch);
         if (patch.recurrence) next.recurrence = validateRecurrence(patch.recurrence);
+        if (patch.dateRule) next.dateRule = validateDateRule(patch.dateRule);
+        // mergeDefined は null を残すので、ルールを外したときもそのまま null になる
         if (patch.title !== undefined) next.title = patch.title.trim();
         validateEventRange(next);
         next.updatedAt = timestamp(deps);

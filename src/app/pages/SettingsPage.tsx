@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { PageHeader } from '../../components/PageHeader';
 import { BackupSettings } from '../../features/settings/BackupSettings';
+import { CalendarSettings } from '../../features/settings/CalendarSettings';
 import { ProjectSettings } from '../../features/settings/ProjectSettings';
 import { StatusSettings } from '../../features/settings/StatusSettings';
 import { SyncSettings } from '../../features/settings/SyncSettings';
@@ -45,6 +46,9 @@ export function SettingsPage() {
       </Section>
       <Section title="プロジェクト">
         <ProjectSettings />
+      </Section>
+      <Section title="営業日・休み">
+        <CalendarSettings />
       </Section>
       <Section title="バックアップ">
         <BackupSettings />
