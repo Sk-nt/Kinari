@@ -35,7 +35,7 @@ import { noteBodyText, noteTitle } from '../../domain/notes';
 import { useRepositories } from '../../state/repositoriesContext';
 import { createNoteAndOpen } from '../notes/noteActions';
 import { initialPaletteQuery, setPaletteOpen, usePaletteOpen } from '../../state/paletteStore';
-import { openShortcuts } from '../shortcuts/openShortcuts';
+import { openShortcuts } from '../../state/shortcutsStore';
 import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
@@ -119,7 +119,7 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         keywords: 'keyboard shortcuts help きー しょーとかっと ヘルプ',
         icon: <Keyboard />,
         run: () => {
-          openShortcuts(navigate);
+          openShortcuts();
         },
       },
       {

@@ -8,6 +8,7 @@ import { Toaster } from '../components/ui/Toaster';
 import { CommandPalette } from '../features/command-palette/CommandPalette';
 import { SearchField } from '../features/command-palette/SearchField';
 import { usePaletteShortcut } from '../features/command-palette/usePaletteShortcut';
+import { ShortcutsDialog } from '../features/shortcuts/ShortcutsDialog';
 import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
@@ -101,6 +102,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
                   </Button>
                 </Dialog.Close>
                 <Sidebar
+                  drawer
                   onNavigate={() => {
                     setOpen(false);
                   }}
@@ -161,6 +163,12 @@ export function AppLayout() {
   // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
   const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
   const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
+  // 設定とカレンダーの画面では、右のクイックカレンダーを出さない
+  const quickCalendar =
+    wide &&
+    !editingNote &&
+    location.pathname !== '/settings' &&
+    !location.pathname.startsWith('/calendar');
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     // 画面全体はスクロールさせず、中身の領域だけをスクロールする（タスクの画面は、さらに一覧の中だけ）
@@ -177,7 +185,7 @@ export function AppLayout() {
         メインコンテンツへ移動
       </a>
 
-      <aside className="hidden h-full w-76 shrink-0 border-r border-line bg-paper-sunken md:block">
+      <aside className="hidden h-full shrink-0 border-r border-line bg-paper-sunken md:block">
         <Sidebar />
       </aside>
 
@@ -203,8 +211,8 @@ export function AppLayout() {
       </div>
 
       {/* 右のクイックカレンダー。一覧の幅を確保するため、横幅 1440px 以上のときだけ出す。
-          ノートを編集しているときは、右にノートの設定を出すので出さない */}
-      {wide && !editingNote && (
+          ノートを編集しているとき（右にノートの設定を出す）、設定・カレンダーの画面では出さない */}
+      {quickCalendar && (
         <div className="h-full w-80 shrink-0 overflow-y-auto border-l border-line bg-paper px-5 py-6">
           <QuickCalendar />
         </div>
@@ -213,6 +221,7 @@ export function AppLayout() {
       <TaskDetailPanel />
       <QuickAddDialog />
       <CommandPalette />
+      <ShortcutsDialog />
       <Toaster hidden={taskOpen} />
     </div>
   );

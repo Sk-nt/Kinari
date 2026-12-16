@@ -24,6 +24,7 @@ import { openQuickAdd } from '../../state/quickAddStore';
 import { NoteLinks } from '../notes/NoteSidebar';
 import { ActivityRail } from './ActivityRail';
 import { areaOf } from './area';
+import { useSidePanelOpen } from '../../state/sidePanel';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
 /** サイドバーに出すスマートビュー（「今日」「今週」はカレンダーの 1 日・週で見る） */
@@ -281,14 +282,23 @@ function CalendarLinks() {
 /**
  * サイドバーの中身（パソコンでは常に表示、スマホではドロワーの中に表示）。
  * 左端の細い列に「タスク」「ノート」「カレンダー」のアイコン（と下に ≡ のメニュー）、
- * その右に、いま開いている種類の一覧を出す
+ * その右に、いま開いている種類の一覧（サイドパネル）を出す。
+ * パソコンではパネルははじめ閉じていて、アイコンで開け閉めする（drawer のときは常に出す）。
+ * 設定の画面では、どの一覧も出さない
  */
-export function Sidebar({ onNavigate }: SidebarProps) {
+export function Sidebar({ onNavigate, drawer = false }: SidebarProps & { drawer?: boolean }) {
   const area = areaOf(useLocation().pathname);
+  const panelOpen = useSidePanelOpen() || drawer;
   return (
     <nav aria-label="メインメニュー" className="flex h-full">
-      <ActivityRail area={area} onNavigate={onNavigate} />
-      <div className="flex min-w-0 flex-1 flex-col gap-6 overflow-y-auto px-3 py-5">
+      <ActivityRail area={area} drawer={drawer} onNavigate={onNavigate} />
+      {area !== null && panelOpen && (
+      <div
+        className={cx(
+          'flex min-w-0 flex-col gap-6 overflow-y-auto border-l border-line px-3 py-5',
+          drawer ? 'flex-1' : 'w-60',
+        )}
+      >
         {area === 'notes' ? (
           <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
         ) : area === 'calendar' ? (
@@ -297,6 +307,7 @@ export function Sidebar({ onNavigate }: SidebarProps) {
           <TaskLinks onNavigate={onNavigate} />
         )}
       </div>
+      )}
     </nav>
   );
 }

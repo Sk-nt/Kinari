@@ -5,13 +5,22 @@ test.describe('パソコンの画面幅', () => {
 
   test('サイドバーが常に表示され、設定へ移動できる', async ({ page }) => {
     await page.goto('./');
-    // パソコンの画面幅では、サイドバーは左に常に出ていて、メニューのボタンはない
+    // パソコンの画面幅では、アイコンの列が左に常に出ていて、メニューのボタンはない。
+    // 一覧（サイドパネル）ははじめ閉じていて、いまの種類のアイコンで開け閉めする
     const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+    const tasksIcon = nav.getByRole('link', { name: 'タスク', exact: true });
+    await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeHidden();
+    await expect(nav.getByRole('link', { name: 'すべてのタスク' })).toHaveCount(0);
+    await expect(tasksIcon).toHaveAttribute('aria-expanded', 'false');
+    await tasksIcon.click();
     await expect(nav.getByRole('link', { name: 'すべてのタスク' })).toHaveAttribute(
       'aria-current',
       'page',
     );
-    await expect(page.getByRole('button', { name: 'メニューを開く' })).toBeHidden();
+    await expect(tasksIcon).toHaveAttribute('aria-expanded', 'true');
+    await tasksIcon.click();
+    await expect(nav.getByRole('link', { name: 'すべてのタスク' })).toHaveCount(0);
+    await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 
     // 左端のアイコンで、タスク・ノート・カレンダーを切り替える（一覧も切り替わる）
     await nav.getByRole('link', { name: 'ノート', exact: true }).click();
@@ -35,9 +44,20 @@ test.describe('パソコンの画面幅', () => {
       .click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
+    // 設定の画面では、サイドパネルの一覧を出さない
+    await expect(nav.getByRole('heading', { level: 2 })).toHaveCount(0);
     for (const name of ['未着手', '進行中', '完了', '保留']) {
       await expect(page.getByRole('textbox', { name: `「${name}」の名前` })).toHaveValue(name);
     }
+  });
+
+  test('広い画面でも、設定の画面には右のクイックカレンダーを出さない', async ({ page }) => {
+    await page.setViewportSize({ width: 1600, height: 900 });
+    await page.goto('./');
+    await expect(page.getByRole('button', { name: '前の週' })).toBeVisible();
+    await page.goto('./#/settings');
+    await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '前の週' })).toHaveCount(0);
   });
 
   test('リロードしても同じ画面が表示される', async ({ page }) => {

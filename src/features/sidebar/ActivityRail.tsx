@@ -1,6 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import type { ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import {
   CalendarBlankIcon as Calendar,
   CheckSquareIcon as CheckSquare,
@@ -10,10 +10,10 @@ import {
   NotebookIcon as Notebook,
 } from '../../components/icons';
 import { cx } from '../../lib/cx';
-import { openShortcuts } from '../shortcuts/openShortcuts';
+import { sidePanelStore, useSidePanelOpen } from '../../state/sidePanel';
+import { openShortcuts } from '../../state/shortcutsStore';
 import type { AppArea } from './area';
 import { LogoMark } from './LogoMark';
-import type { SidebarProps } from './SidebarLink';
 
 const AREAS: readonly { area: AppArea; to: string; label: string; icon: ReactNode }[] = [
   { area: 'tasks', to: '/', label: 'タスク', icon: <CheckSquare /> },
@@ -30,33 +30,59 @@ const MENU_ITEM_CLASS =
 /**
  * サイドバーの左端の細い列。上にロゴ、アイコンで「タスク」「ノート」「カレンダー」を切り替え、
  * いちばん下の ≡ で、ショートカット・設定のメニューを出す。
- * アイコンを押してもスマホのメニュー（ドロワー）は閉じない（右の一覧から選ぶため）
+ * パソコンでは、いまの種類のアイコンを押すとサイドパネルを開け閉めし、ほかの種類のアイコンはその画面へ移ってパネルを開く。
+ * スマホのメニュー（drawer）の中では、アイコンを押してもメニューは閉じない（右の一覧から選ぶため）
  */
-export function ActivityRail({ area, onNavigate }: SidebarProps & { area: AppArea }) {
-  const navigate = useNavigate();
+export function ActivityRail({
+  area,
+  drawer,
+  onNavigate,
+}: {
+  area: AppArea | null;
+  drawer: boolean;
+  /** ≡ のメニューから別の画面・小窓へ移るとき（スマホではメニューを閉じる） */
+  onNavigate: (() => void) | undefined;
+}) {
+  const panelOpen = useSidePanelOpen();
   return (
-    <div className="flex w-16 shrink-0 flex-col items-center gap-1 border-r border-line py-4">
+    <div className="flex w-16 shrink-0 flex-col items-center gap-1 py-4">
       <span className="mb-4">
         <LogoMark />
         <span className="sr-only">Ledger</span>
       </span>
       <ul className="flex flex-col items-center gap-2">
-        {AREAS.map((item) => (
-          <li key={item.area}>
-            <Link
-              to={item.to}
-              aria-label={item.label}
-              title={item.label}
-              aria-current={item.area === area ? 'true' : undefined}
-              className={cx(
-                RAIL_BUTTON_CLASS,
-                item.area === area && 'bg-paper text-ink ring-1 ring-line',
-              )}
-            >
-              <span aria-hidden="true">{item.icon}</span>
-            </Link>
-          </li>
-        ))}
+        {AREAS.map((item) => {
+          const current = item.area === area;
+          // 名前は変えず、開け閉めの状態は aria-expanded で伝える（見た目の説明は title に）
+          const hint =
+            drawer || !current ? item.label : `${item.label}（一覧を${panelOpen ? '閉じる' : '開く'}）`;
+          return (
+            <li key={item.area}>
+              <Link
+                to={item.to}
+                aria-label={item.label}
+                title={hint}
+                aria-current={current ? 'true' : undefined}
+                aria-expanded={drawer ? undefined : current && panelOpen}
+                onClick={(event) => {
+                  if (drawer) return;
+                  if (current) {
+                    event.preventDefault();
+                    sidePanelStore.getState().setOpen(!panelOpen);
+                  } else {
+                    sidePanelStore.getState().setOpen(true);
+                  }
+                }}
+                className={cx(
+                  RAIL_BUTTON_CLASS,
+                  current && 'bg-paper text-ink ring-1 ring-line',
+                )}
+              >
+                <span aria-hidden="true">{item.icon}</span>
+              </Link>
+            </li>
+          );
+        })}
       </ul>
       <Popover.Root>
         <Popover.Trigger asChild>
@@ -85,13 +111,13 @@ export function ActivityRail({ area, onNavigate }: SidebarProps & { area: AppAre
                     type="button"
                     onClick={() => {
                       onNavigate?.();
-                      openShortcuts(navigate);
+                      openShortcuts();
                     }}
                     className={MENU_ITEM_CLASS}
                   >
                     <Keyboard aria-hidden="true" />
                     <span className="flex-1">キーボードショートカット</span>
-                    <kbd className="font-sans text-xs text-ink-muted">?</kbd>
+                    <kbd className="font-sans text-xs text-ink-muted">Ctrl+/</kbd>
                   </button>
                 </Popover.Close>
               </li>
@@ -99,7 +125,8 @@ export function ActivityRail({ area, onNavigate }: SidebarProps & { area: AppAre
                 <Popover.Close asChild>
                   <Link to="/settings" onClick={onNavigate} className={MENU_ITEM_CLASS}>
                     <Gear aria-hidden="true" />
-                    設定
+                    <span className="flex-1">設定</span>
+                    <kbd className="font-sans text-xs text-ink-muted">Ctrl+,</kbd>
                   </Link>
                 </Popover.Close>
               </li>

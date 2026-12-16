@@ -3,41 +3,62 @@ import { openSettings } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
-const section = (page: Page) => page.getByRole('region', { name: 'キーボードショートカット' });
-
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
   // 画面ができてから（キー操作を受け付けるようになってから）始める
   await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 });
 
-test('ショートカット一覧は設定画面の中にあり、専用の画面やサイドバーの項目はない', async ({
-  page,
-}) => {
-  await expect(page.getByRole('button', { name: /ショートカット一覧/ })).toHaveCount(0);
+const dialog = (page: Page) => page.getByRole('dialog', { name: 'キーボードショートカット' });
+
+test('ショートカット一覧は小窓で、左下の ≡ のメニューから開ける', async ({ page }) => {
+  const nav = page.getByRole('navigation', { name: 'メインメニュー' });
+  await nav.getByRole('button', { name: 'その他のメニュー' }).click();
+  await page
+    .getByRole('dialog', { name: 'その他のメニュー' })
+    .getByRole('button', { name: /キーボードショートカット/ })
+    .click();
+  await expect(dialog(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: 'ボード・カレンダー' })).toBeVisible();
+  // 画面は移らない。× で閉じる
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
+  await dialog(page).getByRole('button', { name: '閉じる' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  // 設定の画面には一覧を置かない
   await openSettings(page);
-  await expect(section(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
-  await expect(section(page).getByRole('heading', { name: 'ボード・カレンダー' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'キーボードショートカット' })).toHaveCount(
+    0,
+  );
 });
 
-test('? キーで設定画面のショートカット一覧へ移る', async ({ page }) => {
+test('? キーと Ctrl＋/ で一覧を開き、Esc で閉じる', async ({ page }) => {
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('?');
-  await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'キーボードショートカット' }),
-  ).toBeFocused();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await page.keyboard.press('ControlOrMeta+/');
+  await expect(dialog(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog(page)).toBeHidden();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
 });
 
-test('入力欄の中で ? を打っても移らない', async ({ page }) => {
+test('Ctrl＋, で設定を開く', async ({ page }) => {
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.keyboard.press('ControlOrMeta+,');
+  await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
+});
+
+test('入力欄の中で ? を打っても開かない', async ({ page }) => {
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('q');
   await page.keyboard.type('なぜ?');
   await expect(
     page.getByRole('dialog', { name: 'タスクを追加' }).getByRole('textbox').first(),
   ).toHaveValue('なぜ?');
-  await expect(page.getByRole('heading', { level: 1, name: '設定' })).toHaveCount(0);
+  await expect(dialog(page)).toHaveCount(0);
 });
 
 test('コマンドパレットからも開ける', async ({ page }) => {
@@ -48,7 +69,5 @@ test('コマンドパレットからも開ける', async ({ page }) => {
     .getByRole('combobox')
     .fill('しょーとかっと');
   await page.keyboard.press('Enter');
-  await expect(
-    page.getByRole('heading', { level: 2, name: 'キーボードショートカット' }),
-  ).toBeFocused();
+  await expect(dialog(page)).toBeVisible();
 });
