@@ -1,6 +1,6 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
 import { useRef, useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useMatch, useNavigate } from 'react-router';
 import {
   CaretDownIcon as ChevronDown,
   CaretRightIcon as ChevronRight,
@@ -40,6 +40,11 @@ export function NoteLinks({
 
   const noteList = notes.status === 'ready' ? notes.data : [];
   const folderList = folders.status === 'ready' ? folders.data : [];
+  // ノートを開いているときは、そのノートの入っているフォルダ（なければ「すべてのノート」）を選択中に見せる
+  const openNoteId = useMatch('/notes/:noteId')?.params.noteId;
+  const openNote =
+    openNoteId === undefined ? undefined : noteList.find((note) => note.id === openNoteId);
+  const openNoteFolderId = openNote?.folderId;
 
   function newNote(folderId: string | null) {
     onNavigate?.();
@@ -92,6 +97,7 @@ export function NoteLinks({
                         icon={<Folder />}
                         onNavigate={onNavigate}
                         count={countNotes(noteList, folder.id)}
+                        active={openNoteFolderId === folder.id}
                         countLabel="ノート"
                       >
                         {folder.name}
@@ -170,6 +176,7 @@ export function NoteLinks({
             onNavigate={onNavigate}
             count={noteList.length}
             countLabel="ノート"
+            active={openNoteFolderId === null}
           >
             すべてのノート
           </SidebarLink>

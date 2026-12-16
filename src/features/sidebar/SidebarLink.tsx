@@ -16,6 +16,7 @@ export function SidebarLink({
   count,
   countLabel = '未完了',
   alert = false,
+  active = false,
 }: {
   to: string;
   icon: ReactNode;
@@ -28,6 +29,8 @@ export function SidebarLink({
   countLabel?: string;
   /** 件数を目立たせる（期限切れなど） */
   alert?: boolean;
+  /** その画面でなくても選択中の見た目にする（ノートを開いているときの、入っているフォルダなど） */
+  active?: boolean;
 }) {
   return (
     <NavLink
@@ -38,7 +41,7 @@ export function SidebarLink({
         cx(
           'flex min-h-9 items-center gap-2.5 rounded-md px-2.5 text-sm transition-colors [&_svg]:size-4 [&_svg]:shrink-0',
           // 選択中はクイックカレンダーで選んだ日と同じ、細い枠の付いた明るい面にする
-          isActive
+          isActive || active
             ? 'bg-paper font-medium text-ink ring-1 ring-line'
             : 'text-ink-muted hover:bg-paper hover:text-ink',
         )
