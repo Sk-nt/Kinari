@@ -82,11 +82,17 @@ function icon(Base: LucideIcon, name: string): LucideIcon {
 /** タイムラインのタブ */
 export const AlignLeftIcon = /*#__PURE__*/ icon(LuChartGantt, 'AlignLeftIcon');
 export const ArchiveIcon = /*#__PURE__*/ icon(LuArchive, 'ArchiveIcon');
-export const ArrowCounterClockwiseIcon = /*#__PURE__*/ icon(LuRotateCcw, 'ArrowCounterClockwiseIcon');
+export const ArrowCounterClockwiseIcon = /*#__PURE__*/ icon(
+  LuRotateCcw,
+  'ArrowCounterClockwiseIcon',
+);
 export const ArrowDownIcon = /*#__PURE__*/ icon(LuArrowDown, 'ArrowDownIcon');
 export const ArrowElbowLeftUpIcon = /*#__PURE__*/ icon(LuCornerLeftUp, 'ArrowElbowLeftUpIcon');
 export const ArrowRightIcon = /*#__PURE__*/ icon(LuArrowRight, 'ArrowRightIcon');
-export const ArrowSquareOutIcon = /*#__PURE__*/ icon(LuSquareArrowUpRightExit, 'ArrowSquareOutIcon');
+export const ArrowSquareOutIcon = /*#__PURE__*/ icon(
+  LuSquareArrowUpRightExit,
+  'ArrowSquareOutIcon',
+);
 export const ArrowUUpLeftIcon = /*#__PURE__*/ icon(LuUndo2, 'ArrowUUpLeftIcon');
 export const ArrowUpIcon = /*#__PURE__*/ icon(LuArrowUp, 'ArrowUpIcon');
 export const ArrowsDownUpIcon = /*#__PURE__*/ icon(LuArrowDownUp, 'ArrowsDownUpIcon');
@@ -148,5 +154,8 @@ export const TrashIcon = /*#__PURE__*/ icon(LuTrash, 'TrashIcon');
 export const TrayIcon = /*#__PURE__*/ icon(LuInbox, 'TrayIcon');
 export const UploadSimpleIcon = /*#__PURE__*/ icon(LuUpload, 'UploadSimpleIcon');
 export const WarningCircleIcon = /*#__PURE__*/ icon(LuCircleExclamationPoint, 'WarningCircleIcon');
-export const WarningOctagonIcon = /*#__PURE__*/ icon(LuOctagonExclamationPoint, 'WarningOctagonIcon');
+export const WarningOctagonIcon = /*#__PURE__*/ icon(
+  LuOctagonExclamationPoint,
+  'WarningOctagonIcon',
+);
 export const XIcon = /*#__PURE__*/ icon(LuX, 'XIcon');
