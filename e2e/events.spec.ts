@@ -189,7 +189,9 @@ test('リスト：仕事のリストを作って予定を入れ、チェック�
   await panel.getByRole('button', { name: 'リストを作成' }).click();
   const listDialog = page.getByRole('dialog', { name: 'リストを作成' });
   await listDialog.getByRole('textbox', { name: 'リスト名' }).fill('仕事');
-  await listDialog.getByRole('radio', { name: 'グリーン' }).check();
+  // 色の丸は、見えないラジオボタンの上に見える丸を重ねた作り。人と同じく見える丸（ラベル）を押す
+  await listDialog.getByTitle('グリーン').click();
+  await expect(listDialog.getByRole('radio', { name: 'グリーン' })).toBeChecked();
   await expectAccessible(page, 'リストの作成');
   await listDialog.getByRole('button', { name: '作成' }).click();
   await expect(listDialog).toBeHidden();
