@@ -1,0 +1,440 @@
+import { useEffect, useRef, useState, type PointerEvent } from 'react';
+import {
+  DAY_MINUTES,
+  fromMinutes,
+  layoutTimed,
+  snapMinutes,
+  taskTime,
+  tasksOnDay,
+  toMinutes,
+} from '../../domain/agenda';
+import { eventTitle, occurrencesBetween, type EventOccurrence } from '../../domain/events';
+import { WEEKDAY_LABELS } from '../../domain/recurrence';
+import { taskColor } from '../../domain/taskColor';
+import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
+import { COLOR_STYLES } from '../../lib/colors';
+import { cx } from '../../lib/cx';
+import { parseDateOnly } from '../../lib/date';
+import { openEvent, openNewEvent } from '../../state/eventDialog';
+import { useRepositories } from '../../state/repositoriesContext';
+import { reportActionError } from '../tasks/taskActions';
+import { EventChip, TaskChip } from './CalendarChip';
+
+/** 1 時間の高さ（px） */
+const HOUR_PX = 48;
+const PX_PER_MINUTE = HOUR_PX / 60;
+/** 時刻のタスクの長さ（分）。タスクには終わりの時刻がないので、この長さで置く */
+const TASK_MINUTES = 30;
+/** 開いたときに見せる時刻 */
+const SCROLL_TO_HOUR = 8;
+const HOURS = Array.from({ length: 24 }, (_, hour) => hour);
+
+type Drag =
+  | { kind: 'create'; day: number; anchor: number; current: number }
+  | {
+      kind: 'move';
+      event: CalendarEvent;
+      day: number;
+      start: number;
+      duration: number;
+      grab: number;
+      x: number;
+      y: number;
+      moved: boolean;
+    }
+  | { kind: 'resize'; event: CalendarEvent; day: number; start: number; end: number };
+
+function isTimed(occurrence: EventOccurrence): boolean {
+  return !occurrence.event.allDay && occurrence.startDate === occurrence.endDate;
+}
+
+function timeRange(start: number, end: number): string {
+  return `${fromMinutes(start)}〜${fromMinutes(end)}`;
+}
+
+/**
+ * 日・週の表示。上に終日の欄、下に 0〜24 時の目盛りを縦に並べ、時刻のある予定とタスクを置く。
+ * マウスで空いた時間をドラッグすると予定を作り、予定をドラッグすると動かし、下の端をドラッグすると終わりを変える。
+ * 繰り返しの予定は、時刻だけを変える（日をまたいで動かすと、全部の回の日付がずれるため）
+ */
+export function TimeGrid({
+  days,
+  today,
+  now,
+  events,
+  tasks,
+  onOpenTask,
+  onShowDay,
+}: {
+  days: readonly DateOnly[];
+  today: DateOnly;
+  now: Date;
+  events: readonly CalendarEvent[];
+  tasks: readonly Task[];
+  onOpenTask: (id: string) => void;
+  onShowDay: (date: DateOnly) => void;
+}) {
+  const repositories = useRepositories();
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const columnsRef = useRef<HTMLDivElement>(null);
+  const mouseRef = useRef(false);
+  const [drag, setDrag] = useState<Drag | null>(null);
+
+  useEffect(() => {
+    const scroller = scrollRef.current;
+    if (scroller) scroller.scrollTop = SCROLL_TO_HOUR * HOUR_PX - 8;
+  }, []);
+
+  const first = days[0] ?? today;
+  const last = days.at(-1) ?? today;
+  const occurrences = occurrencesBetween(events, first, last);
+
+  /** ポインターの位置を、列（日）の番号と 0 時からの分にする */
+  function pointAt(clientX: number, clientY: number): { day: number; minutes: number } {
+    const rect = columnsRef.current?.getBoundingClientRect();
+    if (!rect) return { day: 0, minutes: 0 };
+    const width = rect.width / days.length;
+    const day = Math.min(days.length - 1, Math.max(0, Math.floor((clientX - rect.left) / width)));
+    return { day, minutes: (clientY - rect.top) / PX_PER_MINUTE };
+  }
+
+  function capture(event: PointerEvent) {
+    columnsRef.current?.setPointerCapture(event.pointerId);
+  }
+
+  function handleBackgroundDown(event: PointerEvent<HTMLDivElement>) {
+    if (event.button !== 0 || event.pointerType !== 'mouse') return;
+    const { day, minutes } = pointAt(event.clientX, event.clientY);
+    const start = Math.floor(minutes / 15) * 15;
+    capture(event);
+    setDrag({ kind: 'create', day, anchor: start, current: start });
+  }
+
+  function handleMove(event: PointerEvent<HTMLDivElement>) {
+    if (drag === null) return;
+    const { day, minutes } = pointAt(event.clientX, event.clientY);
+    if (drag.kind === 'create') {
+      setDrag({ ...drag, current: Math.min(DAY_MINUTES, Math.max(0, snapMinutes(minutes))) });
+    } else if (drag.kind === 'move') {
+      const moved =
+        drag.moved || Math.abs(event.clientX - drag.x) > 4 || Math.abs(event.clientY - drag.y) > 4;
+      const start = Math.min(
+        DAY_MINUTES - drag.duration,
+        Math.max(0, snapMinutes(minutes - drag.grab)),
+      );
+      setDrag({ ...drag, moved, start, day: drag.event.recurrence ? drag.day : day });
+    } else {
+      setDrag({ ...drag, end: Math.min(DAY_MINUTES, Math.max(drag.start + 15, snapMinutes(minutes))) });
+    }
+  }
+
+  function handleUp() {
+    if (drag === null) return;
+    setDrag(null);
+    const date = days[drag.day] ?? first;
+    if (drag.kind === 'create') {
+      const start = Math.min(drag.anchor, drag.current);
+      let end = Math.max(drag.anchor, drag.current);
+      // ほとんど動かさずに離したら、1 時間の予定にする
+      if (end - start < 15) end = Math.min(DAY_MINUTES - 1, start + 60);
+      openNewEvent({
+        allDay: false,
+        startDate: date,
+        startTime: fromMinutes(start),
+        endDate: date,
+        endTime: fromMinutes(end),
+      });
+      return;
+    }
+    if (drag.kind === 'move' && !drag.moved) {
+      openEvent(drag.event.id);
+      return;
+    }
+    const patch =
+      drag.kind === 'move'
+        ? {
+            ...(drag.event.recurrence ? {} : { startDate: date, endDate: date }),
+            startTime: fromMinutes(drag.start),
+            endTime: fromMinutes(drag.start + drag.duration),
+          }
+        : { endTime: fromMinutes(drag.end) };
+    repositories.events.update(drag.event.id, patch).catch((error: unknown) => {
+      reportActionError(error, '予定を動かせませんでした。もう一度お試しください');
+    });
+  }
+
+  function startMove(event: PointerEvent, calendarEvent: CalendarEvent, day: number) {
+    mouseRef.current = event.pointerType === 'mouse';
+    event.stopPropagation();
+    if (event.button !== 0 || event.pointerType !== 'mouse') return;
+    const start = toMinutes(calendarEvent.startTime);
+    const duration = Math.max(15, toMinutes(calendarEvent.endTime) - start);
+    const { minutes } = pointAt(event.clientX, event.clientY);
+    capture(event);
+    setDrag({
+      kind: 'move',
+      event: calendarEvent,
+      day,
+      start,
+      duration,
+      grab: minutes - start,
+      x: event.clientX,
+      y: event.clientY,
+      moved: false,
+    });
+  }
+
+  function startResize(event: PointerEvent, calendarEvent: CalendarEvent, day: number) {
+    event.stopPropagation();
+    if (event.button !== 0 || event.pointerType !== 'mouse') return;
+    capture(event);
+    setDrag({
+      kind: 'resize',
+      event: calendarEvent,
+      day,
+      start: toMinutes(calendarEvent.startTime),
+      end: toMinutes(calendarEvent.endTime),
+    });
+  }
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg ring-1 ring-line">
+      {/* 曜日と日付。押すとその日の表示へ */}
+      <div className="flex border-b border-line bg-paper-sunken [scrollbar-gutter:stable] overflow-y-hidden">
+        <div className="w-14 shrink-0" />
+        <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}>
+          {days.map((date) => {
+            const day = parseDateOnly(date);
+            return (
+              <button
+                key={date}
+                type="button"
+                onClick={() => {
+                  onShowDay(date);
+                }}
+                aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日(${WEEKDAY_LABELS[day.getDay()] ?? ''})の予定を 1 日で見る`}
+                className="flex flex-col items-center py-1.5 text-xs text-ink-muted hover:text-ink"
+              >
+                <span>{WEEKDAY_LABELS[day.getDay()]}</span>
+                <span
+                  className={cx(
+                    'mt-0.5 flex size-7 items-center justify-center rounded-full text-sm',
+                    date === today ? 'bg-ai-fill font-semibold text-on-ai-fill' : 'text-ink',
+                  )}
+                >
+                  {day.getDate()}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 終日の欄（終日・何日かにまたがる予定と、日付だけのタスク） */}
+      <div className="flex border-b border-line [scrollbar-gutter:stable] overflow-y-hidden">
+        <div className="flex w-14 shrink-0 items-start justify-end px-1.5 py-1 text-[0.6875rem] text-ink-muted">
+          終日
+        </div>
+        <div className="grid flex-1" style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}>
+          {days.map((date) => (
+            <ul
+              key={date}
+              aria-label={`${date} の終日`}
+              className="max-h-24 min-h-8 space-y-0.5 overflow-y-auto border-l border-line p-0.5"
+            >
+              {occurrences
+                .filter((o) => !isTimed(o) && o.startDate <= date && date <= o.endDate)
+                .map((o) => (
+                  <li key={`${o.event.id}-${o.startDate}`}>
+                    <EventChip occurrence={o} />
+                  </li>
+                ))}
+              {tasksOnDay(tasks, date).map((task) => (
+                <li key={task.id}>
+                  <TaskChip task={task} onOpen={onOpenTask} />
+                </li>
+              ))}
+            </ul>
+          ))}
+        </div>
+      </div>
+
+      {/* 時刻の目盛り */}
+      <div ref={scrollRef} className="flex min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable]">
+        <div className="relative w-14 shrink-0" style={{ height: 24 * HOUR_PX }}>
+          {HOURS.slice(1).map((hour) => (
+            <span
+              key={hour}
+              className="absolute right-1.5 -translate-y-1/2 text-[0.6875rem] text-ink-muted tabular-nums"
+              style={{ top: hour * HOUR_PX }}
+            >
+              {`${String(hour)}:00`}
+            </span>
+          ))}
+        </div>
+        <div
+          ref={columnsRef}
+          onPointerDown={handleBackgroundDown}
+          onPointerMove={handleMove}
+          onPointerUp={handleUp}
+          onPointerCancel={() => {
+            setDrag(null);
+          }}
+          className={cx('relative grid flex-1 select-none', drag !== null && 'cursor-grabbing')}
+          style={{
+            height: 24 * HOUR_PX,
+            gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
+          }}
+        >
+          {days.map((date, dayIndex) => {
+            const timed = occurrences.filter((o) => isTimed(o) && o.startDate === date);
+            const timedTasks = tasks.filter((task) => taskTime(task)?.date === date);
+            const items = [
+              ...timed.map((o) => ({
+                key: `e:${o.event.id}`,
+                start: toMinutes(o.event.startTime),
+                end: toMinutes(o.event.endTime),
+              })),
+              ...timedTasks.map((task) => {
+                const start = toMinutes(task.dueTime ?? '00:00');
+                return { key: `t:${task.id}`, start, end: start + TASK_MINUTES };
+              }),
+            ];
+            const layout = new Map(layoutTimed(items).map((l) => [l.key, l]));
+            const place = (key: string, start: number, end: number) => {
+              const slot = layout.get(key) ?? { lane: 0, lanes: 1 };
+              return {
+                top: start * PX_PER_MINUTE,
+                height: Math.max(20, (end - start) * PX_PER_MINUTE),
+                left: `calc(${String((slot.lane / slot.lanes) * 100)}% + 2px)`,
+                width: `calc(${String(100 / slot.lanes)}% - 4px)`,
+              };
+            };
+            return (
+              <div
+                key={date}
+                aria-label={`${date} の時刻の予定`}
+                role="group"
+                className="relative border-l border-line"
+              >
+                {HOURS.map((hour) => (
+                  <div
+                    key={hour}
+                    aria-hidden="true"
+                    className="absolute inset-x-0 border-t border-line/70"
+                    style={{ top: hour * HOUR_PX }}
+                  />
+                ))}
+                {timed.map((o) => {
+                  const ev = o.event;
+                  const start = toMinutes(ev.startTime);
+                  const end = toMinutes(ev.endTime);
+                  const dragging = drag !== null && drag.kind !== 'create' && drag.event.id === ev.id;
+                  return (
+                    <div
+                      key={ev.id}
+                      className={cx('absolute z-10', dragging && 'opacity-40')}
+                      style={place(`e:${ev.id}`, start, end)}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
+                        onPointerDown={(e) => {
+                          startMove(e, ev, dayIndex);
+                        }}
+                        onClick={() => {
+                          if (!mouseRef.current) openEvent(ev.id);
+                        }}
+                        className={cx(
+                          'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
+                          COLOR_STYLES[ev.color].bar,
+                        )}
+                      >
+                        <span className="truncate font-medium">{eventTitle(ev)}</span>
+                        <span className="truncate tabular-nums">{timeRange(start, end)}</span>
+                      </button>
+                      <span
+                        aria-hidden="true"
+                        onPointerDown={(e) => {
+                          startResize(e, ev, dayIndex);
+                        }}
+                        className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
+                      />
+                    </div>
+                  );
+                })}
+                {timedTasks.map((task) => {
+                  const start = toMinutes(task.dueTime ?? '00:00');
+                  return (
+                    <div
+                      key={task.id}
+                      className="absolute z-10"
+                      style={place(`t:${task.id}`, start, start + TASK_MINUTES)}
+                    >
+                      <button
+                        type="button"
+                        aria-label={`タスク「${task.title}」、${task.dueTime ?? ''}`}
+                        onPointerDown={(e) => {
+                          e.stopPropagation();
+                        }}
+                        onClick={() => {
+                          onOpenTask(task.id);
+                        }}
+                        className="flex size-full items-start gap-1 overflow-hidden rounded-md bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink shadow-sm ring-1 ring-line"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={cx('mt-0.5 h-3 w-1 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
+                        />
+                        <span className="truncate">{task.title}</span>
+                      </button>
+                    </div>
+                  );
+                })}
+                {/* ドラッグ中の予定・作る予定の見本 */}
+                {drag !== null && drag.day === dayIndex && drag.kind !== 'resize' && (drag.kind === 'create' || drag.moved) && (
+                  <PreviewBlock
+                    start={drag.kind === 'create' ? Math.min(drag.anchor, drag.current) : drag.start}
+                    end={
+                      drag.kind === 'create'
+                        ? Math.max(drag.anchor, drag.current, Math.min(drag.anchor, drag.current) + 15)
+                        : drag.start + drag.duration
+                    }
+                    title={drag.kind === 'create' ? '新しい予定' : eventTitle(drag.event)}
+                  />
+                )}
+                {drag !== null && drag.kind === 'resize' && drag.day === dayIndex && (
+                  <PreviewBlock start={drag.start} end={drag.end} title={eventTitle(drag.event)} />
+                )}
+                {date === today && (
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-red-600"
+                    style={{ top: nowMinutes * PX_PER_MINUTE }}
+                  >
+                    <span className="absolute -top-[5px] -left-[5px] size-2 rounded-full bg-red-600" />
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PreviewBlock({ start, end, title }: { start: number; end: number; title: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute inset-x-0.5 z-30 overflow-hidden rounded-md bg-ai-fill/85 px-1.5 py-0.5 text-xs text-on-ai-fill shadow-lg"
+      style={{ top: start * PX_PER_MINUTE, height: Math.max(20, (end - start) * PX_PER_MINUTE) }}
+    >
+      <span className="block truncate font-medium">{title}</span>
+      <span className="block tabular-nums">{timeRange(start, end)}</span>
+    </div>
+  );
+}

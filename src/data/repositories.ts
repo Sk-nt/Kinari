@@ -4,15 +4,19 @@
  */
 import type { NewTaskInput, TaskPatch } from '../domain/task';
 import type {
+  CalendarEvent,
   ColorToken,
+  DateOnly,
   ID,
   Note,
   NoteFolder,
   Project,
+  Recurrence,
   StatusCategory,
   StatusDef,
   Tag,
   Task,
+  TimeOfDay,
 } from '../domain/types';
 
 export type Unsubscribe = () => void;
@@ -136,6 +140,33 @@ export interface NoteRepository {
   subscribe(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
 }
 
+export interface CalendarEventInput {
+  title?: string;
+  allDay?: boolean;
+  startDate: DateOnly;
+  startTime?: TimeOfDay;
+  endDate?: DateOnly;
+  endTime?: TimeOfDay;
+  color?: ColorToken;
+  location?: string;
+  memo?: string;
+  recurrence?: Recurrence | null;
+  recurrenceUntil?: DateOnly | null;
+}
+export type CalendarEventPatch = Partial<Omit<CalendarEvent, 'id' | 'createdAt' | 'updatedAt'>>;
+
+export interface CalendarEventRepository {
+  /** 開始の早い順 */
+  list(): Promise<CalendarEvent[]>;
+  get(id: ID): Promise<CalendarEvent | undefined>;
+  create(input: CalendarEventInput): Promise<CalendarEvent>;
+  update(id: ID, patch: CalendarEventPatch): Promise<CalendarEvent>;
+  remove(id: ID): Promise<void>;
+  /** 消した予定を、そのままの中身で戻す（「元に戻す」） */
+  restore(events: readonly CalendarEvent[]): Promise<void>;
+  subscribe(listener: Listener<CalendarEvent[]>, onError?: ErrorListener): Unsubscribe;
+}
+
 export interface BackupData {
   tasks: Task[];
   statuses: StatusDef[];
@@ -143,6 +174,7 @@ export interface BackupData {
   projects: Project[];
   notes: Note[];
   noteFolders: NoteFolder[];
+  events: CalendarEvent[];
 }
 
 export interface BackupRepository {
@@ -160,4 +192,5 @@ export interface Repositories {
   projects: ProjectRepository;
   notes: NoteRepository;
   noteFolders: NoteFolderRepository;
+  events: CalendarEventRepository;
 }

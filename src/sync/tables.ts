@@ -6,6 +6,7 @@ export const SYNC_TABLES = [
   'projects',
   'notes',
   'noteFolders',
+  'events',
 ] as const;
 
 export type SyncTable = (typeof SYNC_TABLES)[number];

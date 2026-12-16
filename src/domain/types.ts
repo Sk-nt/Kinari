@@ -139,6 +139,28 @@ export interface Note {
   updatedAt: Timestamp;
 }
 
+/**
+ * カレンダーの予定。終日なら時刻は使わない（入っていても無視する）。
+ * 繰り返しは開始日から数え、recurrenceUntil の日まで（null は終わりなし）。
+ * 繰り返しの予定を変える・消すときは、全部の回をまとめて扱う
+ */
+export interface CalendarEvent {
+  id: ID;
+  title: string;
+  allDay: boolean;
+  startDate: DateOnly;
+  startTime: TimeOfDay;
+  endDate: DateOnly;
+  endTime: TimeOfDay;
+  color: ColorToken;
+  location: string;
+  memo: string;
+  recurrence: Recurrence | null;
+  recurrenceUntil: DateOnly | null;
+  createdAt: Timestamp;
+  updatedAt: Timestamp;
+}
+
 /** 一覧で表示・絞り込み・並び替えに使えるタスクの項目 */
 export const TASK_FIELDS = [
   'title',

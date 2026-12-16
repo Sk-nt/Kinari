@@ -1,0 +1,381 @@
+import * as Dialog from '@radix-ui/react-dialog';
+import { useId, useState, type SubmitEvent } from 'react';
+import { Button } from '../../components/ui/Button';
+import { isDomainError } from '../../domain/errors';
+import { eventTitle } from '../../domain/events';
+import {
+  describeRecurrence,
+  presetOf,
+  presetRecurrence,
+  type RecurrencePreset,
+} from '../../domain/recurrence';
+import { COLOR_TOKENS, type CalendarEvent, type ColorToken } from '../../domain/types';
+import { COLOR_STYLES } from '../../lib/colors';
+import { cx } from '../../lib/cx';
+import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
+import { useEvents } from '../../state/liveData';
+import { useRepositories } from '../../state/repositoriesContext';
+import { showToast, showUndoToast } from '../../state/toastStore';
+
+const PRESETS: RecurrencePreset[] = [
+  'daily',
+  'weekdays',
+  'weekly',
+  'monthlyDay',
+  'monthlyWeekday',
+  'yearly',
+];
+
+const fieldClass =
+  'min-h-9 w-full rounded-md border border-line bg-paper-raised px-3 text-sm text-ink';
+const labelClass = 'text-xs font-medium text-ink-muted';
+
+interface FormValues extends EventDraft {
+  title: string;
+  color: ColorToken;
+  location: string;
+  memo: string;
+  preset: RecurrencePreset | '';
+  until: string;
+}
+
+function valuesOf(event: CalendarEvent): FormValues {
+  return {
+    title: event.title,
+    allDay: event.allDay,
+    startDate: event.startDate,
+    startTime: event.startTime,
+    endDate: event.endDate,
+    endTime: event.endTime,
+    color: event.color,
+    location: event.location,
+    memo: event.memo,
+    preset: event.recurrence === null ? '' : presetOf(event.recurrence),
+    until: event.recurrenceUntil ?? '',
+  };
+}
+
+/**
+ * 予定を作る・変える小窓。繰り返しの予定は、全部の回をまとめて変える・消す
+ */
+export function EventDialog() {
+  const { target, serial } = useEventDialog();
+  const events = useEvents();
+  const editing =
+    target?.kind === 'edit' && events.status === 'ready'
+      ? events.data.find((event) => event.id === target.id)
+      : undefined;
+  const initial: FormValues | null =
+    target?.kind === 'create'
+      ? {
+          ...target.draft,
+          title: '',
+          color: 'blue',
+          location: '',
+          memo: '',
+          preset: '',
+          until: '',
+        }
+      : editing
+        ? valuesOf(editing)
+        : null;
+
+  return (
+    <Dialog.Root
+      open={target !== null && initial !== null}
+      onOpenChange={(open) => {
+        if (!open) eventDialogStore.getState().close();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed top-1/2 left-1/2 z-50 flex max-h-[90dvh] w-[calc(100%-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl bg-paper p-5 shadow-2xl ring-1 ring-line focus:outline-none sm:p-6"
+        >
+          <Dialog.Title className="mb-4 text-base font-semibold text-ink">
+            {editing ? '予定を編集' : '予定を作成'}
+          </Dialog.Title>
+          {initial !== null && (
+            <EventForm key={serial} initial={initial} editing={editing ?? null} />
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+function EventForm({ initial, editing }: { initial: FormValues; editing: CalendarEvent | null }) {
+  const repositories = useRepositories();
+  const [values, setValues] = useState(initial);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const ids = useId();
+  const set = (patch: Partial<FormValues>) => {
+    setValues((current) => ({ ...current, ...patch }));
+  };
+  const close = () => {
+    eventDialogStore.getState().close();
+  };
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    const input = {
+      title: values.title,
+      allDay: values.allDay,
+      startDate: values.startDate,
+      startTime: values.startTime,
+      endDate: values.endDate,
+      endTime: values.endTime,
+      color: values.color,
+      location: values.location.trim(),
+      memo: values.memo,
+      recurrence: values.preset === '' ? null : presetRecurrence(values.preset, values.startDate),
+      recurrenceUntil: values.preset === '' || values.until === '' ? null : values.until,
+    };
+    try {
+      if (editing) {
+        await repositories.events.update(editing.id, input);
+        showToast({ message: `予定「${eventTitle(input)}」を保存しました` });
+      } else {
+        await repositories.events.create(input);
+        showToast({ message: `予定「${eventTitle(input)}」を追加しました` });
+      }
+      close();
+    } catch (caught: unknown) {
+      setError(
+        isDomainError(caught) ? caught.message : '保存できませんでした。もう一度お試しください',
+      );
+      setSaving(false);
+    }
+  }
+
+  function remove() {
+    if (!editing) return;
+    const removed = editing;
+    repositories.events
+      .remove(removed.id)
+      .then(() => {
+        close();
+        showUndoToast(`予定「${eventTitle(removed)}」を削除しました`, () =>
+          repositories.events.restore([removed]),
+        );
+      })
+      .catch(() => {
+        setError('削除できませんでした。もう一度お試しください');
+      });
+  }
+
+  return (
+    <form
+      onSubmit={(event) => {
+        void handleSubmit(event);
+      }}
+      className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1"
+    >
+      <input
+        aria-label="タイトル"
+        placeholder="タイトルを追加"
+        value={values.title}
+        autoFocus
+        autoComplete="off"
+        onChange={(event) => {
+          set({ title: event.target.value });
+        }}
+        className="min-h-11 w-full border-b border-line bg-transparent px-1 text-lg text-ink outline-none focus:border-ai"
+      />
+
+      <label className="flex items-center gap-2 text-sm text-ink">
+        <input
+          type="checkbox"
+          checked={values.allDay}
+          onChange={(event) => {
+            set({ allDay: event.target.checked });
+          }}
+          className="size-4 accent-ai"
+        />
+        終日
+      </label>
+
+      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2">
+        <span className={labelClass}>開始</span>
+        <input
+          type="date"
+          aria-label="開始日"
+          required
+          value={values.startDate}
+          onChange={(event) => {
+            const startDate = event.target.value;
+            // 終了日は、開始日との間隔を保つのではなく、開始日より前にならないようにだけする
+            set({
+              startDate,
+              endDate: values.endDate < startDate ? startDate : values.endDate,
+            });
+          }}
+          className={fieldClass}
+        />
+        {values.allDay ? (
+          <span />
+        ) : (
+          <input
+            type="time"
+            aria-label="開始時刻"
+            required
+            value={values.startTime}
+            onChange={(event) => {
+              set({ startTime: event.target.value });
+            }}
+            className={cx(fieldClass, 'w-32')}
+          />
+        )}
+        <span className={labelClass}>終了</span>
+        <input
+          type="date"
+          aria-label="終了日"
+          required
+          value={values.endDate}
+          onChange={(event) => {
+            set({ endDate: event.target.value });
+          }}
+          className={fieldClass}
+        />
+        {values.allDay ? (
+          <span />
+        ) : (
+          <input
+            type="time"
+            aria-label="終了時刻"
+            required
+            value={values.endTime}
+            onChange={(event) => {
+              set({ endTime: event.target.value });
+            }}
+            className={cx(fieldClass, 'w-32')}
+          />
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor={`${ids}-repeat`} className={labelClass}>
+          繰り返し
+        </label>
+        <select
+          id={`${ids}-repeat`}
+          value={values.preset}
+          onChange={(event) => {
+            const preset = PRESETS.find((p) => p === event.target.value);
+            set({ preset: preset ?? '' });
+          }}
+          className={fieldClass}
+        >
+          <option value="">しない</option>
+          {values.startDate !== '' &&
+            PRESETS.map((preset) => (
+              <option key={preset} value={preset}>
+                {describeRecurrence(presetRecurrence(preset, values.startDate))}
+              </option>
+            ))}
+        </select>
+        {values.preset !== '' && (
+          <label className="flex items-center gap-2 text-sm text-ink-muted">
+            <span className="shrink-0">終わりの日</span>
+            <input
+              type="date"
+              aria-label="繰り返しの終わりの日"
+              value={values.until}
+              min={values.startDate}
+              onChange={(event) => {
+                set({ until: event.target.value });
+              }}
+              className={fieldClass}
+            />
+          </label>
+        )}
+      </div>
+
+      <fieldset className="space-y-1.5">
+        <legend className={labelClass}>色</legend>
+        <div className="flex flex-wrap gap-2">
+          {COLOR_TOKENS.map((token) => (
+            <label key={token} className="cursor-pointer" title={COLOR_STYLES[token].label}>
+              <input
+                type="radio"
+                name={`${ids}-color`}
+                value={token}
+                checked={values.color === token}
+                onChange={() => {
+                  set({ color: token });
+                }}
+                aria-label={COLOR_STYLES[token].label}
+                className="peer sr-only"
+              />
+              <span
+                className={cx(
+                  'block size-6 rounded-full ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
+                  COLOR_STYLES[token].dot,
+                )}
+              />
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="space-y-1.5">
+        <label htmlFor={`${ids}-location`} className={labelClass}>
+          場所
+        </label>
+        <input
+          id={`${ids}-location`}
+          value={values.location}
+          autoComplete="off"
+          onChange={(event) => {
+            set({ location: event.target.value });
+          }}
+          className={fieldClass}
+        />
+      </div>
+
+      <div className="space-y-1.5">
+        <label htmlFor={`${ids}-memo`} className={labelClass}>
+          メモ
+        </label>
+        <textarea
+          id={`${ids}-memo`}
+          value={values.memo}
+          rows={3}
+          onChange={(event) => {
+            set({ memo: event.target.value });
+          }}
+          className={cx(fieldClass, 'py-2')}
+        />
+      </div>
+
+      {editing?.recurrence && (
+        <p className="text-xs text-ink-muted">
+          繰り返しの予定は、変更・削除がすべての回に反映されます。
+        </p>
+      )}
+      {error !== null && (
+        <p role="alert" className="text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      <div className="flex items-center gap-2 pt-1">
+        {editing && (
+          <Button variant="ghost" onClick={remove} className="text-red-700">
+            削除
+          </Button>
+        )}
+        <span className="flex-1" />
+        <Dialog.Close asChild>
+          <Button variant="ghost">キャンセル</Button>
+        </Dialog.Close>
+        <Button type="submit" variant="primary" disabled={saving}>
+          保存
+        </Button>
+      </div>
+    </form>
+  );
+}

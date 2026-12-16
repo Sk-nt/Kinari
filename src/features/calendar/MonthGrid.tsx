@@ -1,0 +1,124 @@
+import { calendarWeeks } from '../../domain/calendar';
+import { occurrencesBetween } from '../../domain/events';
+import { taskTime, tasksOnDay } from '../../domain/agenda';
+import { WEEKDAY_LABELS } from '../../domain/recurrence';
+import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
+import { parseDateOnly } from '../../lib/date';
+import { cx } from '../../lib/cx';
+import { openNewEvent } from '../../state/eventDialog';
+import { EventChip, TaskChip } from './CalendarChip';
+
+/** 1 マスに出す数（それより多ければ「ほか N 件」） */
+const MAX_ITEMS = 3;
+
+/**
+ * 月の表示。日付のマスに、その日に重なる予定とタスクを並べる。
+ * マスの空いた所を押すと、その日の終日の予定を作る
+ */
+export function MonthGrid({
+  anchor,
+  today,
+  events,
+  tasks,
+  onOpenTask,
+  onShowDay,
+}: {
+  anchor: DateOnly;
+  today: DateOnly;
+  events: readonly CalendarEvent[];
+  tasks: readonly Task[];
+  onOpenTask: (id: string) => void;
+  onShowDay: (date: DateOnly) => void;
+}) {
+  const weeks = calendarWeeks(anchor, 'month');
+  const first = weeks[0]?.[0] ?? anchor;
+  const last = weeks.at(-1)?.[6] ?? anchor;
+  const occurrences = occurrencesBetween(events, first, last);
+  const month = parseDateOnly(anchor).getMonth();
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg ring-1 ring-line">
+      <div className="grid grid-cols-7 border-b border-line bg-paper-sunken text-center text-xs text-ink-muted">
+        {WEEKDAY_LABELS.map((label) => (
+          <div key={label} className="py-1.5">
+            {label}
+          </div>
+        ))}
+      </div>
+      <div
+        role="grid"
+        aria-label="月のカレンダー"
+        className="grid min-h-0 flex-1 auto-rows-fr overflow-y-auto"
+      >
+        {weeks.map((week) => (
+          <div key={week[0]} role="row" className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0">
+            {week.map((date) => {
+              const dayEvents = occurrences.filter(
+                (o) => o.startDate <= date && date <= o.endDate,
+              );
+              const dayTasks = [
+                ...tasksOnDay(tasks, date),
+                ...tasks.filter((task) => taskTime(task)?.date === date),
+              ];
+              const total = dayEvents.length + dayTasks.length;
+              const shownEvents = dayEvents.slice(0, MAX_ITEMS);
+              const shownTasks = dayTasks.slice(0, Math.max(0, MAX_ITEMS - shownEvents.length));
+              const day = parseDateOnly(date);
+              return (
+                <div
+                  key={date}
+                  role="gridcell"
+                  aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日`}
+                  onClick={() => {
+                    openNewEvent({
+                      allDay: true,
+                      startDate: date,
+                      startTime: '09:00',
+                      endDate: date,
+                      endTime: '10:00',
+                    });
+                  }}
+                  className={cx(
+                    'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
+                    day.getMonth() !== month && 'bg-paper-sunken/40',
+                  )}
+                >
+                  <span
+                    className={cx(
+                      'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
+                      date === today
+                        ? 'bg-ai-fill font-semibold text-on-ai-fill'
+                        : day.getMonth() === month
+                          ? 'text-ink'
+                          : 'text-ink-muted',
+                    )}
+                  >
+                    {day.getDate()}
+                  </span>
+                  {shownEvents.map((occurrence) => (
+                    <EventChip key={`${occurrence.event.id}-${occurrence.startDate}`} occurrence={occurrence} />
+                  ))}
+                  {shownTasks.map((task) => (
+                    <TaskChip key={task.id} task={task} onOpen={onOpenTask} />
+                  ))}
+                  {total > MAX_ITEMS && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onShowDay(date);
+                      }}
+                      className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                    >
+                      {`ほか ${String(total - MAX_ITEMS)} 件`}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

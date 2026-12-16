@@ -538,3 +538,35 @@ describe('ノートとフォルダ', () => {
     expect((await repos.notes.list()).map((n) => n.title)).toEqual(['残す']);
   });
 });
+
+describe('予定', () => {
+  it('作る・変える・消す・戻す。終わりが始まりより前なら作れない', async () => {
+    const created = await repos.events.create({
+      title: ' 定例 ',
+      startDate: '2026-12-14',
+      startTime: '10:00',
+      endTime: '11:00',
+      recurrence: { frequency: 'weekly', interval: 1, weekdays: [1] },
+    });
+    expect(created.title).toBe('定例');
+    expect(created.endDate).toBe('2026-12-14');
+    expect(created.recurrence).toEqual({ frequency: 'weekly', interval: 1, weekdays: [1] });
+
+    const moved = await repos.events.update(created.id, { startTime: '13:00', endTime: '14:00' });
+    expect(moved.startTime).toBe('13:00');
+    await expect(repos.events.update(created.id, { endTime: '12:00' })).rejects.toThrow(
+      '終了時刻',
+    );
+    await expect(
+      repos.events.create({ startDate: '2026-12-14', endDate: '2026-12-13' }),
+    ).rejects.toThrow('終了日');
+
+    await repos.events.remove(created.id);
+    expect(await repos.events.list()).toHaveLength(0);
+    await repos.events.restore([moved]);
+    expect((await repos.events.list()).map((e) => e.startTime)).toEqual(['13:00']);
+
+    const snapshot = await repos.backup.exportAll();
+    expect(snapshot.events).toHaveLength(1);
+  });
+});

@@ -95,6 +95,11 @@ const BACKUP_MIGRATIONS: Partial<Record<number, (data: unknown) => unknown>> = {
     if (typeof data !== 'object' || data === null) return data;
     return { notes: [], noteFolders: [], ...data };
   },
+  // v6 → v7：カレンダーの予定を足す（古いファイルにはないので空）
+  6: (data) => {
+    if (typeof data !== 'object' || data === null) return data;
+    return { events: [], ...data };
+  },
 };
 
 function migrateBackupData(data: unknown, fromVersion: number): unknown {
@@ -135,6 +140,7 @@ export function checkBackupIntegrity(data: BackupData): string | null {
     ['プロジェクト', data.projects],
     ['ノート', data.notes],
     ['フォルダ', data.noteFolders],
+    ['予定', data.events],
   ] as const;
   for (const [label, items] of tables) {
     const duplicate = findDuplicateId(items);

@@ -112,6 +112,23 @@ const noteSchema = z.object({
   updatedAt: timestamp,
 });
 
+const eventSchema = z.object({
+  id,
+  title: z.string(),
+  allDay: z.boolean(),
+  startDate: dateOnly,
+  startTime: timeOfDay,
+  endDate: dateOnly,
+  endTime: timeOfDay,
+  color,
+  location: z.string(),
+  memo: z.string(),
+  recurrence: recurrenceSchema.nullable(),
+  recurrenceUntil: dateOnly.nullable(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
+});
+
 export const backupDataSchema = z.object({
   tasks: z.array(taskSchema),
   statuses: z.array(statusSchema),
@@ -119,6 +136,7 @@ export const backupDataSchema = z.object({
   projects: z.array(projectSchema),
   notes: z.array(noteSchema),
   noteFolders: z.array(noteFolderSchema),
+  events: z.array(eventSchema),
 });
 
 /** ファイル全体。schemaVersion は中身を読む前に確かめる */

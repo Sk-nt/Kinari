@@ -15,7 +15,8 @@ import type { Project } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { SMART_VIEW_LABELS, countSmartView, type SmartViewId } from '../../domain/smartViews';
-import { useNow } from '../../state/clock';
+import { useNow, useToday } from '../../state/clock';
+import { openNewEvent } from '../../state/eventDialog';
 import { useProjects, useStatuses, useTasks } from '../../state/liveData';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showToast } from '../../state/toastStore';
@@ -265,15 +266,33 @@ function TaskLinks({ onNavigate }: SidebarProps) {
   );
 }
 
-/** カレンダー（予定の機能はこれから作る） */
-function CalendarLinks() {
+/** カレンダー：予定を作るボタン（カレンダーの画面の小窓を開く） */
+function CalendarLinks({ onNavigate }: SidebarProps) {
+  const today = useToday();
   return (
     <section aria-labelledby="sidebar-calendar-heading" className="space-y-3">
       <h2 id="sidebar-calendar-heading" className={SECTION_HEADING_CLASS}>
         Calendar
       </h2>
+      <button
+        type="button"
+        onClick={() => {
+          onNavigate?.();
+          openNewEvent({
+            allDay: false,
+            startDate: today,
+            startTime: '09:00',
+            endDate: today,
+            endTime: '10:00',
+          });
+        }}
+        className="flex min-h-9 w-full items-center gap-2.5 rounded-md px-2.5 text-sm text-ink-muted hover:bg-paper hover:text-ink"
+      >
+        <Plus aria-hidden="true" className="size-4 shrink-0" />
+        予定を作成
+      </button>
       <p className="px-2.5 text-xs leading-relaxed text-ink-muted">
-        予定を作って日・週・月で見られるカレンダーを準備中です。
+        日付のある未完了のタスクも、カレンダーに出ます。
       </p>
     </section>
   );
@@ -302,7 +321,7 @@ export function Sidebar({ onNavigate, drawer = false }: SidebarProps & { drawer?
           {area === 'notes' ? (
             <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
           ) : area === 'calendar' ? (
-            <CalendarLinks />
+            <CalendarLinks onNavigate={onNavigate} />
           ) : (
             <TaskLinks onNavigate={onNavigate} />
           )}

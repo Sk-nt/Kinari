@@ -1,18 +1,182 @@
-import { CalendarBlankIcon as Calendar } from '../../components/icons';
-import { PageHeader } from '../../components/PageHeader';
-import { EmptyState } from '../../components/ui/States';
+import { format } from 'date-fns';
+import { ja } from 'date-fns/locale/ja';
+import { useState } from 'react';
+import {
+  CaretLeftIcon as ChevronLeft,
+  CaretRightIcon as ChevronRight,
+  PlusIcon as Plus,
+} from '../../components/icons';
+import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
+import { Button } from '../../components/ui/Button';
+import { ErrorState, LoadingState } from '../../components/ui/States';
+import { agendaTasks } from '../../domain/agenda';
+import { calendarWeeks, shiftAnchor, type CalendarMode } from '../../domain/calendar';
+import type { DateOnly } from '../../domain/types';
+import { EventDialog } from '../../features/calendar/EventDialog';
+import { MonthGrid } from '../../features/calendar/MonthGrid';
+import { TimeGrid } from '../../features/calendar/TimeGrid';
+import { cx } from '../../lib/cx';
+import { parseDateOnly } from '../../lib/date';
+import { useNow, useToday } from '../../state/clock';
+import { openNewEvent } from '../../state/eventDialog';
+import { useEvents, useStatuses, useTasks } from '../../state/liveData';
+import { useTaskPanel } from '../../state/taskPanel';
 import { PageContainer } from './PageContainer';
 
-/** カレンダー（予定を作って日・週・月で見る機能は、これから作る） */
+const MODES: readonly { mode: CalendarMode; label: string; step: string }[] = [
+  { mode: 'day', label: '日', step: '日' },
+  { mode: 'week', label: '週', step: '週' },
+  { mode: 'month', label: '月', step: '月' },
+];
+
+/** 見出し：「2026年12月」「2026年12月13日〜19日」「2026年12月14日(月)」 */
+function periodTitle(mode: CalendarMode, anchor: DateOnly): string {
+  const date = parseDateOnly(anchor);
+  if (mode === 'month') return format(date, 'yyyy年M月');
+  if (mode === 'day') return format(date, 'yyyy年M月d日(E)', { locale: ja });
+  const week = calendarWeeks(anchor, 'week')[0] ?? [anchor];
+  const first = parseDateOnly(week[0] ?? anchor);
+  const last = parseDateOnly(week.at(-1) ?? anchor);
+  const end =
+    first.getFullYear() !== last.getFullYear()
+      ? format(last, 'yyyy年M月d日')
+      : first.getMonth() !== last.getMonth()
+        ? format(last, 'M月d日')
+        : format(last, 'd日');
+  return `${format(first, 'yyyy年M月d日')}〜${end}`;
+}
+
+/**
+ * カレンダー（Google カレンダーのような予定の画面）。日・週・月で、予定と、日付のある未完了のタスクを出す
+ */
 export function CalendarPage() {
+  const today = useToday();
+  const now = useNow();
+  const events = useEvents();
+  const tasks = useTasks();
+  const statuses = useStatuses();
+  const { openTask } = useTaskPanel();
+  const [mode, setMode] = useState<CalendarMode>('week');
+  const [anchor, setAnchor] = useState<DateOnly>(today);
+
+  if (events.status === 'error' || tasks.status === 'error' || statuses.status === 'error') {
+    return (
+      <PageContainer>
+        <ErrorState title="カレンダーを読み込めませんでした" />
+      </PageContainer>
+    );
+  }
+  if (events.status === 'loading' || tasks.status === 'loading' || statuses.status === 'loading') {
+    return (
+      <PageContainer>
+        <LoadingState />
+      </PageContainer>
+    );
+  }
+
+  const agenda = agendaTasks(tasks.data, statuses.data);
+  const step = MODES.find((m) => m.mode === mode)?.step ?? '';
+  const showDay = (date: DateOnly) => {
+    setAnchor(date);
+    setMode('day');
+  };
+
   return (
-    <PageContainer>
-      <PageHeader title="カレンダー" />
-      <EmptyState
-        icon={<Calendar />}
-        title="カレンダーは準備中です"
-        description="予定を作って、日・週・月で見られるようにする予定です。期限のあるタスクは、タスクの「カレンダー」表示で見られます。"
-      />
+    <PageContainer fill>
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <h1 className="sr-only">カレンダー</h1>
+        <Button
+          onClick={() => {
+            setAnchor(today);
+          }}
+        >
+          今日
+        </Button>
+        <div className="flex items-center">
+          <Button
+            variant="ghost"
+            aria-label={`前の${step}`}
+            onClick={() => {
+              setAnchor(shiftAnchor(anchor, mode, -1));
+            }}
+            className="px-2"
+          >
+            <ChevronLeft aria-hidden="true" className="size-4" />
+          </Button>
+          <Button
+            variant="ghost"
+            aria-label={`次の${step}`}
+            onClick={() => {
+              setAnchor(shiftAnchor(anchor, mode, 1));
+            }}
+            className="px-2"
+          >
+            <ChevronRight aria-hidden="true" className="size-4" />
+          </Button>
+        </div>
+        <p aria-live="polite" className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">
+          {periodTitle(mode, anchor)}
+        </p>
+        <div role="group" aria-label="表示の期間" className="flex rounded-md ring-1 ring-line">
+          {MODES.map((item) => (
+            <button
+              key={item.mode}
+              type="button"
+              aria-pressed={mode === item.mode}
+              onClick={() => {
+                setMode(item.mode);
+              }}
+              className={cx(
+                'min-h-9 px-3 text-sm first:rounded-l-md last:rounded-r-md',
+                mode === item.mode
+                  ? 'bg-ai-soft font-medium text-ink'
+                  : 'text-ink-muted hover:bg-paper-sunken hover:text-ink',
+              )}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            openNewEvent({
+              allDay: false,
+              startDate: anchor,
+              startTime: '09:00',
+              endDate: anchor,
+              endTime: '10:00',
+            });
+          }}
+          className={ACCENT_BUTTON_CLASS}
+        >
+          <Plus aria-hidden="true" className="size-4 shrink-0" />
+          予定を作成
+        </button>
+      </div>
+
+      {mode === 'month' ? (
+        <MonthGrid
+          anchor={anchor}
+          today={today}
+          events={events.data}
+          tasks={agenda}
+          onOpenTask={openTask}
+          onShowDay={showDay}
+        />
+      ) : (
+        <TimeGrid
+          key={mode}
+          days={calendarWeeks(anchor, mode)[0] ?? [anchor]}
+          today={today}
+          now={now}
+          events={events.data}
+          tasks={agenda}
+          onOpenTask={openTask}
+          onShowDay={showDay}
+        />
+      )}
+      <EventDialog />
     </PageContainer>
   );
 }

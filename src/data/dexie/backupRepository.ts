@@ -2,7 +2,7 @@ import type { BackupRepository } from '../repositories';
 import type { KinariDB } from './db';
 
 export function createBackupRepository(db: KinariDB): BackupRepository {
-  const tables = [db.tasks, db.statuses, db.tags, db.projects, db.notes, db.noteFolders];
+  const tables = [db.tasks, db.statuses, db.tags, db.projects, db.notes, db.noteFolders, db.events];
 
   return {
     exportAll() {
@@ -13,6 +13,7 @@ export function createBackupRepository(db: KinariDB): BackupRepository {
         projects: await db.projects.toArray(),
         notes: await db.notes.toArray(),
         noteFolders: await db.noteFolders.toArray(),
+        events: await db.events.toArray(),
       }));
     },
 
@@ -26,6 +27,7 @@ export function createBackupRepository(db: KinariDB): BackupRepository {
         await db.projects.bulkAdd(data.projects);
         await db.notes.bulkAdd(data.notes);
         await db.noteFolders.bulkAdd(data.noteFolders);
+        await db.events.bulkAdd(data.events);
       });
     },
   };

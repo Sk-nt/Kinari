@@ -1,0 +1,66 @@
+import { CheckSquareIcon as CheckSquare } from '../../components/icons';
+import { eventTimeLabel, eventTitle, type EventOccurrence } from '../../domain/events';
+import { taskColor } from '../../domain/taskColor';
+import type { Task } from '../../domain/types';
+import { COLOR_STYLES } from '../../lib/colors';
+import { cx } from '../../lib/cx';
+import { openEvent } from '../../state/eventDialog';
+
+/** 月表示のマスや終日の欄に出す、予定 1 つ（押すと編集の小窓） */
+export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
+  const { event } = occurrence;
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        openEvent(event.id);
+      }}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+      }}
+      aria-label={`${eventTitle(event)}、${eventTimeLabel(event)}`}
+      className={cx(
+        'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',
+        event.allDay || occurrence.startDate !== occurrence.endDate
+          ? COLOR_STYLES[event.color].bar
+          : 'text-ink hover:bg-paper-sunken',
+      )}
+    >
+      {!event.allDay && occurrence.startDate === occurrence.endDate && (
+        <span
+          aria-hidden="true"
+          className={cx('size-2 shrink-0 rounded-full', COLOR_STYLES[event.color].dot)}
+        />
+      )}
+      {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}
+      <span className="truncate">{eventTitle(event)}</span>
+    </button>
+  );
+}
+
+/** カレンダーに出すタスク 1 つ（押すとタスクの詳細） */
+export function TaskChip({ task, onOpen }: { task: Task; onOpen: (id: string) => void }) {
+  return (
+    <button
+      type="button"
+      onClick={(e) => {
+        e.stopPropagation();
+        onOpen(task.id);
+      }}
+      onPointerDown={(e) => {
+        e.stopPropagation();
+      }}
+      aria-label={`タスク「${task.title}」`}
+      className="flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs text-ink ring-1 ring-line hover:bg-paper-sunken"
+    >
+      <span
+        aria-hidden="true"
+        className={cx('h-3 w-1 shrink-0 rounded-full', COLOR_STYLES[taskColor(task)].dot)}
+      />
+      <CheckSquare aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
+      {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}
+      <span className="truncate">{task.title}</span>
+    </button>
+  );
+}

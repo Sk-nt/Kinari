@@ -62,6 +62,7 @@ function sample(overrides: Partial<BackupData> = {}): BackupData {
     projects: [],
     notes: [],
     noteFolders: [],
+    events: [],
     ...overrides,
   };
 }

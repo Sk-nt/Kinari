@@ -1,6 +1,14 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ErrorListener, Listener, Unsubscribe } from '../data/repositories';
-import type { Note, NoteFolder, Project, StatusDef, Tag, Task } from '../domain/types';
+import type {
+  CalendarEvent,
+  Note,
+  NoteFolder,
+  Project,
+  StatusDef,
+  Tag,
+  Task,
+} from '../domain/types';
 import { useRepositories } from './repositoriesContext';
 
 export type LiveState<T> =
@@ -101,6 +109,12 @@ export function useDeletedTasks(): LiveState<Task[]> {
 export function useNotes(): LiveState<Note[]> {
   const { notes } = useRepositories();
   return useSharedLiveData(notes, 'all', (l, e) => notes.subscribe(l, e));
+}
+
+/** カレンダーの予定（開始の早い順） */
+export function useEvents(): LiveState<CalendarEvent[]> {
+  const { events } = useRepositories();
+  return useSharedLiveData(events, 'all', (l, e) => events.subscribe(l, e));
 }
 
 /** ノートのフォルダ（並び順） */

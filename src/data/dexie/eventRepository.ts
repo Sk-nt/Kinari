@@ -1,0 +1,80 @@
+import { DomainError } from '../../domain/errors';
+import { validateEventRange } from '../../domain/events';
+import { validateRecurrence } from '../../domain/recurrence';
+import type { CalendarEvent } from '../../domain/types';
+import { mergeDefined } from '../../lib/object';
+import type { CalendarEventRepository } from '../repositories';
+import type { KinariDB } from './db';
+import { subscribeQuery, timestamp, type RepositoryDeps } from './shared';
+
+function sortEvents(events: CalendarEvent[]): CalendarEvent[] {
+  return events.sort(
+    (a, b) =>
+      a.startDate.localeCompare(b.startDate) ||
+      a.startTime.localeCompare(b.startTime) ||
+      a.createdAt.localeCompare(b.createdAt),
+  );
+}
+
+export function createEventRepository(db: KinariDB, deps: RepositoryDeps): CalendarEventRepository {
+  async function list(): Promise<CalendarEvent[]> {
+    return sortEvents(await db.events.toArray());
+  }
+
+  return {
+    list,
+
+    get(id) {
+      return db.events.get(id);
+    },
+
+    async create(input) {
+      const now = timestamp(deps);
+      const event: CalendarEvent = {
+        id: deps.createId(),
+        title: input.title?.trim() ?? '',
+        allDay: input.allDay ?? false,
+        startDate: input.startDate,
+        startTime: input.startTime ?? '09:00',
+        endDate: input.endDate ?? input.startDate,
+        endTime: input.endTime ?? '10:00',
+        color: input.color ?? 'blue',
+        location: input.location?.trim() ?? '',
+        memo: input.memo ?? '',
+        recurrence: input.recurrence ? validateRecurrence(input.recurrence) : null,
+        recurrenceUntil: input.recurrenceUntil ?? null,
+        createdAt: now,
+        updatedAt: now,
+      };
+      validateEventRange(event);
+      await db.events.add(event);
+      return event;
+    },
+
+    update(id, patch) {
+      return db.transaction('rw', db.events, async () => {
+        const current = await db.events.get(id);
+        if (!current) throw new DomainError('not-found', '予定が見つかりません');
+        const next = mergeDefined<CalendarEvent>(current, patch);
+        if (patch.recurrence) next.recurrence = validateRecurrence(patch.recurrence);
+        if (patch.title !== undefined) next.title = patch.title.trim();
+        validateEventRange(next);
+        next.updatedAt = timestamp(deps);
+        await db.events.put(next);
+        return next;
+      });
+    },
+
+    async remove(id) {
+      await db.events.delete(id);
+    },
+
+    async restore(events) {
+      await db.events.bulkPut([...events]);
+    },
+
+    subscribe(listener, onError) {
+      return subscribeQuery(list, listener, onError);
+    },
+  };
+}

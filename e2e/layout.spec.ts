@@ -31,7 +31,7 @@ test.describe('パソコンの画面幅', () => {
     );
     await expect(nav.getByRole('link', { name: /^すべてのノート/ })).toBeVisible();
     await nav.getByRole('link', { name: 'カレンダー', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 1, name: 'カレンダー' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'カレンダー' })).toBeAttached();
     await expect(nav.getByRole('heading', { level: 2, name: 'Calendar' })).toBeVisible();
     await nav.getByRole('link', { name: 'タスク', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name: 'すべてのタスク' })).toBeVisible();
