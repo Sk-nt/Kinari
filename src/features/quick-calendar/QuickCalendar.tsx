@@ -6,22 +6,60 @@ import {
 } from '../../components/icons';
 import { useMemo, useState } from 'react';
 import { calendarWeeks, shiftAnchor } from '../../domain/calendar';
-import { dayAgenda, daysWithTasks } from '../../domain/quickCalendar';
+import {
+  dayAgenda,
+  dayEvents,
+  daysWithEvents,
+  daysWithTasks,
+  type DayAgendaItem,
+  type DayEventItem,
+} from '../../domain/quickCalendar';
+import { eventTitle, occurrencesBetween } from '../../domain/events';
+import { taskColor } from '../../domain/taskColor';
+import { DEFAULT_CALENDAR_SETTINGS } from '../../domain/workdays';
+import { COLOR_STYLES } from '../../lib/colors';
+import { openEvent } from '../../state/eventDialog';
 import { isTaskDone } from '../../domain/task';
-import type { DateOnly, Task } from '../../domain/types';
+import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { parseDateOnly } from '../../lib/date';
 import { useToday } from '../../state/clock';
-import { useCalendarLists, useStatuses, useTasks } from '../../state/liveData';
+import {
+  useCalendarLists,
+  useCalendarSettings,
+  useEvents,
+  useStatuses,
+  useTasks,
+} from '../../state/liveData';
 import { useHiddenListIds } from '../../state/hiddenLists';
-import { shownTasks } from '../../domain/calendarLists';
+import { eventColor, shownEvents, shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
 
 /**
  * 右のクイックカレンダー。上に 1 週間の日付（前後の週へ移れる）、下に選んだ日の予定を時刻順に出す。
- * 予定を押すと詳細パネルが開く
+ * タスクと予定を一緒に出す。タスクを押すと詳細パネル、予定を押すと予定の小窓が開く
  */
 const EMPTY: readonly Task[] = [];
+const EMPTY_EVENTS: readonly CalendarEvent[] = [];
+
+type AgendaRow =
+  | ({ kind: 'event' } & DayEventItem)
+  | ({ kind: 'task' } & DayAgendaItem);
+
+/** 予定とタスクを 1 つの列にする（時刻の早い順、終日は後ろ。同じ時刻なら予定が先） */
+function mergeAgenda(events: readonly DayEventItem[], tasks: readonly DayAgendaItem[]): AgendaRow[] {
+  const rows: AgendaRow[] = [
+    ...events.map((item) => ({ kind: 'event' as const, ...item })),
+    ...tasks.map((item) => ({ kind: 'task' as const, ...item })),
+  ];
+  // sort は安定なので、同じ時刻なら上で並べた順（予定 → タスク）のまま
+  return rows.sort((a, b) => {
+    if (a.time === b.time) return 0;
+    if (a.time === null) return 1;
+    if (b.time === null) return -1;
+    return a.time < b.time ? -1 : 1;
+  });
+}
 
 export function QuickCalendar() {
   const today = useToday();
@@ -39,11 +77,27 @@ export function QuickCalendar() {
     () => (listData === undefined ? allTasks : shownTasks(allTasks, listData, hidden)),
     [allTasks, listData, hidden],
   );
-  // 週の 7 日分と選んだ日の予定は、タスクか選んだ日が変わったときだけ数え直す
+  const events = useEvents();
+  const settingsLive = useCalendarSettings();
+  const allEvents = events.status === 'ready' ? events.data : EMPTY_EVENTS;
+  const settings = settingsLive.status === 'ready' ? settingsLive.data : DEFAULT_CALENDAR_SETTINGS;
+  const eventList = useMemo(
+    () => (listData === undefined ? allEvents : shownEvents(allEvents, listData, hidden)),
+    [allEvents, listData, hidden],
+  );
+  // 週の 7 日分と選んだ日の予定は、タスク・予定か選んだ日が変わったときだけ数え直す
   const { week, busy, agenda } = useMemo(() => {
     const days = calendarWeeks(selected, 'week')[0] ?? [selected];
-    return { week: days, busy: daysWithTasks(list, days), agenda: dayAgenda(list, selected) };
-  }, [list, selected]);
+    const occurrences = occurrencesBetween(eventList, days[0] ?? selected, days.at(-1) ?? selected, settings);
+    const withTasks = daysWithTasks(list, days);
+    const withEvents = daysWithEvents(occurrences, days);
+    return {
+      week: days,
+      busy: new Set(days.filter((day) => withTasks.has(day) || withEvents.has(day))),
+      agenda: mergeAgenda(dayEvents(occurrences, selected), dayAgenda(list, selected)),
+    };
+  }, [list, eventList, settings, selected]);
+  const listColors = listData ?? [];
   const statusList = statuses.status === 'ready' ? statuses.data : [];
   const selectedDate = parseDateOnly(selected);
 
@@ -143,7 +197,37 @@ export function QuickCalendar() {
           <p className="text-sm text-ink-muted">予定はありません</p>
         ) : (
           <ul className="space-y-1">
-            {agenda.map(({ task, time }) => {
+            {agenda.map((row) => {
+              if (row.kind === 'event') {
+                const { event } = row.occurrence;
+                return (
+                  <li key={`e:${event.id}:${row.occurrence.startDate}`}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        openEvent(event.id);
+                      }}
+                      className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-sunken"
+                    >
+                      <span className="w-10 shrink-0 text-ink-muted tabular-nums">
+                        {row.time ?? '終日'}
+                      </span>
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          'size-2.5 shrink-0 self-center rounded-full ring-1 ring-ink/20',
+                          COLOR_STYLES[eventColor(event, listColors)].bar,
+                        )}
+                      />
+                      <span className="min-w-0 flex-1 break-words text-ink">
+                        {eventTitle(event)}
+                        <span className="sr-only">（予定）</span>
+                      </span>
+                    </button>
+                  </li>
+                );
+              }
+              const { task, time } = row;
               const done = isTaskDone(task, statusList);
               return (
                 <li key={task.id}>
@@ -158,6 +242,13 @@ export function QuickCalendar() {
                     <span className="w-10 shrink-0 text-ink-muted tabular-nums">
                       {time ?? '終日'}
                     </span>
+                    <span
+                      aria-hidden="true"
+                      className={cx(
+                        'h-3 w-1 shrink-0 self-center rounded-full ring-1 ring-ink/20',
+                        COLOR_STYLES[taskColor(task)].bar,
+                      )}
+                    />
                     <span
                       className={cx(
                         'min-w-0 flex-1 break-words',

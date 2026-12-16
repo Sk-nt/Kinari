@@ -47,3 +47,27 @@ test('狭い画面ではクイックカレンダーを出さない', async ({ pa
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByRole('heading', { name: '今日の予定' })).toBeHidden();
 });
+
+test('予定もタスクと一緒に出て、押すと予定の小窓が開く', async ({ page }) => {
+  const now = new Date();
+  const today = `${String(now.getFullYear())}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'カレンダー', exact: true })
+    .click();
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  const eventDialog = page.getByRole('dialog', { name: '予定を作成' });
+  await eventDialog.getByRole('textbox', { name: 'タイトル' }).fill('歯医者');
+  await eventDialog.getByLabel('開始日').fill(today);
+  await eventDialog.getByLabel('開始時刻').fill('08:15');
+  await eventDialog.getByLabel('終了時刻').fill('09:00');
+  await eventDialog.getByRole('button', { name: '保存' }).click();
+  await expect(eventDialog).toBeHidden();
+
+  const item = quickCalendar(page).getByRole('button', { name: '08:15 歯医者（予定）' });
+  await expect(item).toBeVisible();
+  await item.click();
+  await expect(
+    page.getByRole('dialog', { name: '予定を編集' }).getByRole('textbox', { name: 'タイトル' }),
+  ).toHaveValue('歯医者');
+});

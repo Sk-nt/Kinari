@@ -1,4 +1,5 @@
 import { taskSpan } from './calendar';
+import type { EventOccurrence } from './events';
 import type { DateOnly, Task, TimeOfDay } from './types';
 
 /** その日の予定の 1 件。time は時刻（null は終日） */
@@ -39,4 +40,41 @@ export function dayAgenda(tasks: readonly Task[], day: DateOnly): DayAgendaItem[
 /** 予定がある日の集合（週の帯に点を出すため） */
 export function daysWithTasks(tasks: readonly Task[], days: readonly DateOnly[]): Set<DateOnly> {
   return new Set(days.filter((day) => dayAgenda(tasks, day).length > 0));
+}
+
+/** その日の予定（カレンダーの予定）の 1 件。time は時刻（null は終日、または前の日から続く予定） */
+export interface DayEventItem {
+  occurrence: EventOccurrence;
+  time: TimeOfDay | null;
+}
+
+/** その日にかかる予定の回を、時刻のあるもの（早い順）→ 終日の順に並べる */
+export function dayEvents(occurrences: readonly EventOccurrence[], day: DateOnly): DayEventItem[] {
+  return occurrences
+    .filter((occurrence) => occurrence.startDate <= day && day <= occurrence.endDate)
+    .map((occurrence) => ({
+      occurrence,
+      time:
+        occurrence.event.allDay || occurrence.startDate !== day
+          ? null
+          : occurrence.event.startTime,
+    }))
+    .sort((a, b) => {
+      if (a.time === b.time) return 0;
+      if (a.time === null) return 1;
+      if (b.time === null) return -1;
+      return a.time < b.time ? -1 : 1;
+    });
+}
+
+/** 予定の回がかかる日 */
+export function daysWithEvents(
+  occurrences: readonly EventOccurrence[],
+  days: readonly DateOnly[],
+): Set<DateOnly> {
+  return new Set(
+    days.filter((day) =>
+      occurrences.some((occurrence) => occurrence.startDate <= day && day <= occurrence.endDate),
+    ),
+  );
 }
