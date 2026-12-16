@@ -311,4 +311,34 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await expect(page.getByText('2 件のノートを削除しました')).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(1);
   await expect(card('三つ目')).toBeVisible();
+
+  // カードの並びの外（左の余白）から四角を描いても選べる
+  const area = await main.boundingBox();
+  const only = await card('三つ目').boundingBox();
+  if (area === null || only === null) throw new Error('位置を取得できませんでした');
+  await page.mouse.move(area.x + 4, only.y + only.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(only.x + only.width / 2, only.y + only.height / 2, { steps: 8 });
+  await page.mouse.up();
+  await expect(bar).toContainText('1 件選択中');
+  await page.keyboard.press('Escape');
+  await expect(bar).toBeHidden();
+
+  // ショートカット：すべて選ぶ・コピー・貼り付け（複製）・Delete で削除
+  await page.keyboard.press('ControlOrMeta+a');
+  await expect(bar).toContainText('1 件選択中');
+  await page.keyboard.press('ControlOrMeta+c');
+  await expect(page.getByText('1 件のノートをコピーしました', { exact: false })).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+v');
+  await expect(page.getByText('1 件のノートを「フォルダなし」に複製しました')).toBeVisible();
+  await expect(list.getByRole('link')).toHaveCount(2);
+  const copy = list.getByRole('link', { name: /^三つ目（コピー）/ });
+  await expect(copy).toHaveClass(/bg-ai-soft/);
+  await page.keyboard.press('Delete');
+  await page
+    .getByRole('alertdialog', { name: '選んだ 1 件のノートを削除' })
+    .getByRole('button', { name: '削除する' })
+    .click();
+  await expect(copy).toHaveCount(0);
+  await expect(list.getByRole('link')).toHaveCount(1);
 });

@@ -16,12 +16,12 @@ import * as ContextMenu from '@radix-ui/react-context-menu';
 import * as Popover from '@radix-ui/react-popover';
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useMemo,
   useRef,
   useState,
   type MouseEvent,
-  type PointerEvent,
   type ReactNode,
 } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -58,7 +58,22 @@ const FOLDER_PREFIX = 'folder:';
 const BAND_THRESHOLD = 4;
 /** 四角で囲む選択を始めない所（カード・ボタン・入力欄・選んだノートの操作の帯） */
 const NO_BAND_SELECTOR =
-  'a, button, input, select, textarea, [role="option"], [data-selection-bar]';
+  'a, button, input, select, textarea, label, [contenteditable="true"], [role="option"], [data-selection-bar]';
+/** ショートカットを受けない所（文字を入力する欄） */
+const TYPING_SELECTOR = 'input, textarea, select, [contenteditable="true"]';
+/** メニュー・小窓・確認が開いているか（開いているときは一覧のショートカットを使わない） */
+const OVERLAY_SELECTOR =
+  '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"], [role="menu"]';
+
+/**
+ * コピー・切り取りしたノート（画面を移っても残るよう、この画面の外に持つ）。
+ * 切り取りは、貼り付けた先のフォルダへ移す。コピーは、貼り付けた先に複製を作る
+ */
+let noteClipboard: { mode: 'copy' | 'cut'; ids: ID[] } | null = null;
+
+function copyTitle(title: string): string {
+  return title.trim() === '' ? '' : `${title}（コピー）`;
+}
 
 interface Band {
   left: number;
@@ -201,7 +216,8 @@ export function NoteBoard({
     }
   }
 
-  // カードのない所からマウスで四角を描くと、重なったノートを選ぶ（Ctrl・Shift を押していれば足す）
+  // 中身の領域（左右の余白も含む）のカードのない所からマウスで四角を描くと、重なったノートを選ぶ
+  // （Ctrl・Shift を押していれば足す）
   const boardRef = useRef<HTMLDivElement>(null);
   const bandStartRef = useRef<{
     x: number;
@@ -211,12 +227,13 @@ export function NoteBoard({
   } | null>(null);
   const [band, setBand] = useState<Band | null>(null);
 
-  function handlePointerDown(event: PointerEvent<HTMLDivElement>) {
+  const startBand = useEffectEvent((event: globalThis.PointerEvent, area: HTMLElement) => {
     if (event.button !== 0 || event.pointerType !== 'mouse') return;
-    if (!(event.target instanceof Element) || event.target.closest(NO_BAND_SELECTOR)) return;
-    // メニューや小窓はポータルで別の所に出るが、React のイベントはここまで届く。画面上でこの中のときだけ
-    if (!event.currentTarget.contains(event.target)) return;
-    event.currentTarget.setPointerCapture(event.pointerId);
+    const target = event.target;
+    if (!(target instanceof Element) || !area.contains(target)) return;
+    if (target.closest(NO_BAND_SELECTOR)) return;
+    // 文字の選択が始まらないようにする（四角で囲む操作と重なるため）
+    event.preventDefault();
     const adding = event.ctrlKey || event.metaKey || event.shiftKey;
     bandStartRef.current = {
       x: event.clientX,
@@ -224,9 +241,9 @@ export function NoteBoard({
       base: adding ? selected : new Set(),
       moved: false,
     };
-  }
+  });
 
-  function handlePointerMove(event: PointerEvent<HTMLDivElement>) {
+  const moveBand = useEffectEvent((event: globalThis.PointerEvent) => {
     const start = bandStartRef.current;
     if (start === null) return;
     const dx = event.clientX - start.x;
@@ -255,36 +272,144 @@ export function NoteBoard({
       }
     }
     selectIds(hit);
-  }
+  });
 
-  function handlePointerUp() {
+  const endBand = useEffectEvent(() => {
     const start = bandStartRef.current;
+    if (start === null) return;
     bandStartRef.current = null;
     setBand(null);
     // カードのない所をただクリックしたら、選択を外す
-    if (start !== null && !start.moved && start.base.size === 0) selectIds([]);
+    if (!start.moved && start.base.size === 0) selectIds([]);
+  });
+
+  useEffect(() => {
+    // 中身の領域（#main）全体で受ける。カードの並びの外（左右・下の余白）から始めても選べるように
+    const area = document.getElementById('main') ?? boardRef.current;
+    if (area === null) return;
+    const down = (event: globalThis.PointerEvent) => {
+      startBand(event, area);
+    };
+    const move = (event: globalThis.PointerEvent) => {
+      moveBand(event);
+    };
+    const up = () => {
+      endBand();
+    };
+    area.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    return () => {
+      area.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+    };
+  }, []);
+
+  /** コピー・切り取りしたノートを、いま開いているフォルダへ貼り付ける */
+  function paste() {
+    const clip = noteClipboard;
+    if (clip === null) return;
+    const folderId = currentFolder?.id ?? null;
+    const sources = clip.ids
+      .map((id) => allNotes.find((note) => note.id === id))
+      .filter((note): note is Note => note !== undefined);
+    if (sources.length === 0) return;
+    const count = `${String(sources.length)} 件のノート`;
+    const place = currentFolder ? `フォルダ「${currentFolder.name}」` : '「フォルダなし」';
+    if (clip.mode === 'cut') {
+      noteClipboard = null;
+      const moving = sources.filter((note) => note.folderId !== folderId);
+      Promise.all(moving.map((note) => repositories.notes.update(note.id, { folderId })))
+        .then(() => {
+          selectIds(moving.map((note) => note.id));
+          showToast({ message: `${count}を${place}に移しました` });
+        })
+        .catch((error: unknown) => {
+          reportActionError(error, 'ノートを移せませんでした。もう一度お試しください');
+        });
+      return;
+    }
+    Promise.all(
+      sources.map((note) =>
+        repositories.notes.create({
+          title: copyTitle(note.title),
+          body: note.body,
+          folderId,
+          taskIds: [...note.taskIds],
+        }),
+      ),
+    )
+      .then((created) => {
+        selectIds(created.map((note) => note.id));
+        showToast({ message: `${count}を${place}に複製しました` });
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, 'ノートを貼り付けられませんでした。もう一度お試しください');
+      });
   }
 
-  // Esc で選択を外す（メニュー・小窓・確認が開いているときは、それを閉じるだけにする）
-  const hasSelection = selected.size > 0;
+  /**
+   * 一覧のショートカット（文字の入力欄・メニュー・小窓の中では使わない）。
+   * Ctrl（Mac は ⌘）＋A：すべて選ぶ／Ctrl＋C・X・V：コピー・切り取り・貼り付け／
+   * Delete・Backspace：選んだノートを削除（確認してから）／Enter：選んだ 1 件を開く／Esc：選択を外す
+   */
+  const handleShortcut = useEffectEvent((event: globalThis.KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.isComposing) return;
+    const target = event.target;
+    if (target instanceof Element && target.closest(TYPING_SELECTOR)) return;
+    if (document.querySelector(OVERLAY_SELECTOR)) return;
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    if (mod && key === 'a') {
+      if (noteIds.length === 0) return;
+      event.preventDefault();
+      selectIds(noteIds);
+    } else if (mod && (key === 'c' || key === 'x')) {
+      // 文字を選んでいるときは、ふつうのコピーにする
+      if (selected.size === 0 || (window.getSelection()?.toString() ?? '') !== '') return;
+      event.preventDefault();
+      noteClipboard = { mode: key === 'c' ? 'copy' : 'cut', ids: [...selected] };
+      const count = `${String(selected.size)} 件のノート`;
+      showToast({
+        message:
+          key === 'c'
+            ? `${count}をコピーしました。貼り付けたい場所で Ctrl＋V を押してください`
+            : `${count}を切り取りました。移したいフォルダで Ctrl＋V を押してください`,
+      });
+    } else if (mod && key === 'v') {
+      if (noteClipboard === null) return;
+      event.preventDefault();
+      paste();
+    } else if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
+      if (selected.size === 0) return;
+      event.preventDefault();
+      setDeletingSelection(true);
+    } else if (
+      !mod &&
+      event.key === 'Enter' &&
+      // リンク・ボタンの上の Enter は、それぞれの動きのまま
+      !(target instanceof Element && target.closest('a, button, [role="button"]'))
+    ) {
+      const [only] = selected;
+      if (selected.size !== 1 || only === undefined) return;
+      event.preventDefault();
+      open(`/notes/${only}`);
+    } else if (event.key === 'Escape' && selected.size > 0) {
+      selectIds([]);
+    }
+  });
   useEffect(() => {
-    if (!hasSelection) return;
-    const clear = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (
-        document.querySelector(
-          '[data-radix-popper-content-wrapper], [role="dialog"], [role="alertdialog"]',
-        )
-      ) {
-        return;
-      }
-      setSelection((current) => ({ ...current, ids: new Set() }));
+    const listener = (event: globalThis.KeyboardEvent) => {
+      handleShortcut(event);
     };
-    window.addEventListener('keydown', clear);
+    window.addEventListener('keydown', listener);
     return () => {
-      window.removeEventListener('keydown', clear);
+      window.removeEventListener('keydown', listener);
     };
-  }, [hasSelection]);
+  }, []);
 
   const sensors = useSensors(
     // マウスは少し動かしてからドラッグを始める（クリックで開くのと区別するため）
@@ -412,10 +537,6 @@ export function NoteBoard({
         <ContextMenu.Trigger asChild disabled={coarse}>
           <div
             ref={boardRef}
-            onPointerDown={handlePointerDown}
-            onPointerMove={handlePointerMove}
-            onPointerUp={handlePointerUp}
-            onPointerCancel={handlePointerUp}
             className={cx('min-h-[60vh] space-y-8', band !== null && 'select-none')}
           >
             {/* 選んだ件数の読み上げ（帯が出る前から置いておく） */}

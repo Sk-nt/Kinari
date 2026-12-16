@@ -80,6 +80,9 @@ const project = (id: string, name: string): Project => ({
   updatedAt: '2026-12-01T00:00:00.000Z',
 });
 
+/** クラウドの記録をプロジェクトとして名前を読む */
+const projectName = (record: SyncRecord | undefined) => (record as Project | undefined)?.name;
+
 /** 書き込みが落ち着く（liveQuery やイベントが回る）まで待つ */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30));
 
@@ -121,7 +124,7 @@ describe('初めてつなぐとき', () => {
     await db.projects.add(project('p1', '仕事'));
     const { remote, data } = memoryRemote();
     expect(await setup(remote).link()).toBe(true);
-    expect(data('projects').get('p1')?.name).toBe('仕事');
+    expect(projectName(data('projects').get('p1'))).toBe('仕事');
     // 既定のステータスも上がる
     expect(data('statuses').size).toBeGreaterThan(0);
   });
@@ -164,12 +167,12 @@ describe('つないだあと', () => {
     await db.projects.add(project('p1', '仕事'));
     await settle();
     await sync.flushNow();
-    expect(data('projects').get('p1')?.name).toBe('仕事');
+    expect(projectName(data('projects').get('p1'))).toBe('仕事');
 
     await db.projects.update('p1', { name: '仕事（新）' });
     await settle();
     await sync.flushNow();
-    expect(data('projects').get('p1')?.name).toBe('仕事（新）');
+    expect(projectName(data('projects').get('p1'))).toBe('仕事（新）');
 
     await db.projects.delete('p1');
     await settle();
