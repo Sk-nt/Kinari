@@ -5,10 +5,14 @@ import type { Task } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { openEvent } from '../../state/eventDialog';
+import { useCalendarLists } from '../../state/liveData';
+import { eventColor } from '../../domain/calendarLists';
 
 /** 月表示のマスや終日の欄に出す、予定 1 つ（押すと編集の小窓） */
 export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
   const { event } = occurrence;
+  const lists = useCalendarLists();
+  const color = eventColor(event, lists.status === 'ready' ? lists.data : []);
   return (
     <button
       type="button"
@@ -23,7 +27,7 @@ export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
       className={cx(
         'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',
         event.allDay || occurrence.startDate !== occurrence.endDate
-          ? COLOR_STYLES[event.color].bar
+          ? COLOR_STYLES[color].bar
           : 'text-ink hover:bg-paper-sunken',
       )}
     >
@@ -32,7 +36,7 @@ export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
           aria-hidden="true"
           className={cx(
             'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
-            COLOR_STYLES[event.color].bar,
+            COLOR_STYLES[color].bar,
           )}
         />
       )}
@@ -63,7 +67,6 @@ export function TaskChip({ task, onOpen }: { task: Task; onOpen: (id: string) =>
       />
       <CheckSquare
         aria-hidden="true"
-        data-icon-fixed
         className="size-3.5 shrink-0 text-ink-muted"
       />
       {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}

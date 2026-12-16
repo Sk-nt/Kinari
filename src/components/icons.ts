@@ -73,25 +73,16 @@ import { createElement, forwardRef } from 'react';
  * 大きさは文字と同じ 1em を基本にして、使う側の size-4 などで決める
  */
 /**
- * Lucide は 24px の格子に線の太さ 2 で描かれていて、線が画素にぴったり乗るのは 24px（と 48px）のときだけ。
- * くっきり見えるよう、使う側の大きさ（size-3〜size-5）は 24px、size-8 は 48px で描く（2026-12-16 の依頼）
+ * 線の太さは、どの大きさでも画面上で 2px にそろえる（absoluteStrokeWidth）。
+ * 2026-12-16 に、よく使う 18 個のアイコンを 14〜24px・線 1〜2px の組み合わせで描き、
+ * 縁が中間色になる画素の割合（にじみ）を測って決めた：
+ * - 16px：Lucide そのまま（線 1.33px）は 73%、線 2px は 47%（24px より小さい中でいちばんくっきり）
+ * - 24px：線 2px で 30%（左のアイコンの列）
+ * 線 2px は 16px の 2/3 倍の格子で縁が画素にそろいやすい。0.5px ずらすと悪くなるので、位置はそのまま
  */
-function enlarge(className: string | undefined): string | undefined {
-  return className
-    ?.replace(/(^|\s)size-(?:3|3\.5|4|4\.5|5)(?=\s|$)/g, '$1size-6')
-    .replace(/(^|\s)size-8(?=\s|$)/g, '$1size-12');
-}
-
 function icon(Base: LucideIcon, name: string): LucideIcon {
-  const Sized = forwardRef<SVGSVGElement, LucideProps & { 'data-icon-fixed'?: boolean }>(
-    ({ className, ...props }, ref) =>
-      createElement(Base, {
-        ref,
-        size: '1em',
-        // 小さな札の中など、24px にすると収まらない所は data-icon-fixed で大きさをそのままにする
-        className: props['data-icon-fixed'] === undefined ? enlarge(className) : className,
-        ...props,
-      }),
+  const Sized = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
+    createElement(Base, { ref, size: '1em', strokeWidth: 2, absoluteStrokeWidth: true, ...props }),
   );
   Sized.displayName = name;
   return Sized;
