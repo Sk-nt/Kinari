@@ -8,7 +8,7 @@ import {
   NoteIcon as Notebook,
   PlusIcon as Plus,
 } from '../../components/icons';
-import { childFolders } from '../../domain/notes';
+import { childFolders, rootNoteOf, topLevelNotes } from '../../domain/notes';
 import type { Note } from '../../domain/types';
 import { cx } from '../../lib/cx';
 import { useNoteFolders, useNotes } from '../../state/liveData';
@@ -44,7 +44,9 @@ export function NoteLinks({
   const openNoteId = useMatch('/notes/:noteId')?.params.noteId;
   const openNote =
     openNoteId === undefined ? undefined : noteList.find((note) => note.id === openNoteId);
-  const openNoteFolderId = openNote?.folderId;
+  // ページを開いているときは、親のノートの入っているフォルダ
+  const openNoteFolderId =
+    openNote === undefined ? undefined : rootNoteOf(openNote, noteList)?.folderId;
 
   function newNote(folderId: string | null) {
     onNavigate?.();
@@ -174,7 +176,7 @@ export function NoteLinks({
             end
             icon={<Notebook />}
             onNavigate={onNavigate}
-            count={noteList.length}
+            count={topLevelNotes(noteList).length}
             countLabel="ノート"
             active={openNoteFolderId === null}
           >

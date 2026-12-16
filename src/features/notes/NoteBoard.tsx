@@ -354,14 +354,20 @@ export function NoteBoard({
   function removeWithUndo(removing: readonly Note[]) {
     if (removing.length === 0) return;
     Promise.all(removing.map((note) => repositories.notes.remove(note.id)))
-      .then(() => {
+      .then((results) => {
+        // 中のページ・写真・PDF も一緒に戻せるよう、消したものをまとめておく
+        const removed = {
+          notes: results.flatMap((result) => result.notes),
+          files: results.flatMap((result) => result.files),
+          localFiles: results.flatMap((result) => result.localFiles),
+        };
         selectIds([]);
         const name =
           removing.length === 1 && removing[0]
             ? `ノート「${noteTitle(removing[0])}」`
             : `${String(removing.length)} 件のノート`;
         showUndoToast(`${name}を削除しました`, async () => {
-          await repositories.notes.restore(removing);
+          await repositories.notes.restore(removed);
           selectIds(removing.map((note) => note.id));
         });
       })
@@ -940,7 +946,7 @@ export function NoteBoard({
         open={deletingSelection}
         onOpenChange={setDeletingSelection}
         title={`選んだ ${String(selectedNotes.length)} 件のノートを削除`}
-        description="ノートを削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        description="ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
         confirmLabel="削除する"
         danger
         onConfirm={async () => {
@@ -978,7 +984,7 @@ export function NoteBoard({
           if (!isOpen) setDeletingNote(null);
         }}
         title={`ノート「${deletingNote ? noteTitle(deletingNote) : ''}」を削除`}
-        description="ノートを削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        description="ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
         confirmLabel="削除する"
         danger
         onConfirm={async () => {

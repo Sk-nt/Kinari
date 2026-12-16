@@ -7,7 +7,7 @@ import {
 import { PageHeader } from '../../components/PageHeader';
 import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { childFolders, folderPath } from '../../domain/notes';
+import { childFolders, folderPath, topLevelNotes } from '../../domain/notes';
 import { NoteBoard } from '../../features/notes/NoteBoard';
 import { createNoteAndOpen } from '../../features/notes/noteActions';
 import { useNoteFolders, useNotes } from '../../state/liveData';
@@ -56,7 +56,10 @@ export function NotesPage() {
 
   const path = folder ? folderPath(folder.id, folders.data) : [];
   const shownFolders = childFolders(folder?.id ?? null, folders.data);
-  const list = notes.data.filter((note) => note.folderId === (folder?.id ?? null));
+  // ページは親のノートから開くので、一覧には出さない
+  const list = topLevelNotes(notes.data).filter(
+    (note) => note.folderId === (folder?.id ?? null),
+  );
   const title = folder ? folder.name : 'すべてのノート';
 
   const addButton = (
