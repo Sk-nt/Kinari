@@ -136,9 +136,7 @@ test('期日があれば緊急度は自動で判定し、緊急だが重要で�
   await expect(page.getByText('「書類の回収」を「依頼する」に仕分けました')).toBeVisible();
 
   await openAllTasks(page);
-  await expect(page.getByRole('button', { name: '「書類の回収」のタグを編集' })).toContainText(
-    '依頼',
-  );
+  await expect(card(page, '書類の回収')).toContainText('依頼');
 });
 
 test('実行しないものはメモとして残せ、「元に戻す」で未分類に戻る', async ({ page }) => {

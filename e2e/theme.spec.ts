@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
+import { closeTask, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
 
@@ -43,15 +44,14 @@ test.describe('OS がダークのとき', () => {
     await page.keyboard.press('q');
     await page.keyboard.type('暗い画面のタスク');
     await page.keyboard.press('Enter');
-    await page.getByLabel('「暗い画面のタスク」の優先度').selectOption({ label: '高' });
-    await page.getByLabel('「暗い画面のタスク」の期日', { exact: true }).fill('2020-01-01');
-    await page.getByRole('button', { name: '「暗い画面のタスク」のタグを編集' }).click();
-    await page.getByRole('textbox', { name: 'タグを追加' }).fill('仕事');
+    const panel = await openTask(page, '暗い画面のタスク');
+    await panel.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
+    await panel.getByLabel('期日', { exact: true }).fill('2020-01-01');
+    await panel.getByRole('textbox', { name: 'タグを追加' }).fill('仕事');
     await page.keyboard.press('Enter');
-    await page.keyboard.press('Escape');
-    await expectAccessible(page, 'ダークのテーブル');
+    await expectAccessible(page, 'ダークのタスクの詳細');
+    await closeTask(page);
 
-    await page.getByRole('button', { name: 'ボード', exact: true }).click();
     await expectAccessible(page, 'ダークのボード');
 
     await page.getByRole('button', { name: 'カレンダー', exact: true }).click();

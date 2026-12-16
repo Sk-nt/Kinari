@@ -82,7 +82,7 @@ export function Toaster() {
     <section
       aria-label="通知"
       data-toaster
-      className="pointer-events-none fixed inset-x-0 bottom-0 z-50 flex justify-center p-4 sm:justify-end"
+      className="pointer-events-none fixed inset-x-0 bottom-0 z-[60] flex justify-center p-4 sm:justify-end"
     >
       <ol aria-live="polite" className="flex w-full max-w-sm flex-col gap-2">
         {toasts.map((toast) => (

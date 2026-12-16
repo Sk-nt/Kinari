@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
-import { column, setTaskField } from './taskBoard';
+import { cardMenu, column, setTaskField } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -115,7 +115,7 @@ test('タグを追加・名前と色の変更・削除できる', async ({ page 
 
 test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page }) => {
   await addTask(page, '消すタスク');
-  await page.getByRole('button', { name: '「消すタスク」を削除' }).click();
+  await cardMenu(page, '消すタスク', '削除');
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 
   await openSettings(page);
@@ -126,7 +126,7 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
   await expect(page.getByText('ゴミ箱は空です')).toBeVisible();
 
   await openAllTasks(page);
-  await page.getByRole('button', { name: '「消すタスク」を削除' }).click();
+  await cardMenu(page, '消すタスク', '削除');
   await openSettings(page);
   await page.getByRole('button', { name: '「消すタスク」を完全に削除' }).click();
   const dialog = page.getByRole('alertdialog', { name: '完全に削除' });

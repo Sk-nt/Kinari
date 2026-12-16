@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test, type Page } from '@playwright/test';
-import { card, cards } from './taskBoard';
+import { card, cardMenu, cards } from './taskBoard';
 import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -42,7 +42,7 @@ test.beforeEach(async ({ page }) => {
 test('書き出したファイルに全データが入っている', async ({ page }) => {
   await addTask(page, '残すタスク');
   await addTask(page, '消したタスク');
-  await page.getByRole('button', { name: '「消したタスク」を削除' }).click();
+  await cardMenu(page, '消したタスク', '削除');
 
   await openSettings(page);
   const path = await exportBackup(page);
