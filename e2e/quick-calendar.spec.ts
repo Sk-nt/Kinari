@@ -64,7 +64,9 @@ test('予定もタスクと一緒に出て、押すと予定の小窓が開く',
   await eventDialog.getByRole('button', { name: '保存' }).click();
   await expect(eventDialog).toBeHidden();
 
-  const item = quickCalendar(page).getByRole('button', { name: '08:15 歯医者（予定）' });
+  // 「（予定）」は読み上げ用の見えない文字（sr-only）。位置を絶対指定するのでブロック扱いになり、
+  // 名前を作るときに前に空白が入る（「08:15 歯医者 （予定）」）。空白のあるなしは問わない
+  const item = quickCalendar(page).getByRole('button', { name: /^08:15 歯医者\s*（予定）$/ });
   await expect(item).toBeVisible();
   await item.click();
   await expect(
