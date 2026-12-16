@@ -73,16 +73,17 @@ import { createElement, forwardRef } from 'react';
  * 大きさは文字と同じ 1em を基本にして、使う側の size-4 などで決める
  */
 /**
- * 線の太さは、どの大きさでも画面上で 2px にそろえる（nonScalingStroke）。
+ * 線の太さは、どの大きさでも画面上で同じ太さにそろえる（nonScalingStroke）。
  * 2026-12-16 に、よく使う 18 個のアイコンを 14〜24px・線 1〜2px の組み合わせで描き、
  * 縁が中間色になる画素の割合（にじみ）を測って決めた：
- * - 16px：Lucide そのまま（線 1.33px）は 73%、線 2px は 47%（24px より小さい中でいちばんくっきり）
- * - 24px：線 2px で 30%（左のアイコンの列）
- * 線 2px は 16px の 2/3 倍の格子で縁が画素にそろいやすい。0.5px ずらすと悪くなるので、位置はそのまま
+ * - 16px：線 2px で 47%、1.5px で 73%（Lucide そのままの 1.33px と同じくらい）、1px で 91%
+ * - 24px：線 2px で 30%
+ * 利用者の希望で、ふだんは細めの 1.5px にする（1px まで細くすると大きくにじむ）。
+ * 左のアイコンの列（24px）だけは 2px（ActivityRail.tsx の RAIL_STROKE）
  */
 function icon(Base: LucideIcon, name: string): LucideIcon {
   const Sized = forwardRef<SVGSVGElement, LucideProps>((props, ref) =>
-    createElement(Base, { ref, size: '1em', strokeWidth: 2, nonScalingStroke: true, ...props }),
+    createElement(Base, { ref, size: '1em', strokeWidth: 1.5, nonScalingStroke: true, ...props }),
   );
   Sized.displayName = name;
   return Sized;

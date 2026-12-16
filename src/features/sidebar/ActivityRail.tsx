@@ -17,10 +17,13 @@ import { setPaletteOpen } from '../../state/paletteStore';
 import type { AppArea } from './area';
 import { LogoMark } from './LogoMark';
 
+/** 左のアイコンの列（24px）だけは線を 2px にする（ほかは icons.ts の 1.5px） */
+const RAIL_STROKE = 2;
+
 const AREAS: readonly { area: AppArea; to: string; label: string; icon: ReactNode }[] = [
-  { area: 'tasks', to: '/', label: 'タスク', icon: <CheckSquare /> },
-  { area: 'notes', to: '/notes', label: 'ノート', icon: <Notebook /> },
-  { area: 'calendar', to: '/calendar', label: 'カレンダー', icon: <Calendar /> },
+  { area: 'tasks', to: '/', label: 'タスク', icon: <CheckSquare strokeWidth={RAIL_STROKE} /> },
+  { area: 'notes', to: '/notes', label: 'ノート', icon: <Notebook strokeWidth={RAIL_STROKE} /> },
+  { area: 'calendar', to: '/calendar', label: 'カレンダー', icon: <Calendar strokeWidth={RAIL_STROKE} /> },
 ];
 
 const RAIL_BUTTON_CLASS =
@@ -98,7 +101,7 @@ export function ActivityRail({
             className={RAIL_BUTTON_CLASS}
           >
             <span aria-hidden="true">
-              <Search />
+              <Search strokeWidth={RAIL_STROKE} />
             </span>
           </button>
         </li>
@@ -111,7 +114,7 @@ export function ActivityRail({
             title="その他のメニュー"
             className={cx(RAIL_BUTTON_CLASS, 'mt-auto')}
           >
-            <Menu aria-hidden="true" />
+            <Menu aria-hidden="true" strokeWidth={RAIL_STROKE} />
           </button>
         </Popover.Trigger>
         <Popover.Portal>
