@@ -214,6 +214,8 @@ test('ノートのカードをフォルダのカードへドラッグすると�
   const renameFolder = page.getByRole('dialog', { name: 'フォルダの名前を変更' });
   await renameFolder.getByLabel('フォルダ名').fill('参考資料');
   await renameFolder.getByRole('button', { name: '変更する' }).click();
+  await expect(renameFolder.getByRole('alert')).toHaveCount(0);
+  await expect(main.getByRole('link', { name: /^参考資料/ })).toBeVisible();
   await expect(renameFolder).toBeHidden();
 
   // ダブルクリックで開く。中のノートも F2 で名前を変えられる
@@ -321,9 +323,13 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   // フォルダの中で切り取り、「すべてのノート」で貼り付けると、フォルダの外へ戻る
   await main.getByRole('link', { name: /^資料/ }).dblclick();
   await expect(page.getByRole('heading', { level: 1, name: '資料' })).toBeVisible();
+  const folderBar = main.getByRole('region', { name: '選んだノートの操作' });
   await page.keyboard.press('ControlOrMeta+a');
+  await expect(folderBar).toContainText('2 件選択中');
   await page.keyboard.press('ControlOrMeta+x');
+  await expect(page.getByText('2 件のノートを切り取りました', { exact: false })).toBeVisible();
   await openAllNotes();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべてのノート' })).toBeVisible();
   await page.keyboard.press('ControlOrMeta+v');
   await expect(page.getByText('2 件のノートを「フォルダなし」に移しました')).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(3);

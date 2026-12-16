@@ -407,6 +407,8 @@ export function NoteBoard({
     if (mod && key === 'a') {
       if (noteIds.length === 0) return;
       event.preventDefault();
+      // ダブルクリックで選ばれた文字が残っていると、続く Ctrl＋C・X がふつうのコピーになるので外す
+      window.getSelection()?.removeAllRanges();
       selectIds(noteIds);
     } else if (mod && (key === 'c' || key === 'x')) {
       // 文字を選んでいるときは、ふつうのコピーにする
@@ -1003,7 +1005,7 @@ function FolderCard({
       onClick={onClick}
       onDoubleClick={onDoubleClick}
       className={cx(
-        'flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-sm text-ink transition-colors',
+        'flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-sm text-ink transition-colors select-none',
         isOver
           ? 'border-ai bg-ai-soft ring-2 ring-ai'
           : selected
