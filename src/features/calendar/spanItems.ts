@@ -56,3 +56,37 @@ export function singleDayTasks(tasks: readonly Task[], date: DateOnly): Task[] {
     return span !== null && span.start === date && span.end === date;
   });
 }
+
+/**
+ * 並べた日の、その日だけのもの（予定・タスク）を、1 日ぶんの帯として集める。
+ * 何日かにまたがる帯と一緒に段を割り当てると、空いている上の段に入る（2026-12-17。前は帯の段の
+ * 下にまとめて並べていたので、その日に帯がなくても下へずれていた）。
+ * timed：時刻のある予定・タスクも含める（月の表示）。週・日の表示では時刻の欄に出すので含めない
+ */
+export function singleDaySpans(
+  days: readonly DateOnly[],
+  occurrences: readonly EventOccurrence[],
+  tasks: readonly Task[],
+  timed: boolean,
+): SpanInput<CalendarItem>[] {
+  const spans: SpanInput<CalendarItem>[] = [];
+  for (const date of days) {
+    for (const occurrence of singleDayOccurrences(occurrences, date)) {
+      if (!timed && !occurrence.event.allDay) continue;
+      spans.push({
+        key: `event:${occurrence.event.id}:${occurrence.startDate}`,
+        item: { kind: 'event', occurrence },
+        start: date,
+        end: date,
+      });
+    }
+    const dayTasks = [
+      ...singleDayTasks(tasks, date),
+      ...(timed ? tasks.filter((task) => taskTime(task)?.date === date) : []),
+    ];
+    for (const task of dayTasks) {
+      spans.push({ key: `task:${task.id}:${date}`, item: { kind: 'task', task }, start: date, end: date });
+    }
+  }
+  return spans;
+}

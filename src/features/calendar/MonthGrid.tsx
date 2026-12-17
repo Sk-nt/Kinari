@@ -1,6 +1,5 @@
 import { calendarWeeks, layoutSpans, type SpanLayout } from '../../domain/calendar';
 import { occurrencesBetween } from '../../domain/events';
-import { taskTime } from '../../domain/agenda';
 import { WEEKDAY_LABELS } from '../../domain/recurrence';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { parseDateOnly } from '../../lib/date';
@@ -10,12 +9,7 @@ import { useCalendarSettings } from '../../state/liveData';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
 import { EventChip, TaskChip } from './CalendarChip';
 import { DayListDialog } from './DayListDialog';
-import {
-  multiDaySpans,
-  singleDayOccurrences,
-  singleDayTasks,
-  type CalendarItem,
-} from './spanItems';
+import { multiDaySpans, singleDaySpans, type CalendarItem } from './spanItems';
 
 /** 帯 1 段の高さ（予定・タスクの 1 行と同じ） */
 const LANE_CLASS = 'relative h-5 shrink-0';
@@ -95,8 +89,15 @@ export function MonthGrid({
         className="grid min-h-0 flex-1 auto-rows-fr overflow-y-auto"
       >
         {weeks.map((week) => {
-          const spans = layoutSpans(week, multiDaySpans(occurrences, tasks));
+          // 何日かにまたがる帯と、その日だけのもの（1 日ぶんの帯）を一緒に段へ割り当てる。
+          // その日だけのものも空いた上の段に入るので、その日に帯がなければ上から詰まる
+          const spans = layoutSpans(week, [
+            ...multiDaySpans(occurrences, tasks),
+            ...singleDaySpans(week, occurrences, tasks, true),
+          ]);
           const lanes = spans.reduce((max, span) => Math.max(max, span.lane + 1), 0);
+          // マスに出す段の数（それより下の段のものは「ほか N 件」）
+          const shownLanes = Math.min(lanes, MAX_ITEMS);
           // 祝日の名前の行は、その週に祝日があれば全部のマスに同じ高さで取る。
           // 取らないと、祝日のマスだけ帯の段が下にずれ、隣のマスから伸びた帯が祝日の名前に重なって隠れる
           const weekHasHoliday = week.some((d) => holidayName(d, settings) !== null);
@@ -107,17 +108,12 @@ export function MonthGrid({
               className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
             >
               {week.map((date, column) => {
-                const dayEvents = singleDayOccurrences(occurrences, date);
-                const dayTasks = [
-                  ...singleDayTasks(tasks, date),
-                  ...tasks.filter((task) => taskTime(task)?.date === date),
-                ];
-                const singles = dayEvents.length + dayTasks.length;
-                // 帯の段のぶんだけ、1 日だけのものを出す数を減らす
-                const room = Math.max(0, MAX_ITEMS - lanes);
-                const shownEvents = dayEvents.slice(0, room);
-                const shownTasks = dayTasks.slice(0, Math.max(0, room - shownEvents.length));
-                const hidden = singles - shownEvents.length - shownTasks.length;
+                const hidden = spans.filter(
+                  (span) =>
+                    span.lane >= shownLanes &&
+                    span.startColumn <= column &&
+                    column <= span.endColumn,
+                ).length;
                 const day = parseDateOnly(date);
                 const holiday = holidayName(date, settings);
                 return (
@@ -154,7 +150,7 @@ export function MonthGrid({
                       </span>
                     )}
                     {/* 帯の段。帯はその週で始まるマスに置いて右へ伸ばし、ほかのマスは同じ高さを空けておく */}
-                    {Array.from({ length: lanes }, (_, lane) => {
+                    {Array.from({ length: shownLanes }, (_, lane) => {
                       const span = spans.find(
                         (item) => item.lane === lane && item.startColumn === column,
                       );
@@ -164,15 +160,6 @@ export function MonthGrid({
                         </div>
                       );
                     })}
-                    {shownEvents.map((occurrence) => (
-                      <EventChip
-                        key={`${occurrence.event.id}-${occurrence.startDate}`}
-                        occurrence={occurrence}
-                      />
-                    ))}
-                    {shownTasks.map((task) => (
-                      <TaskChip key={task.id} task={task} onOpen={onOpenTask} />
-                    ))}
                     {hidden > 0 && (
                       <button
                         type="button"

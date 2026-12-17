@@ -22,7 +22,7 @@ import { openEvent, openNewEvent } from '../../state/eventDialog';
 import { useRepositories } from '../../state/repositoriesContext';
 import { reportActionError } from '../tasks/taskActions';
 import { EventChip, TaskChip } from './CalendarChip';
-import { multiDaySpans, singleDayOccurrences, singleDayTasks } from './spanItems';
+import { multiDaySpans, singleDaySpans } from './spanItems';
 import { EventContextMenu } from './EventContextMenu';
 
 /** 1 時間の高さ（px） */
@@ -95,7 +95,11 @@ export function TimeGrid({
   const live = useCalendarSettings();
   const settings = live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS;
   const occurrences = occurrencesBetween(events, first, last, settings);
-  const allDaySpans = layoutSpans(days, multiDaySpans(occurrences, tasks));
+  // 何日かにまたがる帯と、その日だけの終日のものを一緒に段へ割り当てる（空いた上の段に入る）
+  const allDaySpans = layoutSpans(days, [
+    ...multiDaySpans(occurrences, tasks),
+    ...singleDaySpans(days, occurrences, tasks, false),
+  ]);
   const allDayLanes = allDaySpans.reduce((max, span) => Math.max(max, span.lane + 1), 0);
 
   /** ポインターの位置を、列（日）の番号と 0 時からの分にする */
@@ -263,12 +267,13 @@ export function TimeGrid({
         <div className="flex w-14 shrink-0 items-start justify-end px-1.5 py-1 text-[0.6875rem] text-ink-muted">
           終日
         </div>
-        {/* 何日かにまたがる予定・タスクは 1 本の帯にし（上の段）、その日だけのものは日ごとに並べる（2026-12-17） */}
+        {/* 何日かにまたがる予定・タスクは 1 本の帯に、その日だけのものは 1 日ぶんの帯にして、空いた上の段から詰める */}
         <div
           className="grid max-h-32 flex-1 overflow-y-auto"
           style={{
             gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
-            gridTemplateRows: `repeat(${String(allDayLanes)}, auto) minmax(2rem, auto)`,
+            // 何もない週でも、終日の段の高さを少し残す
+            gridTemplateRows: `repeat(${String(allDayLanes)}, auto) minmax(${allDayLanes === 0 ? '2rem' : '0.25rem'}, auto)`,
           }}
         >
           {days.map((date, column) => (
@@ -307,27 +312,6 @@ export function TimeGrid({
                 />
               )}
             </div>
-          ))}
-          {days.map((date, column) => (
-            <ul
-              key={date}
-              aria-label={`${date} の終日`}
-              style={{ gridColumn: column + 1, gridRow: allDayLanes + 1 }}
-              className="min-w-0 space-y-0.5 p-0.5"
-            >
-              {singleDayOccurrences(occurrences, date)
-                .filter((o) => !isTimed(o))
-                .map((o) => (
-                  <li key={`${o.event.id}-${o.startDate}`}>
-                    <EventChip occurrence={o} />
-                  </li>
-                ))}
-              {singleDayTasks(tasks, date).map((task) => (
-                <li key={task.id}>
-                  <TaskChip task={task} onOpen={onOpenTask} />
-                </li>
-              ))}
-            </ul>
           ))}
         </div>
       </div>

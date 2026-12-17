@@ -213,6 +213,36 @@ test('月の表示で、祝日（休み）の名前は何日かにまたがる�
   expect(covered).toBe(false);
 });
 
+test('1 日だけの予定は、ほかの日の帯の下ではなく、空いた上の段から並ぶ', async ({ page }) => {
+  // 同じ週の中で、1 日目に 1 日だけの予定、2〜3 日目に何日かにまたがる予定を置く（週は日曜始まり）
+  const start = -new Date().getDay();
+  await openCalendar(page);
+  const create = async (title: string, from: number, to: number) => {
+    await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+    await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill(title);
+    await dialog(page).getByLabel('開始日').fill(iso(from));
+    await dialog(page).getByLabel('終了日').fill(iso(to));
+    await dialog(page).getByRole('button', { name: '保存' }).click();
+    await expect(dialog(page)).toBeHidden();
+  };
+  await create('テスト', start, start);
+  await create('出張', start + 1, start + 2);
+
+  await setView(page, '月');
+  const grid = page.getByRole('grid', { name: '月のカレンダー' });
+  const single = grid.getByRole('button', { name: /テスト\s*、/ });
+  const bar = grid.getByRole('button', { name: /出張\s*、/ }).first();
+  await expect(single).toBeVisible();
+  // 同じ段（同じ高さ）に並ぶ。前は 1 日だけの予定が帯の段の下へずれていた
+  await expect
+    .poll(async () => {
+      const a = (await single.boundingBox())?.y ?? 0;
+      const b = (await bar.boundingBox())?.y ?? 100;
+      return Math.abs(a - b) <= 1;
+    })
+    .toBe(true);
+});
+
 test('リスト：仕事のリストを作って予定を入れ、チェックを外すとカレンダーから隠れる', async ({
   page,
 }) => {
