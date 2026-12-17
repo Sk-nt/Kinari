@@ -173,7 +173,9 @@ export function FilterMenu({
         <Button
           variant={filters.length > 0 ? 'primary' : 'secondary'}
           aria-label={
-            filters.length > 0 ? `詳細なフィルター（${String(filters.length)}）` : '詳細なフィルター'
+            filters.length > 0
+              ? `詳細なフィルター（${String(filters.length)}）`
+              : '詳細なフィルター'
           }
           title="詳細なフィルター"
           className="px-2.5"

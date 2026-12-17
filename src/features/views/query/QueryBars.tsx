@@ -69,7 +69,11 @@ function QuickFilterButton({
       <Popover.Trigger asChild>
         <button
           type="button"
-          className={cx(CHIP_BASE, 'max-w-60 rounded-md px-3', selected.length > 0 ? CHIP_ON : CHIP_OFF)}
+          className={cx(
+            CHIP_BASE,
+            'max-w-60 rounded-md px-3',
+            selected.length > 0 ? CHIP_ON : CHIP_OFF,
+          )}
         >
           <span className="truncate">{text}</span>
           <ChevronDown aria-hidden="true" className="size-4 shrink-0" />

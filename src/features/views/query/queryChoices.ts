@@ -90,8 +90,5 @@ export function withQuickValues(
   const rest = filters.filter((f) => f.id !== id);
   if (values.length === 0) return rest;
   const quick = QUICK_FILTERS.find((q) => q.field === field);
-  return [
-    ...rest,
-    { id, field, operator: quick?.operator ?? 'is', value: [...values] },
-  ];
+  return [...rest, { id, field, operator: quick?.operator ?? 'is', value: [...values] }];
 }

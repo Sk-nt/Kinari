@@ -212,245 +212,246 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
     >
       {/* 入力欄だけをスクロールし、下のボタン（削除・キャンセル・保存）は小窓の下に固定する */}
       <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-1">
-      <input
-        aria-label="タイトル"
-        placeholder="タイトルを追加"
-        value={values.title}
-        autoFocus
-        autoComplete="off"
-        onChange={(event) => {
-          set({ title: event.target.value });
-        }}
-        className="min-h-11 w-full border-b border-line bg-transparent px-1 text-lg text-ink outline-none focus:border-ai"
-      />
-
-      <label className="flex items-center gap-2 text-sm text-ink">
         <input
-          type="checkbox"
-          checked={values.allDay}
+          aria-label="タイトル"
+          placeholder="タイトルを追加"
+          value={values.title}
+          autoFocus
+          autoComplete="off"
           onChange={(event) => {
-            set({ allDay: event.target.checked });
+            set({ title: event.target.value });
           }}
-          className="size-4 accent-ai"
+          className="min-h-11 w-full border-b border-line bg-transparent px-1 text-lg text-ink outline-none focus:border-ai"
         />
-        終日
-      </label>
 
-      <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2">
-        <span className={labelClass}>開始</span>
-        <input
-          type="date"
-          aria-label="開始日"
-          required
-          value={values.startDate}
-          onChange={(event) => {
-            const startDate = event.target.value;
-            // 終了日は、開始日との間隔を保つのではなく、開始日より前にならないようにだけする
-            set({
-              startDate,
-              endDate: values.endDate < startDate ? startDate : values.endDate,
-            });
-          }}
-          className={fieldClass}
-        />
-        {values.allDay ? (
-          <span />
-        ) : (
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
-            type="time"
-            aria-label="開始時刻"
-            required
-            value={values.startTime}
+            type="checkbox"
+            checked={values.allDay}
             onChange={(event) => {
-              set({ startTime: event.target.value });
+              set({ allDay: event.target.checked });
             }}
-            className={cx(fieldClass, 'w-32')}
+            className="size-4 accent-ai"
           />
-        )}
-        <span className={labelClass}>終了</span>
-        <input
-          type="date"
-          aria-label="終了日"
-          required
-          value={values.endDate}
-          onChange={(event) => {
-            set({ endDate: event.target.value });
-          }}
-          className={fieldClass}
-        />
-        {values.allDay ? (
-          <span />
-        ) : (
-          <input
-            type="time"
-            aria-label="終了時刻"
-            required
-            value={values.endTime}
-            onChange={(event) => {
-              set({ endTime: event.target.value });
-            }}
-            className={cx(fieldClass, 'w-32')}
-          />
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor={`${ids}-repeat`} className={labelClass}>
-          繰り返し
+          終日
         </label>
-        <select
-          id={`${ids}-repeat`}
-          value={values.repeat}
-          onChange={(event) => {
-            const value = event.target.value;
-            const preset = PRESETS.find((p) => p === value);
-            const kind = RULE_KINDS.find((k) => `rule:${k}` === value);
-            set({ repeat: preset ?? (kind ? `rule:${kind}` : '') });
-          }}
-          className={fieldClass}
-        >
-          <option value="">しない</option>
-          {values.startDate !== '' &&
-            PRESETS.map((preset) => (
-              <option key={preset} value={preset}>
-                {describeRecurrence(presetRecurrence(preset, values.startDate))}
-              </option>
-            ))}
-          <optgroup label="日付のルール（営業日・祝日を考える）">
-            {RULE_KINDS.map((kind) => (
-              <option key={kind} value={`rule:${kind}`}>
-                {RULE_KIND_LABELS[kind]}
-              </option>
-            ))}
-          </optgroup>
-        </select>
-        {ruleKindOf(values.repeat) !== null && (
-          <DateRuleFields
-            kind={ruleKindOf(values.repeat) ?? 'workdays'}
-            draft={values.rule}
-            startDate={values.startDate}
-            onChange={(patch) => {
-              setValues((current) => ({ ...current, rule: { ...current.rule, ...patch } }));
+
+        <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-2 gap-y-2">
+          <span className={labelClass}>開始</span>
+          <input
+            type="date"
+            aria-label="開始日"
+            required
+            value={values.startDate}
+            onChange={(event) => {
+              const startDate = event.target.value;
+              // 終了日は、開始日との間隔を保つのではなく、開始日より前にならないようにだけする
+              set({
+                startDate,
+                endDate: values.endDate < startDate ? startDate : values.endDate,
+              });
             }}
+            className={fieldClass}
           />
-        )}
-        {values.repeat !== '' && (
-          <label className="flex items-center gap-2 text-sm text-ink-muted">
-            <span className="shrink-0">終わりの日</span>
+          {values.allDay ? (
+            <span />
+          ) : (
             <input
-              type="date"
-              aria-label="繰り返しの終わりの日"
-              value={values.until}
-              min={values.startDate}
+              type="time"
+              aria-label="開始時刻"
+              required
+              value={values.startTime}
               onChange={(event) => {
-                set({ until: event.target.value });
+                set({ startTime: event.target.value });
               }}
-              className={fieldClass}
+              className={cx(fieldClass, 'w-32')}
             />
-          </label>
-        )}
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor={`${ids}-list`} className={labelClass}>
-          リスト
-        </label>
-        <select
-          id={`${ids}-list`}
-          value={values.listId}
-          onChange={(e) => {
-            set({ listId: e.target.value });
-          }}
-          className={fieldClass}
-        >
-          {lists.map((list) => (
-            <option key={list.id} value={list.id}>
-              {list.name}
-            </option>
-          ))}
-        </select>
-      </div>
-
-      <fieldset className="space-y-1.5">
-        <legend className={labelClass}>色</legend>
-        <div className="flex flex-wrap gap-2">
-          <label className="cursor-pointer" title="自動">
+          )}
+          <span className={labelClass}>終了</span>
+          <input
+            type="date"
+            aria-label="終了日"
+            required
+            value={values.endDate}
+            onChange={(event) => {
+              set({ endDate: event.target.value });
+            }}
+            className={fieldClass}
+          />
+          {values.allDay ? (
+            <span />
+          ) : (
             <input
-              type="radio"
-              name={`${ids}-color`}
-              value=""
-              checked={values.color === null}
-              onChange={() => {
-                set({ color: null });
+              type="time"
+              aria-label="終了時刻"
+              required
+              value={values.endTime}
+              onChange={(event) => {
+                set({ endTime: event.target.value });
               }}
-              aria-label={autoColor === null ? '自動' : `自動（${COLOR_STYLES[autoColor].label}）`}
-              className="peer sr-only"
+              className={cx(fieldClass, 'w-32')}
             />
-            <span
-              className={cx(
-                // 自動の色で見せる（まだ決まっていない新しい予定は、点線の丸）
-                'block size-6 rounded-full ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
-                autoColor === null
-                  ? 'border border-dashed border-ink-muted bg-paper'
-                  : COLOR_STYLES[autoColor].bar,
-              )}
-            />
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-repeat`} className={labelClass}>
+            繰り返し
           </label>
-          {COLOR_TOKENS.map((token) => (
-            <label key={token} className="cursor-pointer" title={COLOR_STYLES[token].label}>
+          <select
+            id={`${ids}-repeat`}
+            value={values.repeat}
+            onChange={(event) => {
+              const value = event.target.value;
+              const preset = PRESETS.find((p) => p === value);
+              const kind = RULE_KINDS.find((k) => `rule:${k}` === value);
+              set({ repeat: preset ?? (kind ? `rule:${kind}` : '') });
+            }}
+            className={fieldClass}
+          >
+            <option value="">しない</option>
+            {values.startDate !== '' &&
+              PRESETS.map((preset) => (
+                <option key={preset} value={preset}>
+                  {describeRecurrence(presetRecurrence(preset, values.startDate))}
+                </option>
+              ))}
+            <optgroup label="日付のルール（営業日・祝日を考える）">
+              {RULE_KINDS.map((kind) => (
+                <option key={kind} value={`rule:${kind}`}>
+                  {RULE_KIND_LABELS[kind]}
+                </option>
+              ))}
+            </optgroup>
+          </select>
+          {ruleKindOf(values.repeat) !== null && (
+            <DateRuleFields
+              kind={ruleKindOf(values.repeat) ?? 'workdays'}
+              draft={values.rule}
+              startDate={values.startDate}
+              onChange={(patch) => {
+                setValues((current) => ({ ...current, rule: { ...current.rule, ...patch } }));
+              }}
+            />
+          )}
+          {values.repeat !== '' && (
+            <label className="flex items-center gap-2 text-sm text-ink-muted">
+              <span className="shrink-0">終わりの日</span>
+              <input
+                type="date"
+                aria-label="繰り返しの終わりの日"
+                value={values.until}
+                min={values.startDate}
+                onChange={(event) => {
+                  set({ until: event.target.value });
+                }}
+                className={fieldClass}
+              />
+            </label>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-list`} className={labelClass}>
+            リスト
+          </label>
+          <select
+            id={`${ids}-list`}
+            value={values.listId}
+            onChange={(e) => {
+              set({ listId: e.target.value });
+            }}
+            className={fieldClass}
+          >
+            {lists.map((list) => (
+              <option key={list.id} value={list.id}>
+                {list.name}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <fieldset className="space-y-1.5">
+          <legend className={labelClass}>色</legend>
+          <div className="flex flex-wrap gap-2">
+            <label className="cursor-pointer" title="自動">
               <input
                 type="radio"
                 name={`${ids}-color`}
-                value={token}
-                checked={values.color === token}
+                value=""
+                checked={values.color === null}
                 onChange={() => {
-                  set({ color: token });
+                  set({ color: null });
                 }}
-                aria-label={COLOR_STYLES[token].label}
+                aria-label={
+                  autoColor === null ? '自動' : `自動（${COLOR_STYLES[autoColor].label}）`
+                }
                 className="peer sr-only"
               />
               <span
                 className={cx(
-                  // カレンダーの帯と同じ色で見せる
+                  // 自動の色で見せる（まだ決まっていない新しい予定は、点線の丸）
                   'block size-6 rounded-full ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
-                  COLOR_STYLES[token].bar,
+                  autoColor === null
+                    ? 'border border-dashed border-ink-muted bg-paper'
+                    : COLOR_STYLES[autoColor].bar,
                 )}
               />
             </label>
-          ))}
+            {COLOR_TOKENS.map((token) => (
+              <label key={token} className="cursor-pointer" title={COLOR_STYLES[token].label}>
+                <input
+                  type="radio"
+                  name={`${ids}-color`}
+                  value={token}
+                  checked={values.color === token}
+                  onChange={() => {
+                    set({ color: token });
+                  }}
+                  aria-label={COLOR_STYLES[token].label}
+                  className="peer sr-only"
+                />
+                <span
+                  className={cx(
+                    // カレンダーの帯と同じ色で見せる
+                    'block size-6 rounded-full ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
+                    COLOR_STYLES[token].bar,
+                  )}
+                />
+              </label>
+            ))}
+          </div>
+        </fieldset>
+
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-location`} className={labelClass}>
+            場所
+          </label>
+          <input
+            id={`${ids}-location`}
+            value={values.location}
+            autoComplete="off"
+            onChange={(event) => {
+              set({ location: event.target.value });
+            }}
+            className={fieldClass}
+          />
         </div>
-      </fieldset>
 
-      <div className="space-y-1.5">
-        <label htmlFor={`${ids}-location`} className={labelClass}>
-          場所
-        </label>
-        <input
-          id={`${ids}-location`}
-          value={values.location}
-          autoComplete="off"
-          onChange={(event) => {
-            set({ location: event.target.value });
-          }}
-          className={fieldClass}
-        />
-      </div>
-
-      <div className="space-y-1.5">
-        <label htmlFor={`${ids}-memo`} className={labelClass}>
-          メモ
-        </label>
-        <textarea
-          id={`${ids}-memo`}
-          value={values.memo}
-          rows={3}
-          onChange={(event) => {
-            set({ memo: event.target.value });
-          }}
-          className={cx(fieldClass, 'py-2')}
-        />
-      </div>
-
+        <div className="space-y-1.5">
+          <label htmlFor={`${ids}-memo`} className={labelClass}>
+            メモ
+          </label>
+          <textarea
+            id={`${ids}-memo`}
+            value={values.memo}
+            rows={3}
+            onChange={(event) => {
+              set({ memo: event.target.value });
+            }}
+            className={cx(fieldClass, 'py-2')}
+          />
+        </div>
       </div>
 
       {(editing?.recurrence ?? editing?.dateRule) && (
