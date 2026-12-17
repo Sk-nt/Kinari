@@ -456,6 +456,8 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   await expect(body.getByRole('img', { name: 'photo.png' })).toBeVisible();
   await fileInput.setInputFiles({ name: 'memo.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(body.locator('iframe[title="PDF「memo.pdf」"]')).toBeAttached();
+  // 2 つ目を入れても、先に入れた写真は残る（入れた直後に選ばれている写真を置き換えない）
+  await expect(body.getByRole('img', { name: 'photo.png' })).toBeVisible();
   await expect(body.getByRole('link', { name: '「memo.pdf」を開く' })).toBeVisible();
 
   // 写真を選ぶと大きさのボタンが出る（はじめは全幅）。選んだ大きさに変わる
@@ -495,7 +497,8 @@ test('ノートをピン留めすると一覧の先頭に出て、ノートの�
   const main = page.getByRole('main');
   for (const title of ['古いメモ', '新しいメモ']) {
     await openAllNotes();
-    await main.getByRole('button', { name: '新しいノート' }).click();
+    // ノートがないときは中央にも同じボタンが出るので、右上の丸いボタンを押す
+    await main.getByRole('button', { name: '新しいノート' }).first().click();
     await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
     await page.keyboard.type(title);
     await page.keyboard.press('Enter');
@@ -510,7 +513,7 @@ test('ノートをピン留めすると一覧の先頭に出て、ノートの�
   await page.getByRole('menuitem', { name: 'ピン留め', exact: true }).click();
   await expect(page.getByText('「古いメモ」をピン留めしました')).toBeVisible();
   await expect(cards).toHaveText([/^古いメモ/, /^新しいメモ/]);
-  await expect(list.getByRole('link', { name: /^古いメモ、ピン留め/ })).toBeVisible();
+  await expect(list.getByRole('link', { name: /^古いメモ\s*、ピン留め/ })).toBeVisible();
   await expectAccessible(page, 'ピン留めしたノートの一覧');
 
   // ノートの設定からも外せる
