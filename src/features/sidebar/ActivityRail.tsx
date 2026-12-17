@@ -16,12 +16,13 @@ import { openShortcuts } from '../../state/shortcutsStore';
 import { setPaletteOpen } from '../../state/paletteStore';
 import type { AppArea } from './area';
 import { LogoMark } from './LogoMark';
-import { useLastPage } from '../../state/lastPlaces';
+import { useLastPage, type PlaceArea } from '../../state/lastPlaces';
 
 /** 左のアイコンの列（24px）だけは線を 2px にする（ほかは icons.ts の 1.5px） */
 const RAIL_STROKE = 2;
 
-const AREAS: readonly { area: AppArea; to: string; label: string; icon: ReactNode }[] = [
+// アイコンで切り替える種類（設定はここに置かないので、前回のページを覚える種類と同じ）
+const AREAS: readonly { area: PlaceArea; to: string; label: string; icon: ReactNode }[] = [
   { area: 'tasks', to: '/', label: 'タスク', icon: <CheckSquare strokeWidth={RAIL_STROKE} /> },
   { area: 'notes', to: '/notes', label: 'ノート', icon: <Notebook strokeWidth={RAIL_STROKE} /> },
   {
@@ -55,7 +56,7 @@ export function ActivityRail({
   onNavigate: (() => void) | undefined;
 }) {
   const panelOpen = useSidePanelOpen();
-  const lastPages = {
+  const lastPages: Record<PlaceArea, string | undefined> = {
     tasks: useLastPage('tasks'),
     notes: useLastPage('notes'),
     calendar: useLastPage('calendar'),
