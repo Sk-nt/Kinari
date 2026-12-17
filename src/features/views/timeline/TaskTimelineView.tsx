@@ -75,8 +75,6 @@ const RANGE_LABELS: Record<TimelineRange, string> = {
   month: '1か月',
 };
 const LABEL_WIDTH = 10;
-/** 帯の幅がこれ（px）より狭いと、タイトルを帯の右に出す */
-const NARROW_BAR_WIDTH = 56;
 
 type DragKind = 'move' | 'start' | 'end';
 
@@ -237,22 +235,6 @@ function TaskBar({
     id: `move:${task.id}`,
     attributes: { roleDescription: '移動できる予定' },
   });
-  // 帯の実際の幅を見て、タイトルが入らないほど狭いときだけ帯の右に出す
-  const barRef = useRef<HTMLDivElement | null>(null);
-  const [labelOutside, setLabelOutside] = useState(false);
-  useEffect(() => {
-    const bar = barRef.current;
-    if (!bar) return;
-    const update = () => {
-      setLabelOutside(bar.offsetWidth < NARROW_BAR_WIDTH);
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(bar);
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
   return (
     <TaskContextMenu task={task}>
       <div
@@ -281,11 +263,9 @@ function TaskBar({
         )}
       >
         <div
-          ref={(node) => {
-            setNodeRef(node);
-            barRef.current = node;
-          }}
+          ref={setNodeRef}
           data-task-opener={task.id}
+          title={displayTitle(task)}
           {...attributes}
           {...listeners}
           aria-describedby={hintId}
@@ -300,17 +280,9 @@ function TaskBar({
             isDragging && 'opacity-40',
           )}
         >
-          <span className={labelOutside ? 'sr-only' : 'truncate'}>{displayTitle(task)}</span>
+          <span className="truncate">{displayTitle(task)}</span>
           <span className="sr-only">（{spanLabel(task)}）</span>
         </div>
-        {labelOutside && (
-          <span
-            aria-hidden="true"
-            className="pointer-events-none absolute top-0 left-full z-10 ml-1 flex h-6 items-center rounded bg-paper-raised/90 px-1 text-xs whitespace-nowrap text-ink"
-          >
-            {displayTitle(task)}
-          </span>
-        )}
         {!segment.continuesBefore && <ResizeHandle task={task} edge="start" onNudge={onNudge} />}
         {!segment.continuesAfter && <ResizeHandle task={task} edge="end" onNudge={onNudge} />}
       </div>
@@ -961,7 +933,7 @@ function ScrollTimeline({
               );
               const style: CSSProperties = {
                 gridTemplateColumns: gridColumns,
-                gridTemplateRows: `repeat(${String(lanes)}, 1.75rem) minmax(0.5rem, 1fr)`,
+                gridTemplateRows: `repeat(${String(lanes)}, minmax(1.75rem, auto))`,
               };
               return (
                 <div

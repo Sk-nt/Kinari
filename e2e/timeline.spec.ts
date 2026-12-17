@@ -72,6 +72,26 @@ test.beforeEach(async ({ page }) => {
   await expect(timeline(page)).toBeVisible();
 });
 
+test('隣り合う日のタイトルが重ならず、同日の件数に合わせて行が広がる', async ({ page }) => {
+  const crowdedDate = iso(delta);
+  const nextDate = iso(delta + 1);
+  const crowdedTitles = ['同日の用事1', '同日の用事2', '同日の用事3', '同日の用事4'];
+
+  await page.getByRole('button', { name: '1か月', exact: true }).click();
+  for (const title of crowdedTitles) await addTask(page, title, crowdedDate);
+  await addTask(page, '隣の日の用事', nextDate);
+
+  const projectless = row(page, 'プロジェクトなし');
+  for (const title of ['同日の用事1', '隣の日の用事']) {
+    const bar = projectless.getByRole('button', { name: new RegExp(`^${title}`) });
+    await expect(bar.locator('span').first()).toBeVisible();
+    await expect(bar).toHaveAttribute('title', title);
+  }
+
+  const bounds = await projectless.boundingBox();
+  expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(crowdedTitles.length * 28);
+});
+
 test('タブはボード・カレンダー・タイムラインの順で、プロジェクトごとの行に帯が出る', async ({
   page,
 }) => {
