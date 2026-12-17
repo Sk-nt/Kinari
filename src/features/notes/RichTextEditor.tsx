@@ -1,5 +1,6 @@
 import * as Popover from '@radix-ui/react-popover';
 import TextAlign from '@tiptap/extension-text-align';
+import { NodeSelection } from '@tiptap/pm/state';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -142,11 +143,14 @@ function EditorBody({
         const added = await add(file);
         const current = editorRef.current;
         if (added === null || !current) continue;
-        current
-          .chain()
-          .focus()
-          .insertContent({ type: 'noteFile', attrs: { ...added } })
-          .run();
+        const content = { type: 'noteFile', attrs: { ...added } };
+        const { selection } = current.state;
+        // 写真・PDF を選んでいるとき（入れた直後もそう）は置き換えず、そのすぐ後ろに入れる
+        if (selection instanceof NodeSelection) {
+          current.chain().focus().insertContentAt(selection.to, content).run();
+        } else {
+          current.chain().focus().insertContent(content).run();
+        }
       }
     })();
   }, []);
