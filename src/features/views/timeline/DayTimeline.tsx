@@ -192,38 +192,49 @@ export function DayTimeline({
               />
             )}
             <ul aria-label="時刻のあるタスク">
-              {blocks.map((block) => (
-                <li
-                  key={block.task.id}
-                  style={{
-                    top: (block.start / 60) * HOUR_HEIGHT,
-                    height: Math.max(20, ((block.end - block.start) / 60) * HOUR_HEIGHT - 2),
-                    left: `calc(${String((block.lane / block.lanes) * 100)}% + 2px)`,
-                    width: `calc(${String(100 / block.lanes)}% - 4px)`,
-                  }}
-                  className="absolute z-10"
-                >
-                  <TaskContextMenu task={block.task}>
-                    <button
-                      type="button"
-                      data-task-opener={block.task.id}
-                      onClick={() => {
-                        onOpen(block.task.id);
-                      }}
-                      className={cx(
-                        'flex size-full flex-col items-start overflow-hidden rounded px-2 py-0.5 text-left text-xs',
-                        COLOR_STYLES[taskColor(block.task)].bar,
-                        isTaskDone(block.task, statuses) && 'line-through opacity-60',
-                      )}
-                    >
-                      <span className="truncate font-medium">{displayTitle(block.task)}</span>
-                      <span className="tabular-nums opacity-80">
-                        {`${clock(block.start)}〜${clock(block.end)}`}
-                      </span>
-                    </button>
-                  </TaskContextMenu>
-                </li>
-              ))}
+              {blocks.map((block) => {
+                const height = Math.max(20, ((block.end - block.start) / 60) * HOUR_HEIGHT - 2);
+                const title = displayTitle(block.task);
+                const time = `${clock(block.start)}〜${clock(block.end)}`;
+                return (
+                  <li
+                    key={block.task.id}
+                    style={{
+                      top: (block.start / 60) * HOUR_HEIGHT,
+                      height,
+                      left: `calc(${String((block.lane / block.lanes) * 100)}% + 2px)`,
+                      width: `calc(${String(100 / block.lanes)}% - 4px)`,
+                    }}
+                    className="absolute z-10"
+                  >
+                    <TaskContextMenu task={block.task}>
+                      <button
+                        type="button"
+                        data-task-opener={block.task.id}
+                        aria-label={`${title}、${time}`}
+                        title={`${title} ${time}`}
+                        onClick={() => {
+                          onOpen(block.task.id);
+                        }}
+                        className={cx(
+                          'flex size-full min-w-0 flex-col items-start overflow-hidden rounded px-2 py-0.5 text-left text-xs',
+                          COLOR_STYLES[taskColor(block.task)].bar,
+                          isTaskDone(block.task, statuses) && 'line-through opacity-60',
+                        )}
+                      >
+                        <span className="block h-4 w-full min-w-0 shrink-0 truncate font-medium">
+                          {title}
+                        </span>
+                        {height >= 36 && (
+                          <span className="h-4 w-full min-w-0 shrink-0 truncate tabular-nums opacity-80">
+                            {time}
+                          </span>
+                        )}
+                      </button>
+                    </TaskContextMenu>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>

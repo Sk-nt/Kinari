@@ -152,6 +152,28 @@ test('1 日は時間ごとに縦に並び、時刻のないタスクは「終日
   ).toHaveValue('見積もり');
 });
 
+test('日表示では短い時刻付きタスクにもタスク名が表示される', async ({ page }) => {
+  await page.getByRole('button', { name: '日', exact: true }).click();
+  const region = timeline(page);
+  await region.getByRole('button', { name: '見積もり' }).click();
+
+  const panel = page.getByRole('dialog');
+  await panel.getByLabel('開始日', { exact: true }).fill(iso(0));
+  await panel.getByLabel('開始日の時刻').fill('09:00');
+  await panel.getByLabel('期日の時刻').fill('09:30');
+  await panel.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(panel).toBeHidden();
+
+  const task = region.getByRole('list', { name: '時刻のあるタスク' }).getByRole('button', {
+    name: /見積もり/,
+  });
+  await task.scrollIntoViewIfNeeded();
+  const title = task.locator('span').first();
+  await expect(title).toBeVisible();
+  const bounds = await title.boundingBox();
+  expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(16);
+});
+
 test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({
   page,
 }) => {
