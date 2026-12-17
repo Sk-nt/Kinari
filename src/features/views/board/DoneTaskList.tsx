@@ -117,7 +117,7 @@ export function DoneTaskList() {
         </ul>
       ) : (
         <p className="px-3 py-3 text-sm text-ink-muted">
-          {ready ? '完了したタスクはまだありません。' : '読み込んでいます…'}
+          {ready ? '完了したものはまだありません。' : '読み込んでいます…'}
         </p>
       )}
     </section>

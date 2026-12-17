@@ -93,7 +93,7 @@ export function NoteFileView({ node, selected }: ReactNodeViewProps) {
                 href={pdfUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 rounded px-1.5 text-xs text-ai underline underline-offset-2"
+                className="inline-flex min-h-6 shrink-0 items-center rounded px-1.5 text-xs text-ai underline underline-offset-2"
               >
                 {`「${stored.file.name}」を開く`}
               </a>

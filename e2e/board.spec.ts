@@ -295,7 +295,7 @@ test('カードを押すと選択の枠が付き、完了したタスクは下�
 
   // 完了にすると、ボードから消えて下の「完了したタスク」に出る
   const done = page.getByRole('region', { name: /^完了したタスク/ });
-  await expect(done.getByText('完了したタスクはまだありません。')).toBeVisible();
+  await expect(done.getByText('完了したものはまだありません。')).toBeVisible();
   await page.getByRole('checkbox', { name: '「終えるカード」を完了にする' }).click();
   await expect(card(page, '終えるカード')).toHaveCount(0);
   await expect(done.getByRole('button', { name: /^終えるカード/ })).toBeVisible();
@@ -303,5 +303,5 @@ test('カードを押すと選択の枠が付き、完了したタスクは下�
   // 一覧のチェックを外すと、ボードに戻る
   await done.getByRole('checkbox', { name: '「終えるカード」を未完了に戻す' }).click();
   await expect(card(page, '終えるカード')).toBeVisible();
-  await expect(done.getByText('完了したタスクはまだありません。')).toBeVisible();
+  await expect(done.getByText('完了したものはまだありません。')).toBeVisible();
 });
