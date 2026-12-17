@@ -431,6 +431,11 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   );
   await expect(settings.getByText('旅行の計画のページ')).toBeVisible();
 
+  // パンくずリスト：すべてのノート › 旅行の計画 › 持ち物
+  const crumbs = page.getByRole('navigation', { name: 'パンくずリスト' });
+  await expect(crumbs.getByRole('link')).toHaveText(['すべてのノート', '旅行の計画']);
+  await expect(crumbs.getByText('持ち物', { exact: true })).toHaveAttribute('aria-current', 'page');
+
   // 写真と PDF を入れる（ボタンから選ぶのと同じ）
   const fileInput = page.getByLabel('写真・PDF を選ぶ');
   await fileInput.setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PNG });
@@ -442,11 +447,8 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   // PDF の表示枠の中は Chrome 自身の PDF 表示なので、検査しない（枠の名前は上で確かめた）
   await expectAccessible(page, 'ページと写真・PDF のあるノート', 'iframe');
 
-  // ページはノートの一覧には出さない
-  await settings
-    .getByRole('link', { name: /^旅行の計画/ })
-    .first()
-    .click();
+  // 左上の矢印で閉じると、ページは親のノートへ戻る
+  await page.getByRole('link', { name: 'ノートを閉じる' }).click();
   await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toHaveValue('旅行の計画');
   await page
     .getByRole('navigation', { name: 'メインメニュー' })

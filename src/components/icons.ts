@@ -4,6 +4,7 @@ import {
   ArchiveArrowUp as LuArchiveArrowUp,
   ArrowDown as LuArrowDown,
   ArrowDownUp as LuArrowDownUp,
+  ArrowLeft as LuArrowLeft,
   ArrowRight as LuArrowRight,
   ArrowUp as LuArrowUp,
   BookOpen as LuBookOpen,
@@ -104,6 +105,7 @@ export const ArrowCounterClockwiseIcon = /*#__PURE__*/ icon(
 );
 export const ArrowDownIcon = /*#__PURE__*/ icon(LuArrowDown, 'ArrowDownIcon');
 export const ArrowElbowLeftUpIcon = /*#__PURE__*/ icon(LuCornerLeftUp, 'ArrowElbowLeftUpIcon');
+export const ArrowLeftIcon = /*#__PURE__*/ icon(LuArrowLeft, 'ArrowLeftIcon');
 export const ArrowRightIcon = /*#__PURE__*/ icon(LuArrowRight, 'ArrowRightIcon');
 export const ArrowSquareOutIcon = /*#__PURE__*/ icon(
   LuSquareArrowUpRightExit,

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
+  ArrowLeftIcon as ArrowLeft,
   NoteIcon as Notebook,
   SidebarSimpleIcon as SidebarSimple,
   TrashIcon as Trash2,
@@ -109,6 +110,12 @@ function NoteEditor({
   const parent = note.parentId == null ? undefined : notes.find((n) => n.id === note.parentId);
   const root = parent ?? note;
   const path = root.folderId === null ? [] : folderPath(root.folderId, folders);
+  // 閉じると一つ上へ戻る（ページなら親のノート、ノートなら入っているフォルダ・すべてのノート）
+  const closeTo = parent
+    ? `/notes/${parent.id}`
+    : root.folderId === null
+      ? '/notes'
+      : `/notes/folders/${root.folderId}`;
 
   /** 写真・PDF を保存する。大きな PDF はこの端末だけに置き、そのことを知らせる */
   async function addFile(file: File): Promise<AddedFile | null> {
@@ -148,6 +155,14 @@ function NoteEditor({
     <div className="flex h-full">
       {/* タイトルは、画面上部のバーの左側（検索窓の反対側）に出す */}
       <HeaderSlot>
+        <Link
+          to={closeTo}
+          aria-label="ノートを閉じる"
+          title={parent ? `閉じて「${noteTitle(parent)}」へ戻る` : '閉じて一覧へ戻る'}
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+        >
+          <ArrowLeft aria-hidden="true" className="size-5" />
+        </Link>
         <TitleInput
           note={note}
           autoFocus={focusTitle}
@@ -173,7 +188,39 @@ function NoteEditor({
       <h1 className="sr-only">{note.title.trim() === '' ? '無題のノート' : note.title}</h1>
 
       {/* 本文は画面いっぱいに広げ、長いときは本文の中だけをスクロールする */}
-      <div className="flex min-w-0 flex-1 flex-col p-3 sm:p-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
+        {/* パンくずリスト：すべてのノート › フォルダ › 親のノート › このノート（2026-12-17 の依頼） */}
+        <nav aria-label="パンくずリスト" className="min-w-0 text-xs text-ink-muted">
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+            <li>
+              <Link to="/notes" className="hover:text-ink hover:underline">
+                すべてのノート
+              </Link>
+            </li>
+            {path.map((folder) => (
+              <li key={folder.id} className="flex items-center gap-1.5">
+                <span aria-hidden="true">›</span>
+                <Link to={`/notes/folders/${folder.id}`} className="hover:text-ink hover:underline">
+                  {folder.name}
+                </Link>
+              </li>
+            ))}
+            {parent && (
+              <li className="flex items-center gap-1.5">
+                <span aria-hidden="true">›</span>
+                <Link to={`/notes/${parent.id}`} className="hover:text-ink hover:underline">
+                  {noteTitle(parent)}
+                </Link>
+              </li>
+            )}
+            <li className="flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true">›</span>
+              <span aria-current="page" className="truncate font-medium text-ink">
+                {noteTitle(note)}
+              </span>
+            </li>
+          </ol>
+        </nav>
         <RichTextEditor
           initial={note.body}
           label="本文"

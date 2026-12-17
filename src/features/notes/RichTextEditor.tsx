@@ -4,6 +4,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/r
 import StarterKit from '@tiptap/starter-kit';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
+  ArrowUpIcon as ArrowUp,
   ListBulletsIcon as ListBullets,
   PaperclipIcon as Paperclip,
   ListNumbersIcon as ListNumbers,
@@ -15,12 +16,15 @@ import {
   TextUnderlineIcon as TextUnderline,
 } from '../../components/icons';
 import { isHtmlBody } from '../../domain/notes';
+import { ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { cx } from '../../lib/cx';
 import { reportActionError } from '../tasks/taskActions';
 import { markdownToEditorHtml } from './markdownToHtml';
 import { NoteFileNode } from './noteFileNode';
 
 /** 入力が止まってから保存するまでの時間 */
+/** これより下へスクロールしたら「先頭へ戻る」を出す（px） */
+const SCROLL_TOP_THRESHOLD = 300;
 const SAVE_DELAY_MS = 600;
 
 /**
@@ -121,6 +125,9 @@ function EditorBody({
     addFileRef.current = onAddFile;
   });
   const editorRef = useRef<Editor | null>(null);
+  // 本文を下へスクロールしたら、右下に「先頭へ戻る」を出す（2026-12-17 の依頼）
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
 
   /** 写真・PDF を保存して、カーソルの位置に入れる（貼り付け・ドロップ・ボタンから） */
   const insertFiles = useCallback((files: readonly File[]) => {
@@ -205,9 +212,30 @@ function EditorBody({
 
   return (
     // 与えられた高さいっぱいに広げ、本文が長いときは書式のボタンを残したまま本文の中だけをスクロールする
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-paper-raised focus-within:border-ai">
+    <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border border-line bg-paper-raised focus-within:border-ai">
       <Toolbar editor={editor} onInsertFiles={onAddFile ? insertFiles : undefined} />
-      <EditorContent editor={editor} className="min-h-0 flex-1 overflow-y-auto" />
+      <div
+        ref={scrollRef}
+        onScroll={(event) => {
+          setScrolled(event.currentTarget.scrollTop > SCROLL_TOP_THRESHOLD);
+        }}
+        className="min-h-0 flex-1 overflow-y-auto"
+      >
+        <EditorContent editor={editor} className="h-full" />
+      </div>
+      {scrolled && (
+        <button
+          type="button"
+          aria-label="本文の先頭へ戻る"
+          title="先頭へ戻る"
+          onClick={() => {
+            scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          className={cx(ACCENT_ROUND_BUTTON_CLASS, 'absolute right-4 bottom-4 size-10 shadow-md')}
+        >
+          <ArrowUp aria-hidden="true" />
+        </button>
+      )}
     </div>
   );
 }
