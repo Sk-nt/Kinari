@@ -43,11 +43,13 @@ export function childFolders(parentId: ID | null, folders: readonly NoteFolder[]
   return sortByOrder(folders.filter((folder) => folder.parentId === parentId));
 }
 
-/** 更新が新しい順 */
+/** ピン留めしたノートが先、その中は更新が新しい順 */
 export function sortNotes(notes: readonly Note[]): Note[] {
-  return [...notes].sort((a, b) =>
-    a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0,
-  );
+  return [...notes].sort((a, b) => {
+    const pinned = Number(b.pinned === true) - Number(a.pinned === true);
+    if (pinned !== 0) return pinned;
+    return a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0;
+  });
 }
 
 /** そのタスクを紐づけたノート（更新が新しい順） */

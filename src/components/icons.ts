@@ -35,7 +35,7 @@ import {
   Inbox as LuInbox,
   Italic as LuItalic,
   Keyboard as LuKeyboard,
-  LayoutDashboard as LuLayoutDashboard,
+  LayoutGrid as LuLayoutGrid,
   LetterB as LuLetterB,
   List as LuList,
   ListOrdered as LuListOrdered,
@@ -49,8 +49,9 @@ import {
   Paperclip as LuPaperclip,
   PartyPopper as LuPartyPopper,
   Pencil as LuPencil,
+  Pin as LuPin,
+  PinOff as LuPinOff,
   Plus as LuPlus,
-  RefreshCw as LuRefreshCw,
   Repeat as LuRepeat,
   RotateCcw as LuRotateCcw,
   Search as LuSearch,
@@ -62,12 +63,16 @@ import {
   Sparkles as LuSparkles,
   Sun as LuSun,
   Tag as LuTag,
+  TextAlignCenter as LuTextAlignCenter,
+  TextAlignEnd as LuTextAlignEnd,
+  TextAlignStart as LuTextAlignStart,
   TextQuote as LuTextQuote,
   Trash as LuTrash,
   Type as LuType,
   Underline as LuUnderline,
   Undo2 as LuUndo2,
   Upload as LuUpload,
+  UserRound as LuUserRound,
   X as LuX,
   type LucideIcon,
   type LucideProps,
@@ -122,7 +127,7 @@ export const CalendarDotsIcon = /*#__PURE__*/ icon(LuCalendarDays, 'CalendarDots
 export const CalendarPlusIcon = /*#__PURE__*/ icon(LuCalendarPlus, 'CalendarPlusIcon');
 export const CalendarXIcon = /*#__PURE__*/ icon(LuCalendarX, 'CalendarXIcon');
 /** ボードのタブ */
-export const CardsIcon = /*#__PURE__*/ icon(LuLayoutDashboard, 'CardsIcon');
+export const CardsIcon = /*#__PURE__*/ icon(LuLayoutGrid, 'CardsIcon');
 export const CaretDownIcon = /*#__PURE__*/ icon(LuChevronDown, 'CaretDownIcon');
 export const CaretLeftIcon = /*#__PURE__*/ icon(LuChevronLeft, 'CaretLeftIcon');
 export const CaretRightIcon = /*#__PURE__*/ icon(LuChevronRight, 'CaretRightIcon');
@@ -159,9 +164,11 @@ export const NoteIcon = /*#__PURE__*/ icon(LuBookOpen, 'NoteIcon');
 export const NotebookIcon = /*#__PURE__*/ icon(LuBookOpen, 'NotebookIcon');
 export const EyeIcon = /*#__PURE__*/ icon(LuEye, 'EyeIcon');
 export const EyeOffIcon = /*#__PURE__*/ icon(LuEyeOff, 'EyeOffIcon');
-export const SyncIcon = /*#__PURE__*/ icon(LuRefreshCw, 'SyncIcon');
 export const FunctionIcon = /*#__PURE__*/ icon(LuSquareFunction, 'FunctionIcon');
 export const TagIcon = /*#__PURE__*/ icon(LuTag, 'TagIcon');
+export const UserRoundIcon = /*#__PURE__*/ icon(LuUserRound, 'UserRoundIcon');
+export const PinIcon = /*#__PURE__*/ icon(LuPin, 'PinIcon');
+export const PinOffIcon = /*#__PURE__*/ icon(LuPinOff, 'PinOffIcon');
 export const PencilSimpleIcon = /*#__PURE__*/ icon(LuPencil, 'PencilSimpleIcon');
 export const PlusIcon = /*#__PURE__*/ icon(LuPlus, 'PlusIcon');
 export const QuotesIcon = /*#__PURE__*/ icon(LuTextQuote, 'QuotesIcon');
@@ -170,6 +177,9 @@ export const SidebarSimpleIcon = /*#__PURE__*/ icon(LuPanelLeft, 'SidebarSimpleI
 /** 色の「自動」 */
 export const SparklesIcon = /*#__PURE__*/ icon(LuSparkles, 'SparklesIcon');
 export const SunIcon = /*#__PURE__*/ icon(LuSun, 'SunIcon');
+export const TextAlignCenterIcon = /*#__PURE__*/ icon(LuTextAlignCenter, 'TextAlignCenterIcon');
+export const TextAlignLeftIcon = /*#__PURE__*/ icon(LuTextAlignStart, 'TextAlignLeftIcon');
+export const TextAlignRightIcon = /*#__PURE__*/ icon(LuTextAlignEnd, 'TextAlignRightIcon');
 /** 文字色ボタン（下の色の線は別に描く） */
 export const TextAIcon = /*#__PURE__*/ icon(LuType, 'TextAIcon');
 export const TextBIcon = /*#__PURE__*/ icon(LuLetterB, 'TextBIcon');

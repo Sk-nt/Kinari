@@ -132,10 +132,11 @@ export type NotePatch = Partial<{
   body: string;
   folderId: ID | null;
   taskIds: ID[];
+  pinned: boolean;
 }>;
 
 export interface NoteRepository {
-  /** 更新が新しい順 */
+  /** ピン留めしたものが先、その中は更新が新しい順 */
   list(): Promise<Note[]>;
   get(id: ID): Promise<Note | undefined>;
   create(input: NoteInput): Promise<Note>;

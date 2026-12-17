@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeftIcon as ArrowLeft,
   NoteIcon as Notebook,
+  PinIcon as Pin,
   SidebarSimpleIcon as SidebarSimple,
   TrashIcon as Trash2,
   XIcon as X,
@@ -17,6 +18,7 @@ import { cx } from '../../lib/cx';
 import { formatUpdatedAt } from '../../features/notes/format';
 import { FolderPicker } from '../../features/notes/FolderPicker';
 import RichTextEditor, { type AddedFile } from '../../features/notes/RichTextEditor';
+import { toggleNotePinned } from '../../features/notes/noteActions';
 import { prepareNoteFile } from '../../features/notes/noteFiles';
 import { NotePages } from '../../features/notes/NotePages';
 import { reportActionError } from '../../features/tasks/taskActions';
@@ -257,6 +259,20 @@ function NoteEditor({
               </Button>
             </div>
           )}
+          {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ */}
+          {!parent && (
+            <Button
+              aria-pressed={note.pinned === true}
+              onClick={() => {
+                toggleNotePinned(repositories, note);
+              }}
+              className={cx(note.pinned === true && 'border-ai bg-ai-soft text-ink')}
+            >
+              <Pin aria-hidden="true" className="size-4" />
+              一覧の先頭にピン留め
+            </Button>
+          )}
+
           <section aria-labelledby="note-place-heading" className="space-y-2">
             <h2 id="note-place-heading" className="text-sm font-medium text-ink">
               フォルダ

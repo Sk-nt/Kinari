@@ -10,6 +10,7 @@ import {
   notesForTask,
   pagesOf,
   rootNoteOf,
+  sortNotes,
   topLevelNotes,
 } from './notes';
 import type { Note, NoteFolder } from './types';
@@ -75,6 +76,15 @@ describe('ノート', () => {
       note('新しい', { taskIds: ['t1', 't2'], updatedAt: '2026-12-05T00:00:00.000Z' }),
     ];
     expect(notesForTask(notes, 't1').map((n) => n.id)).toEqual(['新しい', '古い']);
+  });
+  it('ピン留めしたノートを先に、その中は更新が新しい順に並べる', () => {
+    const notes = [
+      note('新しい', { updatedAt: '2026-12-05T00:00:00.000Z' }),
+      note('ピン・古い', { pinned: true, updatedAt: '2026-12-01T00:00:00.000Z' }),
+      note('ピン・新しい', { pinned: true, updatedAt: '2026-12-03T00:00:00.000Z' }),
+      note('外した', { pinned: false, updatedAt: '2026-12-04T00:00:00.000Z' }),
+    ];
+    expect(sortNotes(notes).map((n) => n.id)).toEqual(['ピン・新しい', 'ピン・古い', '新しい', '外した']);
   });
 });
 

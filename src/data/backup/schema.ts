@@ -112,6 +112,7 @@ const noteSchema = z.object({
   createdAt: timestamp,
   updatedAt: timestamp,
   parentId: id.nullable().optional(),
+  pinned: z.boolean().optional(),
 });
 
 const noteFileSchema = z.object({

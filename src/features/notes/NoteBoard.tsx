@@ -33,6 +33,8 @@ import {
   CaretRightIcon as ChevronRight,
   FolderSimpleIcon as Folder,
   PencilSimpleIcon as PencilSimple,
+  PinIcon as Pin,
+  PinOffIcon as PinOff,
   PlusIcon as Plus,
   TrashIcon as Trash2,
   XIcon as X,
@@ -56,7 +58,7 @@ import {
 import { FolderNameDialog } from './FolderNameDialog';
 import { FolderPicker } from './FolderPicker';
 import { excerpt, formatUpdatedAt } from './format';
-import { createNoteAndOpen } from './noteActions';
+import { createNoteAndOpen, toggleNotePinned } from './noteActions';
 
 const FOLDER_PREFIX = 'folder:';
 /** 四角で囲む選択を、ただのクリックと区別するための動きの量（px） */
@@ -847,6 +849,24 @@ export function NoteBoard({
                                     <PencilSimple aria-hidden="true" className="size-4" />
                                     名前を変更
                                   </ContextMenu.Item>
+                                  <ContextMenu.Item
+                                    onSelect={() => {
+                                      toggleNotePinned(repositories, note);
+                                    }}
+                                    className={MENU_ITEM_CLASS}
+                                  >
+                                    {note.pinned === true ? (
+                                      <>
+                                        <PinOff aria-hidden="true" className="size-4" />
+                                        ピン留めを外す
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Pin aria-hidden="true" className="size-4" />
+                                        ピン留め
+                                      </>
+                                    )}
+                                  </ContextMenu.Item>
                                   <ContextMenu.Sub>
                                     <ContextMenu.SubTrigger className={MENU_ITEM_CLASS}>
                                       <Folder aria-hidden="true" className="size-4" />
@@ -1052,7 +1072,14 @@ const NoteCardFace = memo(function NoteCardFace({ note }: { note: Note }) {
   const text = useMemo(() => excerpt(note.body, 240), [note.body]);
   return (
     <>
-      <span className="line-clamp-2 text-sm font-medium text-ink">{noteTitle(note)}</span>
+      <span className="line-clamp-2 text-sm font-medium text-ink">
+        {note.pinned === true && (
+          <Pin aria-hidden="true" className="mr-1 inline size-3.5 -translate-y-px text-ai" />
+        )}
+        {noteTitle(note)}
+        {/* 見た目はピンの印。読み上げでは、タイトルのあとに伝える */}
+        {note.pinned === true && <span className="sr-only">、ピン留め</span>}
+      </span>
       <span className="line-clamp-8 flex-1 text-xs leading-relaxed text-ink-muted">{text}</span>
       <span className="flex flex-wrap gap-x-2 gap-y-0.5 text-xs text-ink-muted">
         <span>{`更新 ${formatUpdatedAt(note.updatedAt)}`}</span>
