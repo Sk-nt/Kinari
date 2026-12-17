@@ -120,7 +120,6 @@ export function MonthGrid({
                   <div
                     key={date}
                     role="gridcell"
-                    aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日${holiday === null ? '' : ` ${holiday}`}`}
                     onClick={() => {
                       openNewEvent({
                         allDay: true,
@@ -135,7 +134,11 @@ export function MonthGrid({
                       day.getMonth() !== month && 'bg-paper-sunken/40',
                     )}
                   >
+                    {/* マスの名前は中身の文字から決まる（見えている文字と食い違わないよう aria-label は付けない）。
+                        先頭で「12月17日」と読み、見た目の日付の数字は読まない */}
+                    <span className="sr-only">{`${String(day.getMonth() + 1)}月${String(day.getDate())}日`}</span>
                     <span
+                      aria-hidden="true"
                       className={cx(
                         'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
                         date === today
