@@ -1,6 +1,6 @@
-/** 条件があるときの、フィルター・並び替えのボタンの右端の「解除」（×）。左のボタンとつなげて 1 つに見せる */
-export const CLEAR_BUTTON_CLASS =
-  'inline-flex min-h-9 items-center justify-center rounded-r-md border-l border-on-ai-fill/30 bg-ai-fill px-2 text-on-ai-fill transition-colors hover:bg-ai-fill-hover';
+/** 行の右端の「解除」（×）。フィルター・並び替えをまとめて外す */
+export const CLEAR_ROW_BUTTON_CLASS =
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink';
 
 /** 条件の設定の欄を閉じる（×）。欄の右上に置く */
 export const CLOSE_BUTTON_CLASS =

@@ -15,9 +15,7 @@ import {
   isRelativeDate,
   isValuelessOperator,
 } from '../../../domain/query';
-import { sortByOrder } from '../../../domain/order';
 import {
-  PRIORITIES,
   type FilterCondition,
   type FilterOperator,
   type FilterValue,
@@ -27,13 +25,8 @@ import {
   type TaskField,
 } from '../../../domain/types';
 import { createId } from '../../../lib/id';
-import { PRIORITY_LABELS } from '../../tasks/labels';
-import { cx } from '../../../lib/cx';
-import {
-  CLEAR_BUTTON_CLASS,
-  CLOSE_BUTTON_CLASS,
-  REMOVE_ROW_BUTTON_CLASS,
-} from './queryButtonClasses';
+import { CLOSE_BUTTON_CLASS, REMOVE_ROW_BUTTON_CLASS } from './queryButtonClasses';
+import { choicesFor } from './queryChoices';
 import { OPERATOR_LABELS, QUERY_FIELDS, RELATIVE_DATE_LABELS } from './queryLabels';
 
 const controlClass = 'min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink';
@@ -54,39 +47,6 @@ function defaultValue(field: TaskField, operator: FilterOperator): FilterValue {
 function newCondition(field: TaskField = 'title'): FilterCondition {
   const operator = OPERATORS_BY_KIND[FIELD_KINDS[field]][0] ?? 'is';
   return { id: createId(), field, operator, value: defaultValue(field, operator) };
-}
-
-interface Choice {
-  value: string;
-  label: string;
-}
-
-function choicesFor(
-  field: TaskField,
-  statuses: readonly StatusDef[],
-  tags: readonly Tag[],
-  projects: readonly Project[],
-): Choice[] {
-  switch (field) {
-    case 'status':
-      return sortByOrder(statuses).map((s) => ({ value: s.id, label: s.name }));
-    case 'priority':
-      return PRIORITIES.map((p) => ({ value: p, label: PRIORITY_LABELS[p] }));
-    case 'tags':
-      return [...tags]
-        .sort((a, b) => a.name.localeCompare(b.name, 'ja'))
-        .map((t) => ({ value: t.id, label: t.name }));
-    case 'project':
-      // アーカイブしたプロジェクトも選べるようにする（後ろに回す）
-      return sortByOrder(projects)
-        .sort((a, b) => Number(a.archived) - Number(b.archived))
-        .map((p) => ({
-          value: p.id,
-          label: `${p.icon === '' ? '' : `${p.icon} `}${p.name}${p.archived ? '（アーカイブ）' : ''}`,
-        }));
-    default:
-      return [];
-  }
 }
 
 function ValueEditor({
@@ -186,7 +146,7 @@ function ValueEditor({
   );
 }
 
-/** フィルター（すべての条件に合うタスクだけを表示） */
+/** 詳細なフィルター（項目・判定・値を自由に組み合わせる。すべての条件に合うタスクだけを表示） */
 export function FilterMenu({
   filters,
   statuses,
@@ -208,31 +168,24 @@ export function FilterMenu({
 
   return (
     <Popover.Root>
-      {/* 条件があるときは、ボタンの右端の × で解除できる */}
-      <div className="inline-flex">
-        <Popover.Trigger asChild>
-          <Button
-            variant={filters.length > 0 ? 'primary' : 'secondary'}
-            className={cx(filters.length > 0 && 'rounded-r-none')}
-          >
-            <ListFilter aria-hidden="true" className="size-4" />
-            {filters.length > 0 ? `フィルター（${String(filters.length)}）` : 'フィルター'}
-          </Button>
-        </Popover.Trigger>
-        {filters.length > 0 && (
-          <button
-            type="button"
-            aria-label="フィルターを解除"
-            title="フィルターを解除"
-            onClick={() => {
-              onChange([]);
-            }}
-            className={CLEAR_BUTTON_CLASS}
-          >
-            <X aria-hidden="true" className="size-4" />
-          </button>
-        )}
-      </div>
+      {/* アイコンだけのボタン。条件の数を右上に小さく出す */}
+      <Popover.Trigger asChild>
+        <Button
+          variant={filters.length > 0 ? 'primary' : 'secondary'}
+          aria-label={
+            filters.length > 0 ? `詳細なフィルター（${String(filters.length)}）` : '詳細なフィルター'
+          }
+          title="詳細なフィルター"
+          className="px-2.5"
+        >
+          <ListFilter aria-hidden="true" className="size-4" />
+          {filters.length > 0 && (
+            <span aria-hidden="true" className="text-xs tabular-nums">
+              {filters.length}
+            </span>
+          )}
+        </Button>
+      </Popover.Trigger>
       <Popover.Portal>
         <Popover.Content
           align="start"
@@ -242,7 +195,7 @@ export function FilterMenu({
         >
           <div className="flex items-center justify-between gap-2">
             <p id={headingId} className="text-xs font-medium text-ink-muted">
-              フィルター（すべての条件に合うタスクを表示）
+              詳細なフィルター（すべての条件に合うタスクを表示）
             </p>
             <Popover.Close aria-label="フィルターの設定を閉じる" className={CLOSE_BUTTON_CLASS}>
               <X aria-hidden="true" className="size-4" />

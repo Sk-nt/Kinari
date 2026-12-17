@@ -47,8 +47,8 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await expect(target).toHaveCount(0);
 });
 
-test('フィルターのポップオーバーは Esc で閉じ、ボタンにフォーカスが戻る', async ({ page }) => {
-  const trigger = page.getByRole('button', { name: /^フィルター(（\d+）)?$/ });
+test('詳細なフィルターのポップオーバーは Esc で閉じ、ボタンにフォーカスが戻る', async ({ page }) => {
+  const trigger = page.getByRole('button', { name: /^詳細なフィルター(（\d+）)?$/ });
   await trigger.focus();
   await page.keyboard.press('Enter');
   const addCondition = page.getByRole('button', { name: '条件を追加' });

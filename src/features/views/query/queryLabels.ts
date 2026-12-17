@@ -1,5 +1,5 @@
 import type { FieldKind, RelativeDate } from '../../../domain/query';
-import type { FilterOperator, GroupField, SortDirection, TaskField } from '../../../domain/types';
+import type { FilterOperator, GroupField, TaskField } from '../../../domain/types';
 
 /** フィルター・並び替えに使える項目 */
 export const QUERY_FIELDS: readonly TaskField[] = [
@@ -59,9 +59,4 @@ export const RELATIVE_DATE_LABELS: Record<RelativeDate, string> = {
   '@today': '今日',
   '@tomorrow': '明日',
   '@in7days': '7日後',
-};
-
-export const DIRECTION_LABELS: Record<SortDirection, string> = {
-  asc: '昇順（小さい・早い順）',
-  desc: '降順（大きい・遅い順）',
 };
