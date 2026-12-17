@@ -29,8 +29,13 @@ export function FormulaGuide() {
             </h3>
             <p className="text-sm text-ink-muted">{group.summary}</p>
           </div>
-          {/* 狭い画面では表を横にスクロールする */}
-          <div className="overflow-x-auto rounded-lg border border-line">
+          {/* 狭い画面では表を横にスクロールする。キーボードでもスクロールできるよう、表の枠に移れるようにする */}
+          <div
+            role="region"
+            aria-labelledby={`formula-${group.id}`}
+            tabIndex={0}
+            className="overflow-x-auto rounded-lg border border-line"
+          >
             <table className="w-full min-w-[36rem] border-collapse text-left text-sm">
               <thead className="bg-paper-sunken text-xs text-ink-muted">
                 <tr>

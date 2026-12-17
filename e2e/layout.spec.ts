@@ -44,8 +44,14 @@ test.describe('パソコンの画面幅', () => {
       .click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
-    // 設定の画面では、サイドパネルの一覧を出さない
-    await expect(nav.getByRole('heading', { level: 2 })).toHaveCount(0);
+    // 設定の画面では、サイドパネルに設定の区分を出し、はじめは「同期」を開く
+    await expect(nav.getByRole('heading', { level: 2, name: 'Settings' })).toBeVisible();
+    await expect(nav.getByRole('link', { name: '同期', exact: true })).toHaveAttribute(
+      'class',
+      /ring-1/,
+    );
+    await nav.getByRole('link', { name: 'ステータス', exact: true }).click();
+    await expect(page).toHaveURL(/#\/settings\/statuses$/);
     for (const name of ['未着手', '進行中', '完了', '保留']) {
       await expect(page.getByRole('textbox', { name: `「${name}」の名前` })).toHaveValue(name);
     }
