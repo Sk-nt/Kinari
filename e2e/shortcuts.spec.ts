@@ -19,7 +19,7 @@ test('ショートカット一覧は小窓で、左下の ≡ のメニューか
     .getByRole('button', { name: /キーボードショートカット/ })
     .click();
   await expect(dialog(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
-  await expect(dialog(page).getByRole('heading', { name: 'ボード・カレンダー' })).toBeVisible();
+  await expect(dialog(page).getByRole('heading', { name: 'タスクのボード・カレンダー' })).toBeVisible();
   // 画面は移らない。× で閉じる
   await expect(page).not.toHaveURL(/settings/);
   await dialog(page).getByRole('button', { name: '閉じる' }).click();
@@ -76,7 +76,22 @@ test('コマンドパレットからも開ける', async ({ page }) => {
 test('一覧には、カレンダーのマウスの操作もアイコン付きで出る', async ({ page }) => {
   await page.getByRole('heading', { level: 1 }).click();
   await page.keyboard.press('?');
-  const section = dialog(page).getByRole('region', { name: 'カレンダー（マウス）' });
+  // 種類ごとの欄（2026-12-17 に全体を見直した）
+  for (const title of [
+    'どこでも',
+    'コマンドパレット',
+    'タスク',
+    'タスクのボード・カレンダー',
+    'タスクのタイムライン',
+    'カレンダー（予定）',
+    'ノートの一覧',
+    'ノートの本文',
+  ]) {
+    await expect(dialog(page).getByRole('heading', { name: title, exact: true })).toBeVisible();
+  }
+  await expect(dialog(page).getByText('帯を 1 日ずつ動かす')).toBeVisible();
+  await expect(dialog(page).getByText('大見出し／中見出し／小見出し')).toBeVisible();
+  const section = dialog(page).getByRole('region', { name: 'カレンダー（予定）' });
   await expect(section).toBeVisible();
   await expect(section.getByText('予定を別の日・時刻へ移動する')).toBeVisible();
   await expect(section.getByText('予定を複写する（押したまま落とす）')).toBeVisible();

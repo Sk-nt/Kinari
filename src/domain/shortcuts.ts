@@ -15,16 +15,22 @@ const MOD_KEY = 'Ctrl / ⌘';
 
 /** マウスの操作（一覧ではマウスのアイコンで出す。2026-12-17） */
 export const MOUSE_CLICK = 'mouse:click';
+export const MOUSE_DOUBLE_CLICK = 'mouse:double-click';
 export const MOUSE_RIGHT_CLICK = 'mouse:right-click';
 export const MOUSE_DRAG = 'mouse:drag';
 
-/** マウスの操作の読み上げ（と、ドラッグの見える文字） */
+/** マウスの操作の読み上げ（と、ダブルクリック・ドラッグの見える文字） */
 export const MOUSE_LABELS: Record<string, string> = {
   [MOUSE_CLICK]: 'クリック',
+  [MOUSE_DOUBLE_CLICK]: 'ダブルクリック',
   [MOUSE_RIGHT_CLICK]: '右クリック',
   [MOUSE_DRAG]: 'ドラッグ',
 };
 
+/**
+ * 一覧の中身（2026-12-17 に全体を見直し：実際に動く操作と照らし合わせ、抜けていたタイムライン・
+ * ノートの本文・コマンドパレットの先頭／末尾・マウスの操作を足した）
+ */
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'どこでも',
@@ -35,34 +41,47 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: [[MOD_KEY, ',']], description: '設定を開く' },
       { keys: [['Esc']], description: 'ダイアログ・パネル・メニューを閉じる' },
       { keys: [['Tab'], ['Shift', 'Tab']], description: '次／前の操作できる部品へ移る' },
+      { keys: [['Shift', 'F10']], description: '右クリックのメニューを開く（タスク・予定の上で）' },
     ],
   },
   {
     title: 'コマンドパレット',
     entries: [
       { keys: [['↑'], ['↓']], description: '候補を選ぶ' },
+      { keys: [['Ctrl', 'Home'], ['Ctrl', 'End']], description: '最初／最後の候補へ移る' },
       { keys: [['Enter']], description: '選んだ候補を実行する' },
     ],
   },
   {
-    title: '一覧・詳細',
+    title: 'タスク',
     entries: [
-      { keys: [['Enter']], description: '入力を確定する／タスクの詳細を開く' },
-      { keys: [['Esc']], description: '入力中の変更を取り消す' },
-      { keys: [[MOD_KEY, 'Enter']], description: 'タスクの詳細を保存して閉じる' },
+      { keys: [['Enter']], description: 'タスクの詳細を開く／入力を確定する' },
       { keys: [['Space']], description: '完了のチェックを切り替える' },
+      { keys: [['F2']], description: '選んだタスクの名前を変える' },
+      { keys: [[MOD_KEY, 'Enter']], description: 'タスクの詳細を保存して閉じる' },
+      { keys: [['Esc']], description: 'タスクの詳細の変更を取り消して閉じる' },
     ],
   },
   {
-    title: 'ボード・カレンダー',
+    title: 'タスクのボード・カレンダー',
     entries: [
-      { keys: [['Space']], description: 'カード・予定を持ち上げる／置く' },
-      { keys: [['←'], ['→'], ['↑'], ['↓']], description: '持ち上げたものを動かす' },
+      { keys: [['Space']], description: 'カードを持ち上げる／置く' },
+      { keys: [['←'], ['→'], ['↑'], ['↓']], description: '持ち上げたカードを動かす' },
       { keys: [['Esc']], description: '動かすのを取り消す' },
+      { keys: [[MOUSE_DRAG]], description: 'カードを別の列・日へ動かす' },
     ],
   },
   {
-    title: 'カレンダー（マウス）',
+    title: 'タスクのタイムライン',
+    entries: [
+      { keys: [['Alt', '←'], ['Alt', '→']], description: '帯を 1 日ずつ動かす' },
+      { keys: [['Alt', '↑'], ['Alt', '↓']], description: '帯を上下のプロジェクトへ移す' },
+      { keys: [['←'], ['→']], description: '帯の端のつまみで、開始日・期日を 1 日ずつ変える' },
+      { keys: [[MOUSE_DRAG]], description: '帯を動かす（端のつまみで開始日・期日を変える）' },
+    ],
+  },
+  {
+    title: 'カレンダー（予定）',
     entries: [
       { keys: [[MOUSE_DRAG]], description: '予定を別の日・時刻へ移動する' },
       { keys: [[MOD_KEY, MOUSE_DRAG]], description: '予定を複写する（押したまま落とす）' },
@@ -93,8 +112,45 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
         description: '選んだノートを削除する（「元に戻す」で戻せる）',
       },
       { keys: [['Enter']], description: '選んだ 1 件のノートを開く' },
-      { keys: [['F2']], description: '選んだタスク・ノート・フォルダの名前を変える' },
+      { keys: [['F2']], description: '選んだノート・フォルダの名前を変える' },
       { keys: [['Esc']], description: '選択を外す' },
+      { keys: [[MOUSE_CLICK]], description: 'ノートを選ぶ' },
+      { keys: [[MOUSE_DOUBLE_CLICK]], description: 'ノートを開く' },
+      { keys: [[MOD_KEY, MOUSE_CLICK]], description: 'ノートを 1 件ずつ選ぶ・外す' },
+      { keys: [['Shift', MOUSE_CLICK]], description: '前に選んだノートからの範囲を選ぶ' },
+      { keys: [[MOUSE_DRAG]], description: '空いた所から四角で囲んで選ぶ' },
+    ],
+  },
+  {
+    title: 'ノートの本文',
+    entries: [
+      { keys: [[MOD_KEY, 'B']], description: '太字' },
+      { keys: [[MOD_KEY, 'I']], description: '斜体' },
+      { keys: [[MOD_KEY, 'U']], description: '下線' },
+      { keys: [[MOD_KEY, 'Shift', 'S']], description: '取り消し線' },
+      {
+        keys: [
+          [MOD_KEY, 'Alt', '3'],
+          [MOD_KEY, 'Alt', '4'],
+          [MOD_KEY, 'Alt', '5'],
+        ],
+        description: '大見出し／中見出し／小見出し',
+      },
+      { keys: [[MOD_KEY, 'Alt', '0']], description: '本文の大きさに戻す' },
+      { keys: [[MOD_KEY, 'Shift', '8']], description: '箇条書き' },
+      { keys: [[MOD_KEY, 'Shift', '7']], description: '番号付きリスト' },
+      { keys: [[MOD_KEY, 'Shift', 'B']], description: '引用' },
+      {
+        keys: [
+          [MOD_KEY, 'Shift', 'L'],
+          [MOD_KEY, 'Shift', 'E'],
+          [MOD_KEY, 'Shift', 'R'],
+        ],
+        description: '左／中央／右にそろえる',
+      },
+      { keys: [['Shift', 'Enter']], description: '段落を分けずに改行する' },
+      { keys: [[MOD_KEY, 'Z']], description: '元に戻す' },
+      { keys: [[MOD_KEY, 'Shift', 'Z'], [MOD_KEY, 'Y']], description: 'やり直す' },
     ],
   },
 ];

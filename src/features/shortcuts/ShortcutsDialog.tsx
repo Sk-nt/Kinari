@@ -6,6 +6,7 @@ import {
   XIcon as X,
 } from '../../components/icons';
 import {
+  MOUSE_DOUBLE_CLICK,
   MOUSE_DRAG,
   MOUSE_LABELS,
   MOUSE_RIGHT_CLICK,
@@ -22,8 +23,12 @@ function KeyLabel({ name }: { name: string }) {
   return (
     <span className="inline-flex items-center gap-0.5 align-middle">
       <Icon aria-hidden="true" className="size-4" />
-      {/* ドラッグは、アイコンだけではクリックと見分けられないので文字も出す */}
-      {name === MOUSE_DRAG ? mouse : <span className="sr-only">{mouse}</span>}
+      {/* ドラッグ・ダブルクリックは、アイコンだけではクリックと見分けられないので文字も出す */}
+      {name === MOUSE_DRAG || name === MOUSE_DOUBLE_CLICK ? (
+        mouse
+      ) : (
+        <span className="sr-only">{mouse}</span>
+      )}
     </span>
   );
 }

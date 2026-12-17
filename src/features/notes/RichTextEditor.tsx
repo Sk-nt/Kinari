@@ -343,6 +343,7 @@ function Toolbar({
       <Separator />
       <MarkButton
         label="箇条書き"
+        shortcut="Ctrl+Shift+8"
         pressed={state.bulletList}
         onPress={() => editor.chain().focus().toggleBulletList().run()}
       >
@@ -350,6 +351,7 @@ function Toolbar({
       </MarkButton>
       <MarkButton
         label="番号付きリスト"
+        shortcut="Ctrl+Shift+7"
         pressed={state.orderedList}
         onPress={() => editor.chain().focus().toggleOrderedList().run()}
       >
@@ -357,6 +359,7 @@ function Toolbar({
       </MarkButton>
       <MarkButton
         label="引用"
+        shortcut="Ctrl+Shift+B"
         pressed={state.blockquote}
         onPress={() => editor.chain().focus().toggleBlockquote().run()}
       >
@@ -365,6 +368,7 @@ function Toolbar({
       <Separator />
       <MarkButton
         label="左そろえ"
+        shortcut="Ctrl+Shift+L"
         pressed={state.align === 'left'}
         onPress={() => editor.chain().focus().setTextAlign('left').run()}
       >
@@ -372,6 +376,7 @@ function Toolbar({
       </MarkButton>
       <MarkButton
         label="中央そろえ"
+        shortcut="Ctrl+Shift+E"
         pressed={state.align === 'center'}
         onPress={() => editor.chain().focus().setTextAlign('center').run()}
       >
@@ -379,6 +384,7 @@ function Toolbar({
       </MarkButton>
       <MarkButton
         label="右そろえ"
+        shortcut="Ctrl+Shift+R"
         pressed={state.align === 'right'}
         onPress={() => editor.chain().focus().setTextAlign('right').run()}
       >
