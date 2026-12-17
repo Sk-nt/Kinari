@@ -2,7 +2,10 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
 // この画面は、同期の接続先が入ったビルドのときだけ出る（CI では Variables があれば入る）
-test.skip(process.env.SYNC_CONFIGURED !== 'true', '同期の接続先がないビルドでは、最初の画面を出さない');
+test.skip(
+  process.env.SYNC_CONFIGURED !== 'true',
+  '同期の接続先がないビルドでは、最初の画面を出さない',
+);
 
 // ほかのテストとちがい、「ログインせずに使う」をまだ選んでいない端末にする
 test.use({ storageState: { cookies: [], origins: [] } });

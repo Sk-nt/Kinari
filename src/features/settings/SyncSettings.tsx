@@ -1,12 +1,7 @@
 import { useStore } from 'zustand';
 import { Button } from '../../components/ui/Button';
 import { InitialChoicePanel } from './InitialChoicePanel';
-import {
-  signInToSync,
-  signOutOfSync,
-  syncStore,
-  type SyncStatus,
-} from '../../sync/session';
+import { signInToSync, signOutOfSync, syncStore, type SyncStatus } from '../../sync/session';
 
 const STATUS_LABELS: Record<SyncStatus, string> = {
   unavailable: '',

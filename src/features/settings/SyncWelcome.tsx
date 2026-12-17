@@ -29,7 +29,9 @@ export function SyncWelcome() {
         >
           <div className="flex items-center gap-3">
             <LogoMark />
-            <Dialog.Title className="text-lg font-semibold text-ink">Ledger へようこそ</Dialog.Title>
+            <Dialog.Title className="text-lg font-semibold text-ink">
+              Ledger へようこそ
+            </Dialog.Title>
           </div>
           <Dialog.Description className="text-sm text-ink-muted">
             Google
