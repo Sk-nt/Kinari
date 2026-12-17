@@ -47,6 +47,8 @@ import {
   Menu as LuMenu,
   Monitor as LuMonitor,
   Moon as LuMoon,
+  MouseLeft as LuMouseLeft,
+  MouseRight as LuMouseRight,
   ClockExclamationPoint as LuClockExclamationPoint,
   PanelLeft as LuPanelLeft,
   Paperclip as LuPaperclip,
@@ -163,6 +165,8 @@ export const ListNumbersIcon = /*#__PURE__*/ icon(LuListOrdered, 'ListNumbersIco
 export const MagnifyingGlassIcon = /*#__PURE__*/ icon(LuSearch, 'MagnifyingGlassIcon');
 export const MagnifyingGlassMinusIcon = /*#__PURE__*/ icon(LuSearchX, 'MagnifyingGlassMinusIcon');
 export const MonitorIcon = /*#__PURE__*/ icon(LuMonitor, 'MonitorIcon');
+export const MouseLeftIcon = /*#__PURE__*/ icon(LuMouseLeft, 'MouseLeftIcon');
+export const MouseRightIcon = /*#__PURE__*/ icon(LuMouseRight, 'MouseRightIcon');
 export const MoonIcon = /*#__PURE__*/ icon(LuMoon, 'MoonIcon');
 /** ノート（一覧・検索・関連ノート） */
 export const NoteIcon = /*#__PURE__*/ icon(LuBookOpen, 'NoteIcon');

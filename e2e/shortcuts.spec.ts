@@ -72,3 +72,16 @@ test('コマンドパレットからも開ける', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(dialog(page)).toBeVisible();
 });
+
+test('一覧には、カレンダーのマウスの操作もアイコン付きで出る', async ({ page }) => {
+  await page.getByRole('heading', { level: 1 }).click();
+  await page.keyboard.press('?');
+  const section = dialog(page).getByRole('region', { name: 'カレンダー（マウス）' });
+  await expect(section).toBeVisible();
+  await expect(section.getByText('予定を別の日・時刻へ移動する')).toBeVisible();
+  await expect(section.getByText('予定を複写する（押したまま落とす）')).toBeVisible();
+  // マウスの操作の名前は読み上げにも入る（右クリックはアイコンだけを見せる）
+  await expect(section.getByText('右クリック').first()).toBeAttached();
+  await expect(section.getByText('ドラッグ').first()).toBeVisible();
+  await expect(section.locator('svg').first()).toBeVisible();
+});

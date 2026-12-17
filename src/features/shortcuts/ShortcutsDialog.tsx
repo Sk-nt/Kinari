@@ -1,11 +1,46 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { XIcon as X } from '../../components/icons';
-import { SHORTCUT_GROUPS, type ShortcutEntry } from '../../domain/shortcuts';
+import { Fragment } from 'react';
+import {
+  MouseLeftIcon as MouseLeft,
+  MouseRightIcon as MouseRight,
+  XIcon as X,
+} from '../../components/icons';
+import {
+  MOUSE_DRAG,
+  MOUSE_LABELS,
+  MOUSE_RIGHT_CLICK,
+  SHORTCUT_GROUPS,
+  type ShortcutEntry,
+} from '../../domain/shortcuts';
 import { shortcutsStore, useShortcutsOpen } from '../../state/shortcutsStore';
 
+/** キー 1 つ。マウスの操作はアイコンで出し、名前（右クリックなど）は読み上げにだけ足す */
+function KeyLabel({ name }: { name: string }) {
+  const mouse = MOUSE_LABELS[name];
+  if (mouse === undefined) return <>{name}</>;
+  const Icon = name === MOUSE_RIGHT_CLICK ? MouseRight : MouseLeft;
+  return (
+    <span className="inline-flex items-center gap-0.5 align-middle">
+      <Icon aria-hidden="true" className="size-4" />
+      {/* ドラッグは、アイコンだけではクリックと見分けられないので文字も出す */}
+      {name === MOUSE_DRAG ? mouse : <span className="sr-only">{mouse}</span>}
+    </span>
+  );
+}
+
 /** 押すキーの表示（同時に押すキーは「+」、どれか 1 つでよいときは「 / 」でつなぐ） */
-function keysLabel(keys: ShortcutEntry['keys']): string {
-  return keys.map((combo) => combo.join('+')).join(' / ');
+function KeysLabel({ keys }: { keys: ShortcutEntry['keys'] }) {
+  return keys.map((combo, i) => (
+    <Fragment key={combo.join('+')}>
+      {i > 0 && ' / '}
+      {combo.map((name, j) => (
+        <Fragment key={name}>
+          {j > 0 && '+'}
+          <KeyLabel name={name} />
+        </Fragment>
+      ))}
+    </Fragment>
+  ));
 }
 
 /** キーボードショートカットの一覧（画面の上に出す小窓。Esc・× で閉じる） */
@@ -47,7 +82,7 @@ export function ShortcutsDialog() {
                     >
                       <dt className="text-ink">{entry.description}</dt>
                       <dd className="shrink-0 text-ink-muted tabular-nums">
-                        {keysLabel(entry.keys)}
+                        <KeysLabel keys={entry.keys} />
                       </dd>
                     </div>
                   ))}

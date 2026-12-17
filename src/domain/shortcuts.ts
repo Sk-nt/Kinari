@@ -13,6 +13,18 @@ export interface ShortcutGroup {
 /** Ctrl / Cmd のように OS で変わる修飾キーの表示 */
 const MOD_KEY = 'Ctrl / ⌘';
 
+/** マウスの操作（一覧ではマウスのアイコンで出す。2026-12-17） */
+export const MOUSE_CLICK = 'mouse:click';
+export const MOUSE_RIGHT_CLICK = 'mouse:right-click';
+export const MOUSE_DRAG = 'mouse:drag';
+
+/** マウスの操作の読み上げ（と、ドラッグの見える文字） */
+export const MOUSE_LABELS: Record<string, string> = {
+  [MOUSE_CLICK]: 'クリック',
+  [MOUSE_RIGHT_CLICK]: '右クリック',
+  [MOUSE_DRAG]: 'ドラッグ',
+};
+
 export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'どこでも',
@@ -47,6 +59,23 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       { keys: [['Space']], description: 'カード・予定を持ち上げる／置く' },
       { keys: [['←'], ['→'], ['↑'], ['↓']], description: '持ち上げたものを動かす' },
       { keys: [['Esc']], description: '動かすのを取り消す' },
+    ],
+  },
+  {
+    title: 'カレンダー（マウス）',
+    entries: [
+      { keys: [[MOUSE_DRAG]], description: '予定を別の日・時刻へ移動する' },
+      { keys: [[MOD_KEY, MOUSE_DRAG]], description: '予定を複写する（押したまま落とす）' },
+      {
+        keys: [[MOUSE_RIGHT_CLICK]],
+        description: '予定のメニュー（開く・複製・コピー・色・削除）',
+      },
+      {
+        keys: [[MOUSE_RIGHT_CLICK]],
+        description: '日の空いた所：コピーした予定を貼り付ける・予定を作成',
+      },
+      { keys: [[MOUSE_CLICK]], description: '月の表示の日の空いた所：その日の一覧を開く' },
+      { keys: [[MOUSE_DRAG]], description: '週・日の表示の空いた所：時間を選んで予定を作成' },
     ],
   },
   {
