@@ -41,8 +41,9 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await expect(
     panel.getByLabel('ステータス', { exact: true }).locator('option:checked'),
   ).toHaveText('完了');
-  // 閉じると、完了にしたタスクは「すべてのタスク」から消えている
-  await page.keyboard.press('Escape');
+  // Ctrl＋Enter で保存して閉じると、完了にしたタスクは「すべてのタスク」から消えている
+  // （Esc は変更を捨てて閉じる）
+  await page.keyboard.press('Control+Enter');
   await expect(panel).toBeHidden();
   await expect(target).toHaveCount(0);
 });

@@ -37,6 +37,7 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     entries: [
       { keys: [['Enter']], description: '入力を確定する／タスクの詳細を開く' },
       { keys: [['Esc']], description: '入力中の変更を取り消す' },
+      { keys: [[MOD_KEY, 'Enter']], description: 'タスクの詳細を保存して閉じる' },
       { keys: [['Space']], description: '完了のチェックを切り替える' },
     ],
   },

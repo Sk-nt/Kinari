@@ -70,7 +70,16 @@ function TaskDetail({
 
   return (
     // サブタスクの追加欄が form なので、ここは form にしない（入れ子にしない）
-    <div className="flex min-h-0 flex-col">
+    <div
+      // Ctrl＋Enter（Mac は ⌘＋Enter）でどこからでも保存する
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          save();
+        }
+      }}
+      className="flex min-h-0 flex-col"
+    >
       <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>タスクを編集</Dialog.Title>
       <div className="-mx-1 min-h-0 flex-1 space-y-6 overflow-y-auto px-1 pb-1">
         <input
@@ -206,6 +215,7 @@ export function TaskDetailPanel() {
   const { openTaskId, closeTask } = useTaskPanel();
   // 保存していない変更があるときは、小窓の外を押しても閉じない（Esc とキャンセルでは閉じる）
   const dirtyRef = useRef(false);
+  const contentRef = useRef<HTMLDivElement>(null);
   const setDirty = useCallback((dirty: boolean) => {
     dirtyRef.current = dirty;
   }, []);
@@ -219,7 +229,21 @@ export function TaskDetailPanel() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
+          ref={contentRef}
           aria-describedby={undefined}
+          // 開いたらタイトルの欄の末尾にカーソルを置く（Radix の既定は欄の文字を全部選ぶため、
+          // ダブルクリックで開いたときに文字が選ばれて見える）
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            const content = contentRef.current;
+            const input = content?.querySelector<HTMLInputElement>('input[aria-label="タイトル"]');
+            if (input) {
+              input.focus();
+              input.setSelectionRange(input.value.length, input.value.length);
+            } else {
+              content?.focus();
+            }
+          }}
           onPointerDownOutside={(event) => {
             if (dirtyRef.current) event.preventDefault();
           }}
