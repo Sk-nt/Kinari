@@ -1048,7 +1048,7 @@ function FolderCard({
       data-folder-id={folder.id}
       aria-current={selected ? 'true' : undefined}
       onClick={onClick}
-      onMouseDown={preventDoubleClickSelection}
+      onMouseDownCapture={preventDoubleClickSelection}
       onDoubleClick={onDoubleClick}
       className={cx(
         'flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-sm text-ink transition-colors select-none',
@@ -1120,7 +1120,7 @@ const NoteCard = memo(function NoteCard({
       onClick={(event) => {
         onCardClick(event, note);
       }}
-      onMouseDown={preventDoubleClickSelection}
+      onMouseDownCapture={preventDoubleClickSelection}
       onDoubleClick={(event) => {
         onCardDoubleClick(event, note);
       }}

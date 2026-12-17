@@ -54,7 +54,7 @@ function DoneRow({
             if (isMouseClick(event.nativeEvent)) selectTask(task.id);
             else onOpen(task.id);
           }}
-          onMouseDown={preventDoubleClickSelection}
+          onMouseDownCapture={preventDoubleClickSelection}
           onDoubleClick={() => {
             onOpen(task.id);
           }}

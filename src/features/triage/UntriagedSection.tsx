@@ -368,7 +368,7 @@ export function UntriagedSection() {
                       onClick={() => {
                         select(task.id);
                       }}
-                      onMouseDown={preventDoubleClickSelection}
+                      onMouseDownCapture={preventDoubleClickSelection}
                       onDoubleClick={() => {
                         openTask(task.id);
                       }}
