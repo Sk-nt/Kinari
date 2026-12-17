@@ -44,9 +44,9 @@ test.describe('パソコンの画面幅', () => {
       .click();
     await expect(page).toHaveURL(/#\/settings$/);
     await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
-    // 設定の画面では、サイドパネルに設定の区分を出し、はじめは「同期」を開く
+    // 設定の画面では、サイドパネルに設定の区分を出し、はじめは「アカウント」を開く
     await expect(nav.getByRole('heading', { level: 2, name: 'Settings' })).toBeVisible();
-    await expect(nav.getByRole('link', { name: '同期', exact: true })).toHaveAttribute(
+    await expect(nav.getByRole('link', { name: 'アカウント', exact: true })).toHaveAttribute(
       'class',
       /ring-1/,
     );

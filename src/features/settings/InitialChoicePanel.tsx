@@ -1,7 +1,7 @@
 import { Button } from '../../components/ui/Button';
 import { answerInitialChoice } from '../../sync/session';
 
-/** 端末とクラウドの両方にデータがあったとき、どちらを残すかを聞く（設定の「同期」と最初の画面で使う） */
+/** 端末とクラウドの両方にデータがあったとき、どちらを残すかを聞く（設定の「アカウント」と最初の画面で使う） */
 export function InitialChoicePanel() {
   return (
     <div

@@ -7,15 +7,15 @@ import {
   FolderSimpleIcon as Folder,
   FunctionIcon,
   SunIcon as Sun,
-  SyncIcon,
   TagIcon,
   TrashIcon as Trash,
+  UserRoundIcon as UserRound,
 } from '../../components/icons';
 import { SETTINGS_SECTIONS, type SettingsSectionId } from '../settings/sections';
 import { SidebarLink, type SidebarProps } from './SidebarLink';
 
 const ICONS: Record<SettingsSectionId, ReactNode> = {
-  sync: <SyncIcon />,
+  account: <UserRound />,
   theme: <Sun />,
   statuses: <Columns />,
   tags: <TagIcon />,
@@ -47,7 +47,7 @@ export function SettingsLinks({
               to={`/settings/${section.id}`}
               icon={ICONS[section.id]}
               onNavigate={onNavigate}
-              // 「#/settings」だけのときは、最初の区分（同期）を選択中に見せる
+              // 「#/settings」だけのときは、最初の区分（アカウント）を選択中に見せる
               active={index === 0 && bare}
             >
               {section.title}

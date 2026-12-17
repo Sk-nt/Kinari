@@ -111,7 +111,7 @@ async function connect(db: KinariDB, config: FirebaseConfig, user: SyncUser): Pr
   syncStore.setState({ welcome: false });
 }
 
-/** 最初の画面で「ログインせずに使う」を選んだ。次からは出さない（あとで設定の「同期」からログインできる） */
+/** 最初の画面で「ログインせずに使う」を選んだ。次からは出さない（あとで設定の「アカウント」からログインできる） */
 export function skipSyncWelcome(): void {
   localStorage.setItem(WELCOME_SKIPPED_KEY, '1');
   syncStore.setState({ welcome: false, problem: null });

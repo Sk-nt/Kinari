@@ -1,6 +1,6 @@
 /** 設定の画面の区分（サイドパネルに並べ、1 つずつ開く。2026-12-17 の依頼で 1 枚の画面から分けた） */
 export const SETTINGS_SECTIONS = [
-  { id: 'sync', title: '同期' },
+  { id: 'account', title: 'アカウント' },
   { id: 'theme', title: '表示テーマ' },
   { id: 'statuses', title: 'ステータス' },
   { id: 'tags', title: 'タグ' },

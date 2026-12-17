@@ -14,7 +14,7 @@ import { TrashSettings } from '../../features/settings/TrashSettings';
 import { PageContainer } from './PageContainer';
 
 const BODIES: Record<SettingsSectionId, () => ReactNode> = {
-  sync: () => <SyncSettings />,
+  account: () => <SyncSettings />,
   theme: () => <ThemeSettings />,
   statuses: () => <StatusSettings />,
   tags: () => <TagSettings />,
@@ -27,11 +27,11 @@ const BODIES: Record<SettingsSectionId, () => ReactNode> = {
 
 /**
  * 設定の画面。左のサイドパネルで区分を選び、1 つずつ開く（#/settings/<区分>）。
- * #/settings だけなら最初の区分（同期）を開く
+ * #/settings だけなら最初の区分（アカウント）を開く
  */
 export function SettingsPage() {
   const params = useParams();
-  const section = settingsSectionOf(params.section ?? 'sync');
+  const section = settingsSectionOf(params.section ?? 'account');
   if (section === null) return <Navigate to="/settings" replace />;
   return (
     <PageContainer>

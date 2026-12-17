@@ -138,9 +138,9 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
   await expect(page.getByText('ゴミ箱は空です')).toBeVisible();
 });
 
-test('設定の「同期」で、使えるかどうかとログインの入り口がわかる', async ({ page }) => {
+test('設定の「アカウント」で、使えるかどうかとログインの入り口がわかる', async ({ page }) => {
   await page.goto('./#/settings');
-  const sync = page.getByRole('region', { name: '同期' });
+  const sync = page.getByRole('region', { name: 'アカウント' });
   // 接続先（GitHub の Variables）があるビルドではログインのボタン、ないビルドでは使えないことを出す
   await expect(
     sync

@@ -37,7 +37,7 @@ export async function menu(page: Page, area: 'tasks' | 'notes' = 'tasks'): Promi
 
 /**
  * 左端の ≡ のメニューから設定を開く。section を渡すと、設定のサイドパネルからその区分を開く
- * （設定は区分ごとに 1 つずつ開く。はじめは「同期」）
+ * （設定は区分ごとに 1 つずつ開く。はじめは「アカウント」）
  */
 export async function openSettings(page: Page, section?: string): Promise<void> {
   const nav = await menu(page);
