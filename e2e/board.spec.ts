@@ -280,3 +280,28 @@ test('カードを選んで F2 を押すと、タスクの名前を変えられ�
   await expect(rename).toBeHidden();
   await expect(card(page, '新しい名前')).toBeVisible();
 });
+
+test('カードを押すと選択の枠が付き、完了したタスクは下の一覧に出る', async ({ page }) => {
+  await addTask(page, '選ぶカード');
+  await addTask(page, '終えるカード');
+
+  // マウスで 1 回押すと選ぶ（開かない）。別のカードを押すと、そちらに移る
+  await card(page, '選ぶカード').click();
+  await expect(card(page, '選ぶカード')).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await card(page, '終えるカード').click();
+  await expect(card(page, '終えるカード')).toHaveAttribute('aria-current', 'true');
+  await expect(card(page, '選ぶカード')).not.toHaveAttribute('aria-current', 'true');
+
+  // 完了にすると、ボードから消えて下の「完了したタスク」に出る
+  const done = page.getByRole('region', { name: /^完了したタスク/ });
+  await expect(done.getByText('完了したタスクはまだありません。')).toBeVisible();
+  await page.getByRole('checkbox', { name: '「終えるカード」を完了にする' }).click();
+  await expect(card(page, '終えるカード')).toHaveCount(0);
+  await expect(done.getByRole('button', { name: /^終えるカード/ })).toBeVisible();
+
+  // 一覧のチェックを外すと、ボードに戻る
+  await done.getByRole('checkbox', { name: '「終えるカード」を未完了に戻す' }).click();
+  await expect(card(page, '終えるカード')).toBeVisible();
+  await expect(done.getByText('完了したタスクはまだありません。')).toBeVisible();
+});
