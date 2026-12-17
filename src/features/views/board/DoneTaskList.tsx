@@ -1,6 +1,11 @@
 import { format } from 'date-fns';
+import { useId, useState } from 'react';
 import { Link } from 'react-router';
-import { ArrowRightIcon as ArrowRight } from '../../../components/icons';
+import {
+  ArrowRightIcon as ArrowRight,
+  CaretDownIcon as ChevronDown,
+  CaretRightIcon as ChevronRight,
+} from '../../../components/icons';
 import { SMART_VIEW_SELECTORS } from '../../../domain/smartViews';
 import { cx } from '../../../lib/cx';
 import { useNow } from '../../../state/clock';
@@ -68,9 +73,12 @@ function DoneRow({
 
 /**
  * 「すべてのタスク」の下 3 分の 1 に出す、完了したタスクの簡単な一覧（最近完了したものから）。
- * 多いときはこの中だけをスクロールする。くわしくは「完了」の画面で見る
+ * 多いときはこの中だけをスクロールする。くわしくは「完了」の画面で見る。
+ * はじめは折りたたんでおき（見出しだけ）、そのぶんボードを広く使う。見出しを押すと開く
  */
 export function DoneTaskList() {
+  const [open, setOpen] = useState(false);
+  const listId = useId();
   const tasks = useTasks();
   const statuses = useStatuses();
   const tags = useTags();
@@ -95,16 +103,38 @@ export function DoneTaskList() {
     : [];
 
   return (
+    // 開いているときは下 3 分の 1、閉じているときは見出しの高さだけ
+    <div className={cx('flex flex-col pb-1', open ? 'min-h-40 flex-1' : 'shrink-0')}>
     <section
       aria-labelledby="done-task-list-heading"
       className="flex min-h-0 flex-1 flex-col rounded-lg border border-line bg-paper-raised"
     >
-      <div className="flex shrink-0 items-center justify-between border-b border-line px-3 py-2">
+      <div
+        className={cx(
+          'flex shrink-0 items-center justify-between py-1 pr-3 pl-1',
+          open && 'border-b border-line',
+        )}
+      >
         <h2 id="done-task-list-heading" className="text-sm font-semibold text-ink">
-          完了したタスク
-          <span className="ml-2 text-xs font-normal text-ink-muted tabular-nums">
-            {`${String(done.length)} 件`}
-          </span>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            onClick={() => {
+              setOpen((value) => !value);
+            }}
+            className="inline-flex min-h-8 items-center gap-1.5 rounded-md px-2 hover:bg-paper-sunken"
+          >
+            {open ? (
+              <ChevronDown aria-hidden="true" className="size-4 text-ink-muted" />
+            ) : (
+              <ChevronRight aria-hidden="true" className="size-4 text-ink-muted" />
+            )}
+            完了したタスク
+            <span className="text-xs font-normal text-ink-muted tabular-nums">
+              {`${String(done.length)} 件`}
+            </span>
+          </button>
         </h2>
         {/* 「完了」の画面へ。見た目は矢印のボタン（読み上げでは行き先を言う） */}
         <Link
@@ -116,17 +146,20 @@ export function DoneTaskList() {
           <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
-      {ready && done.length > 0 ? (
-        <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-1.5">
-          {done.map((task) => (
-            <DoneRow key={task.id} task={task} statuses={statusList} onOpen={openTask} />
-          ))}
-        </ul>
-      ) : (
-        <p className="px-3 py-3 text-sm text-ink-muted">
-          {ready ? '完了したものはまだありません。' : '読み込んでいます…'}
-        </p>
-      )}
+      <div id={listId} hidden={!open} className="flex min-h-0 flex-1 flex-col">
+        {ready && done.length > 0 ? (
+          <ul className="min-h-0 flex-1 space-y-0.5 overflow-y-auto p-1.5">
+            {done.map((task) => (
+              <DoneRow key={task.id} task={task} statuses={statusList} onOpen={openTask} />
+            ))}
+          </ul>
+        ) : (
+          <p className="px-3 py-3 text-sm text-ink-muted">
+            {ready ? '完了したものはまだありません。' : '読み込んでいます…'}
+          </p>
+        )}
+      </div>
     </section>
+    </div>
   );
 }

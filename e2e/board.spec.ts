@@ -295,6 +295,12 @@ test('カードを押すと選択の枠が付き、完了したタスクは下�
 
   // 完了にすると、ボードから消えて下の「完了したタスク」に出る
   const done = page.getByRole('region', { name: /^完了したタスク/ });
+  // はじめは折りたたんであり、見出しを押すと開く
+  const toggle = done.getByRole('button', { name: /^完了したタスク/ });
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await expect(done.getByText('完了したものはまだありません。')).toBeHidden();
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true');
   await expect(done.getByText('完了したものはまだありません。')).toBeVisible();
   await page.getByRole('checkbox', { name: '「終えるカード」を完了にする' }).click();
   await expect(card(page, '終えるカード')).toHaveCount(0);

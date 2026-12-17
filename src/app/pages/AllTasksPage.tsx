@@ -34,9 +34,8 @@ export function AllTasksPage() {
           <div className="flex min-h-0 flex-[2] flex-col">
             <TaskCollection settings={settings} label={LABEL} hideDone />
           </div>
-          <div className="flex min-h-40 flex-1 flex-col pb-1">
-            <DoneTaskList />
-          </div>
+          {/* 下の一覧は、はじめは折りたたむ（開くと下 3 分の 1） */}
+          <DoneTaskList />
         </div>
       ) : (
         <TaskCollection settings={settings} label={LABEL} hideDone />
