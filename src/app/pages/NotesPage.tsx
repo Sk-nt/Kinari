@@ -5,7 +5,7 @@ import {
   PlusIcon as Plus,
 } from '../../components/icons';
 import { PageHeader } from '../../components/PageHeader';
-import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
+import { ACCENT_BUTTON_CLASS, ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { childFolders, folderPath, topLevelNotes } from '../../domain/notes';
 import { NoteBoard } from '../../features/notes/NoteBoard';
@@ -89,7 +89,23 @@ export function NotesPage() {
           </ol>
         </nav>
       )}
-      <PageHeader title={title} actions={addButton} />
+      <PageHeader
+        title={title}
+        actions={
+          // 右上は＋だけの丸いボタン（中央の空の表示では文字つきのまま）
+          <button
+            type="button"
+            aria-label="新しいノート"
+            title="新しいノート"
+            onClick={() => {
+              createNoteAndOpen(repositories, navigate, { folderId: folder?.id ?? null });
+            }}
+            className={ACCENT_ROUND_BUTTON_CLASS}
+          >
+            <Plus aria-hidden="true" />
+          </button>
+        }
+      />
 
       <NoteBoard
         title={title}

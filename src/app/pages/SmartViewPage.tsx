@@ -44,7 +44,7 @@ export function SmartViewPage({ view }: { view: SmartViewId }) {
 
   return (
     <PageContainer fill>
-      <PageHeader title={label} description={DESCRIPTIONS[view]} actions={<AddTaskButton />} />
+      <PageHeader title={label} description={DESCRIPTIONS[view]} actions={<AddTaskButton round />} />
       <TaskCollection
         settings={settings}
         label={label}

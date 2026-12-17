@@ -1,5 +1,5 @@
 import { PlusIcon as Plus } from '../../components/icons';
-import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
+import { ACCENT_BUTTON_CLASS, ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { cx } from '../../lib/cx';
 import { openQuickAdd } from '../../state/quickAddStore';
 
@@ -10,11 +10,30 @@ import { openQuickAdd } from '../../state/quickAddStore';
 export function AddTaskButton({
   className,
   onBeforeOpen,
+  round = false,
 }: {
   className?: string;
   /** 開く前にすること（スマホでサイドバーを閉じるなど） */
   onBeforeOpen?: () => void;
+  /** 画面の右上に置く、＋だけの丸いボタンにする（中央の空の表示では文字つきのまま） */
+  round?: boolean;
 }) {
+  if (round) {
+    return (
+      <button
+        type="button"
+        aria-label="新しいタスク"
+        title="新しいタスク（Q）"
+        onClick={() => {
+          onBeforeOpen?.();
+          openQuickAdd();
+        }}
+        className={cx(ACCENT_ROUND_BUTTON_CLASS, className)}
+      >
+        <Plus aria-hidden="true" />
+      </button>
+    );
+  }
   return (
     <button
       type="button"

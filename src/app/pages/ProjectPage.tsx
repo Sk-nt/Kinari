@@ -123,7 +123,7 @@ function ProjectEditor({ project }: { project: Project }) {
               <Trash2 aria-hidden="true" className="size-4" />
               削除
             </Button>
-            <AddTaskButton />
+            <AddTaskButton round />
           </>
         }
       />

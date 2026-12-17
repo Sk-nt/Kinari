@@ -25,7 +25,7 @@ export function AllTasksPage() {
 
   return (
     <PageContainer fill>
-      <PageHeader title={LABEL} actions={<AddTaskButton />} />
+      <PageHeader title={LABEL} actions={<AddTaskButton round />} />
       <UntriagedSection />
       <ViewToolbar settings={settings} onChange={update} />
       {settings.layout === 'board' ? (
