@@ -1,6 +1,7 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { memo } from 'react';
+import { selectTask, useTaskSelected } from '../../../state/taskSelection';
 import {
   CalendarDotsIcon as CalendarDays,
   CaretRightIcon as ChevronRight,
@@ -122,7 +123,7 @@ const CHECK_COLUMN_CLASS = 'flex w-9 shrink-0 justify-center pt-3';
  * カードの左上の完了のチェックボックス。カードを持ち上げる・開く操作とは別にする
  * （押しても、ドラッグやダブルクリックで詳細を開く動きにならないように）
  */
-function DoneCheckbox({ task, statuses }: { task: Task; statuses: readonly StatusDef[] }) {
+export function DoneCheckbox({ task, statuses }: { task: Task; statuses: readonly StatusDef[] }) {
   const repositories = useRepositories();
   const done = isTaskDone(task, statuses);
   const name = displayTitle(task);
@@ -269,6 +270,7 @@ export const BoardCard = memo(function BoardCard({
     data: { type: 'card', statusId: task.statusId },
     attributes: { roleDescription: '移動できるカード' },
   });
+  const selected = useTaskSelected(task.id);
 
   return (
     <TaskContextMenu task={task}>
@@ -286,8 +288,11 @@ export const BoardCard = memo(function BoardCard({
       >
         <div
           className={cx(
-            'relative overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
-            'hover:shadow-md hover:ring-line',
+            'relative overflow-hidden rounded-lg shadow-sm transition-shadow',
+            // 押して選んだカードは、ノートと同じ青い枠（1 件だけ）
+            selected
+              ? 'bg-ai-soft ring-1 ring-ai'
+              : 'bg-paper-raised ring-1 ring-line/80 hover:shadow-md hover:ring-line',
           )}
         >
           <div className="flex">
@@ -299,8 +304,11 @@ export const BoardCard = memo(function BoardCard({
               {...listeners}
               data-task-opener={task.id}
               data-task-card=""
+              aria-current={selected ? 'true' : undefined}
               onClick={(event) => {
-                if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
+                // マウスで押すと選ぶ（開くのはダブルクリック）。指のタップ・キーボードではすぐ開く
+                if (isMouseClick(event.nativeEvent)) selectTask(task.id);
+                else onOpen(task.id);
               }}
               onDoubleClick={() => {
                 onOpen(task.id);
@@ -329,12 +337,15 @@ export function StaticTaskCard({
   now,
   onOpen,
 }: CardContentProps & { onOpen: (id: string) => void }) {
+  const selected = useTaskSelected(task.id);
   return (
     <TaskContextMenu task={task}>
       <li
         className={cx(
-          'flex overflow-hidden rounded-lg bg-paper-raised shadow-sm ring-1 ring-line/80 transition-shadow',
-          'hover:shadow-md hover:ring-line',
+          'flex overflow-hidden rounded-lg shadow-sm transition-shadow',
+          selected
+            ? 'bg-ai-soft ring-1 ring-ai'
+            : 'bg-paper-raised ring-1 ring-line/80 hover:shadow-md hover:ring-line',
         )}
       >
         <span className={CHECK_COLUMN_CLASS}>
@@ -344,9 +355,11 @@ export function StaticTaskCard({
           type="button"
           data-task-opener={task.id}
           data-task-card=""
-          // マウスはダブルクリックで開く。キーボード（Enter・Space）と指では 1 回で開く
+          aria-current={selected ? 'true' : undefined}
+          // マウスは 1 回で選び、ダブルクリックで開く。キーボード（Enter・Space）と指では 1 回で開く
           onClick={(event) => {
-            if (!isMouseClick(event.nativeEvent)) onOpen(task.id);
+            if (isMouseClick(event.nativeEvent)) selectTask(task.id);
+            else onOpen(task.id);
           }}
           onDoubleClick={() => {
             onOpen(task.id);
