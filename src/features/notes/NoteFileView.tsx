@@ -4,6 +4,7 @@ import { FileTextIcon as FileText } from '../../components/icons';
 import type { StoredNoteFile } from '../../data/repositories';
 import { cx } from '../../lib/cx';
 import { useRepositories } from '../../state/repositoriesContext';
+import { NOTE_FILE_SIZES, noteFileSizeOf, type NoteFileSize } from './noteFileSize';
 
 type FileState = { status: 'loading' } | { status: 'ready'; stored: StoredNoteFile | undefined };
 
@@ -54,9 +55,26 @@ function useBlobUrl(dataUrl: string | null): string | null {
   return url;
 }
 
-/** 本文の中の写真・PDF の見た目 */
-export function NoteFileView({ node, selected }: ReactNodeViewProps) {
+/** 大きさごとの横幅の上限 */
+const WIDTH_CLASS: Record<NoteFileSize, string> = {
+  s: 'max-w-xs',
+  m: 'max-w-md',
+  l: 'max-w-2xl',
+  full: 'max-w-full',
+};
+
+/** 大きさごとの PDF の表示枠の高さ */
+const PDF_HEIGHT_CLASS: Record<NoteFileSize, string> = {
+  s: 'h-64',
+  m: 'h-80',
+  l: 'h-96',
+  full: 'h-[36rem]',
+};
+
+/** 本文の中の写真・PDF の見た目。選んだときは、大きさを変えるボタンを上に出す */
+export function NoteFileView({ node, selected, editor, updateAttributes }: ReactNodeViewProps) {
   const attrs: Record<string, unknown> = node.attrs;
+  const size = noteFileSizeOf(attrs.size);
   const fileId = typeof attrs.fileId === 'string' ? attrs.fileId : '';
   const name = typeof attrs.name === 'string' && attrs.name !== '' ? attrs.name : 'ファイル';
   const state = useNoteFile(fileId);
@@ -68,11 +86,43 @@ export function NoteFileView({ node, selected }: ReactNodeViewProps) {
     <NodeViewWrapper
       data-drag-handle
       contentEditable={false}
-      className={cx(
-        'my-3 rounded-md',
-        selected && 'ring-2 ring-ai ring-offset-2 ring-offset-paper-raised',
-      )}
+      className="my-3 space-y-1.5"
     >
+      {selected && editor.isEditable && (
+        <div
+          role="group"
+          aria-label={`「${name}」の大きさ`}
+          className="inline-flex gap-0.5 rounded-md border border-line bg-paper-raised p-0.5 shadow-sm"
+        >
+          {NOTE_FILE_SIZES.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={option.value === size}
+              // 押しても写真・PDF の選択が外れないよう、本文からフォーカスを移さない
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              onClick={() => {
+                updateAttributes({ size: option.value });
+              }}
+              className={cx(
+                'inline-flex min-h-7 min-w-9 items-center justify-center rounded px-2 text-xs text-ink transition-colors hover:bg-paper-sunken',
+                option.value === size && 'bg-ai-soft font-medium text-ai',
+              )}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div
+        className={cx(
+          'w-full rounded-md',
+          WIDTH_CLASS[size],
+          selected && 'ring-2 ring-ai ring-offset-2 ring-offset-paper-raised',
+        )}
+      >
       {state.status === 'loading' ? (
         <div aria-busy="true" className="h-24 rounded-md bg-paper-sunken" />
       ) : !stored ? (
@@ -103,7 +153,7 @@ export function NoteFileView({ node, selected }: ReactNodeViewProps) {
             <iframe
               title={`PDF「${stored.file.name}」`}
               src={pdfUrl}
-              className="h-96 w-full bg-paper"
+              className={cx('w-full bg-paper', PDF_HEIGHT_CLASS[size])}
             />
           )}
         </div>
@@ -113,9 +163,14 @@ export function NoteFileView({ node, selected }: ReactNodeViewProps) {
           alt={stored.file.name}
           width={stored.file.width ?? undefined}
           height={stored.file.height ?? undefined}
-          className="h-auto max-h-[32rem] max-w-full rounded-md object-contain"
+          className={cx(
+            'h-auto rounded-md object-contain',
+            // 全幅は元の大きさまで（縦に長くなりすぎないようにする）。ほかは決めた横幅いっぱいに出す
+            size === 'full' ? 'max-h-[32rem] max-w-full' : 'w-full',
+          )}
         />
       )}
+      </div>
     </NodeViewWrapper>
   );
 }
