@@ -429,7 +429,7 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
     'aria-current',
     'page',
   );
-  await expect(settings.getByText('のページ')).toBeVisible();
+  await expect(settings.getByText('旅行の計画のページ')).toBeVisible();
 
   // 写真と PDF を入れる（ボタンから選ぶのと同じ）
   const fileInput = page.getByLabel('写真・PDF を選ぶ');
