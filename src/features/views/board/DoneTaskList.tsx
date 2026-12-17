@@ -1,5 +1,6 @@
 import { format } from 'date-fns';
 import { Link } from 'react-router';
+import { ArrowRightIcon as ArrowRight } from '../../../components/icons';
 import { SMART_VIEW_SELECTORS } from '../../../domain/smartViews';
 import { cx } from '../../../lib/cx';
 import { useNow } from '../../../state/clock';
@@ -105,8 +106,14 @@ export function DoneTaskList() {
             {`${String(done.length)} 件`}
           </span>
         </h2>
-        <Link to="/done" className="text-xs text-ai underline underline-offset-2">
-          「完了」で見る
+        {/* 「完了」の画面へ。見た目は矢印のボタン（読み上げでは行き先を言う） */}
+        <Link
+          to="/done"
+          aria-label="「完了」の画面で見る"
+          title="「完了」の画面で見る"
+          className="inline-flex size-7 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+        >
+          <ArrowRight aria-hidden="true" className="size-4" />
         </Link>
       </div>
       {ready && done.length > 0 ? (
