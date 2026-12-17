@@ -32,9 +32,7 @@ export function LoginPage() {
       <main className="flex flex-1 flex-col items-center justify-center px-6 pb-24">
         <LogoMark className="size-16" />
         <h1 className="mt-8 text-center text-3xl leading-tight font-medium tracking-tight sm:text-5xl">
-          タスクも、ノートも、予定も。
-          <br />
-          ぜんぶ Ledger に。
+          Ledger へようこそ
         </h1>
 
         <div className="mt-12 w-full max-w-sm space-y-3">
@@ -54,9 +52,6 @@ export function LoginPage() {
             <InitialChoicePanel />
           ) : (
             <>
-              <p className="text-center text-sm text-ink-muted">
-                ログインするか、そのまま使うかを選んでください
-              </p>
               <button
                 type="button"
                 disabled={status === 'loading' || connecting}
@@ -67,6 +62,11 @@ export function LoginPage() {
               >
                 {connecting ? 'クラウドとつないでいます…' : 'Google でログイン'}
               </button>
+              {/* ログインのボタンの下に、ログインする・しないの違いを書く（2026-12-17 の依頼） */}
+              <p className="px-1 pb-2 text-center text-xs leading-relaxed text-ink-muted">
+                Google
+                アカウントでログインすると、ほかの端末と同じタスク・ノート・予定を使えます。ログインせずに使うと、この端末だけに保存します（あとから設定の「同期」でログインできます）。
+              </p>
               <button
                 type="button"
                 disabled={connecting}
@@ -78,9 +78,6 @@ export function LoginPage() {
               >
                 ログインせずに使う
               </button>
-              <p className="pt-1 text-center text-xs leading-relaxed text-ink-muted">
-                ログインすると、ほかの端末と同じタスク・ノート・予定を使えます。ログインしなければ、この端末だけに保存します（あとから設定の「同期」でログインできます）。
-              </p>
             </>
           )}
           {problem !== null && (

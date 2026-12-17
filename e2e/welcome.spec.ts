@@ -5,7 +5,7 @@ const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 test('ログインの画面は、アプリの枠のない別のページ', async ({ page }) => {
   await page.goto('./#/login');
-  await expect(page.getByRole('heading', { level: 1, name: /ぜんぶ Ledger に/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Ledger へようこそ' })).toBeVisible();
   // サイドバー・上のバーは出さない
   await expect(page.getByRole('navigation', { name: 'メインメニュー' })).toHaveCount(0);
   const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
