@@ -5,14 +5,19 @@ import type { Task } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { openEvent } from '../../state/eventDialog';
-import { useCalendarLists } from '../../state/liveData';
 import { eventColor } from '../../domain/calendarLists';
 
 /** 月表示のマスや終日の欄に出す、予定 1 つ（押すと編集の小窓） */
-export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
+export function EventChip({
+  occurrence,
+  className,
+}: {
+  occurrence: EventOccurrence;
+  /** 帯が前後の週へ続くときの角などを足す */
+  className?: string;
+}) {
   const { event } = occurrence;
-  const lists = useCalendarLists();
-  const color = eventColor(event, lists.status === 'ready' ? lists.data : []);
+  const color = eventColor(event);
   return (
     <button
       type="button"
@@ -29,6 +34,7 @@ export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
         event.allDay || occurrence.startDate !== occurrence.endDate
           ? COLOR_STYLES[color].bar
           : 'text-ink hover:bg-paper-sunken',
+        className,
       )}
     >
       {!event.allDay && occurrence.startDate === occurrence.endDate && (
@@ -47,7 +53,15 @@ export function EventChip({ occurrence }: { occurrence: EventOccurrence }) {
 }
 
 /** カレンダーに出すタスク 1 つ（押すとタスクの詳細） */
-export function TaskChip({ task, onOpen }: { task: Task; onOpen: (id: string) => void }) {
+export function TaskChip({
+  task,
+  onOpen,
+  className,
+}: {
+  task: Task;
+  onOpen: (id: string) => void;
+  className?: string;
+}) {
   return (
     <button
       type="button"
@@ -59,7 +73,10 @@ export function TaskChip({ task, onOpen }: { task: Task; onOpen: (id: string) =>
         e.stopPropagation();
       }}
       aria-label={`タスク「${task.title}」`}
-      className="flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs text-ink ring-1 ring-line hover:bg-paper-sunken"
+      className={cx(
+        'flex w-full min-w-0 items-center gap-1 truncate rounded bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink ring-1 ring-line hover:bg-paper-sunken',
+        className,
+      )}
     >
       <span
         aria-hidden="true"

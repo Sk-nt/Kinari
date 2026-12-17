@@ -5,13 +5,13 @@ import {
   layoutTimed,
   snapMinutes,
   taskTime,
-  tasksOnDay,
   toMinutes,
 } from '../../domain/agenda';
+import { layoutSpans } from '../../domain/calendar';
 import { eventTitle, occurrencesBetween, type EventOccurrence } from '../../domain/events';
 import { WEEKDAY_LABELS } from '../../domain/recurrence';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
-import { useCalendarLists, useCalendarSettings } from '../../state/liveData';
+import { useCalendarSettings } from '../../state/liveData';
 import { eventColor } from '../../domain/calendarLists';
 import { taskColor } from '../../domain/taskColor';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
@@ -22,6 +22,7 @@ import { openEvent, openNewEvent } from '../../state/eventDialog';
 import { useRepositories } from '../../state/repositoriesContext';
 import { reportActionError } from '../tasks/taskActions';
 import { EventChip, TaskChip } from './CalendarChip';
+import { multiDaySpans, singleDayOccurrences, singleDayTasks } from './spanItems';
 
 /** 1 時間の高さ（px） */
 const HOUR_PX = 48;
@@ -91,10 +92,10 @@ export function TimeGrid({
   const first = days[0] ?? today;
   const last = days.at(-1) ?? today;
   const live = useCalendarSettings();
-  const listsLive = useCalendarLists();
-  const lists = listsLive.status === 'ready' ? listsLive.data : [];
   const settings = live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS;
   const occurrences = occurrencesBetween(events, first, last, settings);
+  const allDaySpans = layoutSpans(days, multiDaySpans(occurrences, tasks));
+  const allDayLanes = allDaySpans.reduce((max, span) => Math.max(max, span.lane + 1), 0);
 
   /** ポインターの位置を、列（日）の番号と 0 時からの分にする */
   function pointAt(clientX: number, clientY: number): { day: number; minutes: number } {
@@ -261,24 +262,66 @@ export function TimeGrid({
         <div className="flex w-14 shrink-0 items-start justify-end px-1.5 py-1 text-[0.6875rem] text-ink-muted">
           終日
         </div>
+        {/* 何日かにまたがる予定・タスクは 1 本の帯にし（上の段）、その日だけのものは日ごとに並べる（2026-12-17） */}
         <div
-          className="grid flex-1"
-          style={{ gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))` }}
+          className="grid max-h-32 flex-1 overflow-y-auto"
+          style={{
+            gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
+            gridTemplateRows: `repeat(${String(allDayLanes)}, auto) minmax(2rem, auto)`,
+          }}
         >
-          {days.map((date) => (
+          {days.map((date, column) => (
+            <div
+              key={`line-${date}`}
+              aria-hidden="true"
+              style={{ gridColumn: column + 1, gridRow: '1 / -1' }}
+              className="border-l border-line"
+            />
+          ))}
+          {allDaySpans.map((span) => (
+            <div
+              key={span.key}
+              style={{
+                gridColumn: `${String(span.startColumn + 1)} / ${String(span.endColumn + 2)}`,
+                gridRow: span.lane + 1,
+              }}
+              className="min-w-0 px-0.5 pt-0.5"
+            >
+              {span.item.kind === 'event' ? (
+                <EventChip
+                  occurrence={span.item.occurrence}
+                  className={cx(
+                    span.continuesBefore && 'rounded-l-none',
+                    span.continuesAfter && 'rounded-r-none',
+                  )}
+                />
+              ) : (
+                <TaskChip
+                  task={span.item.task}
+                  onOpen={onOpenTask}
+                  className={cx(
+                    span.continuesBefore && 'rounded-l-none',
+                    span.continuesAfter && 'rounded-r-none',
+                  )}
+                />
+              )}
+            </div>
+          ))}
+          {days.map((date, column) => (
             <ul
               key={date}
               aria-label={`${date} の終日`}
-              className="max-h-24 min-h-8 space-y-0.5 overflow-y-auto border-l border-line p-0.5"
+              style={{ gridColumn: column + 1, gridRow: allDayLanes + 1 }}
+              className="min-w-0 space-y-0.5 p-0.5"
             >
-              {occurrences
-                .filter((o) => !isTimed(o) && o.startDate <= date && date <= o.endDate)
+              {singleDayOccurrences(occurrences, date)
+                .filter((o) => !isTimed(o))
                 .map((o) => (
                   <li key={`${o.event.id}-${o.startDate}`}>
                     <EventChip occurrence={o} />
                   </li>
                 ))}
-              {tasksOnDay(tasks, date).map((task) => (
+              {singleDayTasks(tasks, date).map((task) => (
                 <li key={task.id}>
                   <TaskChip task={task} onOpen={onOpenTask} />
                 </li>
@@ -380,7 +423,7 @@ export function TimeGrid({
                         }}
                         className={cx(
                           'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
-                          COLOR_STYLES[eventColor(ev, lists)].bar,
+                          COLOR_STYLES[eventColor(ev)].bar,
                         )}
                       >
                         <span className="truncate font-medium">{eventTitle(ev)}</span>

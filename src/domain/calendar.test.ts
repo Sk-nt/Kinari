@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarWeeks,
+  layoutSpans,
   layoutWeek,
   moveTaskDates,
   shiftAnchor,
@@ -146,5 +147,35 @@ describe('moveTaskDates', () => {
         dueDate: '2027-01-02',
       },
     );
+  });
+});
+
+describe('layoutSpans', () => {
+  const week = ['2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09'];
+  const span = (key: string, start: string, end: string) => ({ key, item: key, start, end });
+
+  it('何日かにまたがるものを 1 本にし、重なるものは下の段へ置く', () => {
+    const result = layoutSpans(week, [
+      span('短い', '2027-01-05', '2027-01-06'),
+      span('長い', '2027-01-04', '2027-01-08'),
+      span('あと', '2027-01-08', '2027-01-09'),
+    ]);
+    expect(result.map((s) => [s.key, s.startColumn, s.endColumn, s.lane])).toEqual([
+      ['長い', 1, 5, 0],
+      ['短い', 2, 3, 1],
+      ['あと', 5, 6, 1],
+    ]);
+  });
+
+  it('週をまたぐものは端で切り、続いていることを返す。重ならないものは出さない', () => {
+    const result = layoutSpans(week, [
+      span('前から', '2026-12-30', '2027-01-04'),
+      span('後ろへ', '2027-01-09', '2027-01-12'),
+      span('別の週', '2027-01-20', '2027-01-21'),
+    ]);
+    expect(result).toEqual([
+      expect.objectContaining({ key: '前から', startColumn: 0, endColumn: 1, continuesBefore: true, continuesAfter: false }),
+      expect.objectContaining({ key: '後ろへ', startColumn: 6, endColumn: 6, continuesBefore: false, continuesAfter: true }),
+    ]);
   });
 });

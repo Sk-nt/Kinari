@@ -127,3 +127,66 @@ export function moveTaskDates(
 export function undatedTasks(tasks: readonly Task[]): Task[] {
   return tasks.filter((task) => taskSpan(task) === null);
 }
+
+/** 何日かにまたがる帯にするもの（予定・タスクなど。key は帯ごとに重ならない値） */
+export interface SpanInput<T> {
+  key: string;
+  item: T;
+  start: DateOnly;
+  end: DateOnly;
+}
+
+/** 並べた日（1 週・週の表示の日々）の中の帯 1 本 */
+export interface SpanLayout<T> {
+  key: string;
+  item: T;
+  /** 並べた日の中の列（0 始まり） */
+  startColumn: number;
+  endColumn: number;
+  /** 上から何段目か（0 始まり） */
+  lane: number;
+  /** 前から続いている／後ろへ続く */
+  continuesBefore: boolean;
+  continuesAfter: boolean;
+}
+
+/**
+ * 並べた日の中に、何日かにまたがる帯を重ならないように段を割り当てて置く（2026-12-17）。
+ * 早く始まるもの → 長いものの順に、空いている一番上の段に置く。並べた日に重ならないものは出さない
+ */
+export function layoutSpans<T>(
+  days: readonly DateOnly[],
+  inputs: readonly SpanInput<T>[],
+): SpanLayout<T>[] {
+  const first = days[0];
+  const last = days[days.length - 1];
+  if (first === undefined || last === undefined) return [];
+  const items = inputs
+    .filter((input) => input.start <= last && input.end >= first)
+    .sort(
+      (a, b) =>
+        (a.start < b.start ? -1 : a.start > b.start ? 1 : 0) ||
+        (a.end > b.end ? -1 : a.end < b.end ? 1 : 0),
+    );
+  const lanes: number[] = []; // 段ごとの、使っている最後の列
+  return items.map((input) => {
+    const startColumn = input.start < first ? 0 : days.indexOf(input.start);
+    const endColumn = input.end > last ? days.length - 1 : days.indexOf(input.end);
+    let lane = lanes.findIndex((used) => used < startColumn);
+    if (lane === -1) {
+      lane = lanes.length;
+      lanes.push(endColumn);
+    } else {
+      lanes[lane] = endColumn;
+    }
+    return {
+      key: input.key,
+      item: input.item,
+      startColumn,
+      endColumn,
+      lane,
+      continuesBefore: input.start < first,
+      continuesAfter: input.end > last,
+    };
+  });
+}
