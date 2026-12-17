@@ -497,7 +497,9 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
   await dialog(page).getByRole('button', { name: '日付を追加' }).click();
   await dialog(page).getByRole('button', { name: '日付を追加' }).click();
   await dialog(page).getByLabel('ほかの日 1', { exact: true }).fill(iso(other));
-  await dialog(page).getByLabel('ほかの日 2', { exact: true }).fill(iso(other * 2));
+  await dialog(page)
+    .getByLabel('ほかの日 2', { exact: true })
+    .fill(iso(other * 2));
   await expectAccessible(page, 'ほかの日にも作成');
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
@@ -522,7 +524,8 @@ test('月の表示で予定をドラッグすると移動し、右クリック�
   await setView(page, '月');
 
   // ドラッグで移動
-  const chip = (offset: number) => monthCell(page, offset).getByRole('button', { name: /面談\s*、/ });
+  const chip = (offset: number) =>
+    monthCell(page, offset).getByRole('button', { name: /面談\s*、/ });
   await chip(0).dragTo(monthCell(page, other), {
     targetPosition: await emptySpot(monthCell(page, other)),
   });
@@ -532,7 +535,10 @@ test('月の表示で予定をドラッグすると移動し、右クリック�
   // 右クリックの「コピー」から、今日のマスの右クリックで貼り付け
   await chip(other).click({ button: 'right' });
   await page.getByRole('menuitem', { name: 'コピー', exact: true }).click();
-  await monthCell(page, 0).click({ button: 'right', position: await emptySpot(monthCell(page, 0)) });
+  await monthCell(page, 0).click({
+    button: 'right',
+    position: await emptySpot(monthCell(page, 0)),
+  });
   const menu = page.getByRole('menu', { name: 'カレンダーの日の操作' });
   await expect(menu).toBeVisible();
   await expectAccessible(page, '日の右クリックメニュー');

@@ -72,7 +72,9 @@ export function DayContextMenu({
         >
           <ContextMenu.Item disabled={copied === null} onSelect={paste} className={ITEM_CLASS}>
             <Paste aria-hidden="true" className="size-4" />
-            {copied === null ? '貼り付け（コピーした予定はありません）' : `「${eventTitle(copied)}」を貼り付け`}
+            {copied === null
+              ? '貼り付け（コピーした予定はありません）'
+              : `「${eventTitle(copied)}」を貼り付け`}
           </ContextMenu.Item>
           <ContextMenu.Item
             onSelect={() => {

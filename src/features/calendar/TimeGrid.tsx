@@ -295,56 +295,56 @@ export function TimeGrid({
         </div>
         {/* 何日かにまたがる予定・タスクは 1 本の帯に、その日だけのものは 1 日ぶんの帯にして、空いた上の段から詰める */}
         <DayContextMenu dateAt={(event) => dayAtPointer(event, days)}>
-        <div
-          onDragOver={onDragOver}
-          onDrop={(event) => {
-            drop(event, dayAtPointer(event, days));
-          }}
-          className="grid max-h-32 flex-1 overflow-y-auto"
-          style={{
-            gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
-            // 何もない週でも、終日の段の高さを少し残す
-            gridTemplateRows: `repeat(${String(allDayLanes)}, auto) minmax(${allDayLanes === 0 ? '2rem' : '0.25rem'}, auto)`,
-          }}
-        >
-          {days.map((date, column) => (
-            <div
-              key={`line-${date}`}
-              aria-hidden="true"
-              style={{ gridColumn: column + 1, gridRow: '1 / -1' }}
-              className="border-l border-line"
-            />
-          ))}
-          {allDaySpans.map((span) => (
-            <div
-              key={span.key}
-              style={{
-                gridColumn: `${String(span.startColumn + 1)} / ${String(span.endColumn + 2)}`,
-                gridRow: span.lane + 1,
-              }}
-              className="min-w-0 px-0.5 pt-0.5"
-            >
-              {span.item.kind === 'event' ? (
-                <EventChip
-                  occurrence={span.item.occurrence}
-                  className={cx(
-                    span.continuesBefore && 'rounded-l-none',
-                    span.continuesAfter && 'rounded-r-none',
-                  )}
-                />
-              ) : (
-                <TaskChip
-                  task={span.item.task}
-                  onOpen={onOpenTask}
-                  className={cx(
-                    span.continuesBefore && 'rounded-l-none',
-                    span.continuesAfter && 'rounded-r-none',
-                  )}
-                />
-              )}
-            </div>
-          ))}
-        </div>
+          <div
+            onDragOver={onDragOver}
+            onDrop={(event) => {
+              drop(event, dayAtPointer(event, days));
+            }}
+            className="grid max-h-32 flex-1 overflow-y-auto"
+            style={{
+              gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
+              // 何もない週でも、終日の段の高さを少し残す
+              gridTemplateRows: `repeat(${String(allDayLanes)}, auto) minmax(${allDayLanes === 0 ? '2rem' : '0.25rem'}, auto)`,
+            }}
+          >
+            {days.map((date, column) => (
+              <div
+                key={`line-${date}`}
+                aria-hidden="true"
+                style={{ gridColumn: column + 1, gridRow: '1 / -1' }}
+                className="border-l border-line"
+              />
+            ))}
+            {allDaySpans.map((span) => (
+              <div
+                key={span.key}
+                style={{
+                  gridColumn: `${String(span.startColumn + 1)} / ${String(span.endColumn + 2)}`,
+                  gridRow: span.lane + 1,
+                }}
+                className="min-w-0 px-0.5 pt-0.5"
+              >
+                {span.item.kind === 'event' ? (
+                  <EventChip
+                    occurrence={span.item.occurrence}
+                    className={cx(
+                      span.continuesBefore && 'rounded-l-none',
+                      span.continuesAfter && 'rounded-r-none',
+                    )}
+                  />
+                ) : (
+                  <TaskChip
+                    task={span.item.task}
+                    onOpen={onOpenTask}
+                    className={cx(
+                      span.continuesBefore && 'rounded-l-none',
+                      span.continuesAfter && 'rounded-r-none',
+                    )}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
         </DayContextMenu>
       </div>
 
@@ -366,168 +366,172 @@ export function TimeGrid({
         </div>
         {/* 右クリックで、コピーした予定をその日に貼り付ける（時刻はコピーした予定のまま） */}
         <DayContextMenu dateAt={(event) => days[pointAt(event.clientX, event.clientY).day] ?? null}>
-        <div
-          ref={columnsRef}
-          onPointerDown={handleBackgroundDown}
-          onPointerMove={handleMove}
-          onPointerUp={handleUp}
-          onPointerCancel={() => {
-            setDrag(null);
-          }}
-          className={cx('relative grid flex-1 select-none', drag !== null && 'cursor-grabbing')}
-          style={{
-            height: 24 * HOUR_PX,
-            gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
-          }}
-        >
-          {days.map((date, dayIndex) => {
-            const timed = occurrences.filter((o) => isTimed(o) && o.startDate === date);
-            const timedTasks = tasks.filter((task) => taskTime(task)?.date === date);
-            const items = [
-              ...timed.map((o) => ({
-                key: `e:${o.event.id}`,
-                start: toMinutes(o.event.startTime),
-                end: toMinutes(o.event.endTime),
-              })),
-              ...timedTasks.map((task) => {
-                const start = toMinutes(task.dueTime ?? '00:00');
-                return { key: `t:${task.id}`, start, end: start + TASK_MINUTES };
-              }),
-            ];
-            const layout = new Map(layoutTimed(items).map((l) => [l.key, l]));
-            const place = (key: string, start: number, end: number) => {
-              const slot = layout.get(key) ?? { lane: 0, lanes: 1 };
-              return {
-                top: start * PX_PER_MINUTE,
-                height: Math.max(20, (end - start) * PX_PER_MINUTE),
-                left: `calc(${String((slot.lane / slot.lanes) * 100)}% + 2px)`,
-                width: `calc(${String(100 / slot.lanes)}% - 4px)`,
-              };
-            };
-            return (
-              <div
-                key={date}
-                aria-label={`${date} の時刻の予定`}
-                role="group"
-                className="relative border-l border-line"
-              >
-                {HOURS.map((hour) => (
-                  <div
-                    key={hour}
-                    aria-hidden="true"
-                    className="absolute inset-x-0 border-t border-line/70"
-                    style={{ top: hour * HOUR_PX }}
-                  />
-                ))}
-                {timed.map((o) => {
-                  const ev = o.event;
-                  const start = toMinutes(ev.startTime);
-                  const end = toMinutes(ev.endTime);
-                  const dragging =
-                    drag !== null && drag.kind !== 'create' && drag.event.id === ev.id;
-                  return (
-                    <div
-                      key={ev.id}
-                      className={cx('absolute z-10', dragging && 'opacity-40')}
-                      style={place(`e:${ev.id}`, start, end)}
-                    >
-                      <EventContextMenu event={ev}>
-                        <button
-                          type="button"
-                          aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
-                          onPointerDown={(e) => {
-                            startMove(e, ev, dayIndex);
-                          }}
-                          onClick={() => {
-                            if (!mouseRef.current) openEvent(ev.id);
-                          }}
-                          className={cx(
-                            'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
-                            COLOR_STYLES[eventColor(ev)].bar,
-                          )}
-                        >
-                          <span className="truncate font-medium">{eventTitle(ev)}</span>
-                          <span className="truncate tabular-nums">{timeRange(start, end)}</span>
-                        </button>
-                      </EventContextMenu>
-                      <span
-                        aria-hidden="true"
-                        onPointerDown={(e) => {
-                          startResize(e, ev, dayIndex);
-                        }}
-                        className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
-                      />
-                    </div>
-                  );
-                })}
-                {timedTasks.map((task) => {
+          <div
+            ref={columnsRef}
+            onPointerDown={handleBackgroundDown}
+            onPointerMove={handleMove}
+            onPointerUp={handleUp}
+            onPointerCancel={() => {
+              setDrag(null);
+            }}
+            className={cx('relative grid flex-1 select-none', drag !== null && 'cursor-grabbing')}
+            style={{
+              height: 24 * HOUR_PX,
+              gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
+            }}
+          >
+            {days.map((date, dayIndex) => {
+              const timed = occurrences.filter((o) => isTimed(o) && o.startDate === date);
+              const timedTasks = tasks.filter((task) => taskTime(task)?.date === date);
+              const items = [
+                ...timed.map((o) => ({
+                  key: `e:${o.event.id}`,
+                  start: toMinutes(o.event.startTime),
+                  end: toMinutes(o.event.endTime),
+                })),
+                ...timedTasks.map((task) => {
                   const start = toMinutes(task.dueTime ?? '00:00');
-                  return (
+                  return { key: `t:${task.id}`, start, end: start + TASK_MINUTES };
+                }),
+              ];
+              const layout = new Map(layoutTimed(items).map((l) => [l.key, l]));
+              const place = (key: string, start: number, end: number) => {
+                const slot = layout.get(key) ?? { lane: 0, lanes: 1 };
+                return {
+                  top: start * PX_PER_MINUTE,
+                  height: Math.max(20, (end - start) * PX_PER_MINUTE),
+                  left: `calc(${String((slot.lane / slot.lanes) * 100)}% + 2px)`,
+                  width: `calc(${String(100 / slot.lanes)}% - 4px)`,
+                };
+              };
+              return (
+                <div
+                  key={date}
+                  aria-label={`${date} の時刻の予定`}
+                  role="group"
+                  className="relative border-l border-line"
+                >
+                  {HOURS.map((hour) => (
                     <div
-                      key={task.id}
-                      className="absolute z-10"
-                      style={place(`t:${task.id}`, start, start + TASK_MINUTES)}
-                    >
-                      <button
-                        type="button"
-                        aria-label={`タスク「${task.title}」、${task.dueTime ?? ''}`}
-                        onPointerDown={(e) => {
-                          e.stopPropagation();
-                        }}
-                        onClick={() => {
-                          onOpenTask(task.id);
-                        }}
-                        className="flex size-full items-start gap-1 overflow-hidden rounded-md bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink shadow-sm ring-1 ring-line"
+                      key={hour}
+                      aria-hidden="true"
+                      className="absolute inset-x-0 border-t border-line/70"
+                      style={{ top: hour * HOUR_PX }}
+                    />
+                  ))}
+                  {timed.map((o) => {
+                    const ev = o.event;
+                    const start = toMinutes(ev.startTime);
+                    const end = toMinutes(ev.endTime);
+                    const dragging =
+                      drag !== null && drag.kind !== 'create' && drag.event.id === ev.id;
+                    return (
+                      <div
+                        key={ev.id}
+                        className={cx('absolute z-10', dragging && 'opacity-40')}
+                        style={place(`e:${ev.id}`, start, end)}
                       >
+                        <EventContextMenu event={ev}>
+                          <button
+                            type="button"
+                            aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
+                            onPointerDown={(e) => {
+                              startMove(e, ev, dayIndex);
+                            }}
+                            onClick={() => {
+                              if (!mouseRef.current) openEvent(ev.id);
+                            }}
+                            className={cx(
+                              'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
+                              COLOR_STYLES[eventColor(ev)].bar,
+                            )}
+                          >
+                            <span className="truncate font-medium">{eventTitle(ev)}</span>
+                            <span className="truncate tabular-nums">{timeRange(start, end)}</span>
+                          </button>
+                        </EventContextMenu>
                         <span
                           aria-hidden="true"
-                          className={cx(
-                            'mt-0.5 h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/20',
-                            COLOR_STYLES[taskColor(task)].bar,
-                          )}
+                          onPointerDown={(e) => {
+                            startResize(e, ev, dayIndex);
+                          }}
+                          className="absolute inset-x-0 bottom-0 h-1.5 cursor-ns-resize"
                         />
-                        <span className="truncate">{task.title}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-                {/* ドラッグ中の予定・作る予定の見本 */}
-                {drag !== null &&
-                  drag.day === dayIndex &&
-                  drag.kind !== 'resize' &&
-                  (drag.kind === 'create' || drag.moved) && (
+                      </div>
+                    );
+                  })}
+                  {timedTasks.map((task) => {
+                    const start = toMinutes(task.dueTime ?? '00:00');
+                    return (
+                      <div
+                        key={task.id}
+                        className="absolute z-10"
+                        style={place(`t:${task.id}`, start, start + TASK_MINUTES)}
+                      >
+                        <button
+                          type="button"
+                          aria-label={`タスク「${task.title}」、${task.dueTime ?? ''}`}
+                          onPointerDown={(e) => {
+                            e.stopPropagation();
+                          }}
+                          onClick={() => {
+                            onOpenTask(task.id);
+                          }}
+                          className="flex size-full items-start gap-1 overflow-hidden rounded-md bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink shadow-sm ring-1 ring-line"
+                        >
+                          <span
+                            aria-hidden="true"
+                            className={cx(
+                              'mt-0.5 h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/20',
+                              COLOR_STYLES[taskColor(task)].bar,
+                            )}
+                          />
+                          <span className="truncate">{task.title}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {/* ドラッグ中の予定・作る予定の見本 */}
+                  {drag !== null &&
+                    drag.day === dayIndex &&
+                    drag.kind !== 'resize' &&
+                    (drag.kind === 'create' || drag.moved) && (
+                      <PreviewBlock
+                        start={
+                          drag.kind === 'create' ? Math.min(drag.anchor, drag.current) : drag.start
+                        }
+                        end={
+                          drag.kind === 'create'
+                            ? Math.max(
+                                drag.anchor,
+                                drag.current,
+                                Math.min(drag.anchor, drag.current) + 15,
+                              )
+                            : drag.start + drag.duration
+                        }
+                        title={drag.kind === 'create' ? '新しい予定' : eventTitle(drag.event)}
+                      />
+                    )}
+                  {drag !== null && drag.kind === 'resize' && drag.day === dayIndex && (
                     <PreviewBlock
-                      start={
-                        drag.kind === 'create' ? Math.min(drag.anchor, drag.current) : drag.start
-                      }
-                      end={
-                        drag.kind === 'create'
-                          ? Math.max(
-                              drag.anchor,
-                              drag.current,
-                              Math.min(drag.anchor, drag.current) + 15,
-                            )
-                          : drag.start + drag.duration
-                      }
-                      title={drag.kind === 'create' ? '新しい予定' : eventTitle(drag.event)}
+                      start={drag.start}
+                      end={drag.end}
+                      title={eventTitle(drag.event)}
                     />
                   )}
-                {drag !== null && drag.kind === 'resize' && drag.day === dayIndex && (
-                  <PreviewBlock start={drag.start} end={drag.end} title={eventTitle(drag.event)} />
-                )}
-                {date === today && (
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-red-600"
-                    style={{ top: nowMinutes * PX_PER_MINUTE }}
-                  >
-                    <span className="absolute -top-[5px] -left-[5px] size-2 rounded-full bg-red-600" />
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
+                  {date === today && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-x-0 z-20 border-t-2 border-red-600"
+                      style={{ top: nowMinutes * PX_PER_MINUTE }}
+                    >
+                      <span className="absolute -top-[5px] -left-[5px] size-2 rounded-full bg-red-600" />
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </DayContextMenu>
       </div>
     </div>

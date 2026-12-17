@@ -106,87 +106,84 @@ export function MonthGrid({
           const weekHasHoliday = week.some((d) => holidayName(d, settings) !== null);
           return (
             // 右クリックで、コピーした予定を貼り付け。予定をドラッグして落とすと移動（Ctrl・⌘ で複写）
-            <DayContextMenu
-              key={week[0]}
-              dateAt={(event) => dayAtPointer(event, week)}
-            >
-            <div
-              role="row"
-              onDragOver={onDragOver}
-              onDrop={(event) => {
-                drop(event, dayAtPointer(event, week));
-              }}
-              className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
-            >
-              {week.map((date, column) => {
-                const hidden = spans.filter(
-                  (span) =>
-                    span.lane >= shownLanes &&
-                    span.startColumn <= column &&
-                    column <= span.endColumn,
-                ).length;
-                const day = parseDateOnly(date);
-                const holiday = holidayName(date, settings);
-                return (
-                  <div
-                    key={date}
-                    role="gridcell"
-                    onClick={() => {
-                      setListDay(date);
-                    }}
-                    className={cx(
-                      'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
-                      day.getMonth() !== month && 'bg-paper-sunken/40',
-                    )}
-                  >
-                    {/* マスの名前は中身の文字から決まる（見えている文字と食い違わないよう aria-label は付けない）。
-                        先頭で「12月17日」と読み、見た目の日付の数字は読まない */}
-                    <span className="sr-only">{`${String(day.getMonth() + 1)}月${String(day.getDate())}日`}</span>
-                    <span
-                      aria-hidden="true"
+            <DayContextMenu key={week[0]} dateAt={(event) => dayAtPointer(event, week)}>
+              <div
+                role="row"
+                onDragOver={onDragOver}
+                onDrop={(event) => {
+                  drop(event, dayAtPointer(event, week));
+                }}
+                className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
+              >
+                {week.map((date, column) => {
+                  const hidden = spans.filter(
+                    (span) =>
+                      span.lane >= shownLanes &&
+                      span.startColumn <= column &&
+                      column <= span.endColumn,
+                  ).length;
+                  const day = parseDateOnly(date);
+                  const holiday = holidayName(date, settings);
+                  return (
+                    <div
+                      key={date}
+                      role="gridcell"
+                      onClick={() => {
+                        setListDay(date);
+                      }}
                       className={cx(
-                        'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
-                        date === today
-                          ? 'bg-ai-fill font-semibold text-on-ai-fill'
-                          : day.getMonth() === month
-                            ? 'text-ink'
-                            : 'text-ink-muted',
+                        'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
+                        day.getMonth() !== month && 'bg-paper-sunken/40',
                       )}
                     >
-                      {day.getDate()}
-                    </span>
-                    {weekHasHoliday && (
-                      <span className="block h-4 shrink-0 truncate px-1 text-center text-[0.6875rem] leading-4 text-red-700">
-                        {holiday}
-                      </span>
-                    )}
-                    {/* 帯の段。帯はその週で始まるマスに置いて右へ伸ばし、ほかのマスは同じ高さを空けておく */}
-                    {Array.from({ length: shownLanes }, (_, lane) => {
-                      const span = spans.find(
-                        (item) => item.lane === lane && item.startColumn === column,
-                      );
-                      return (
-                        <div key={`lane-${String(lane)}`} className={LANE_CLASS}>
-                          {span && <SpanBar span={span} onOpenTask={onOpenTask} />}
-                        </div>
-                      );
-                    })}
-                    {hidden > 0 && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setListDay(date);
-                        }}
-                        className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                      {/* マスの名前は中身の文字から決まる（見えている文字と食い違わないよう aria-label は付けない）。
+                        先頭で「12月17日」と読み、見た目の日付の数字は読まない */}
+                      <span className="sr-only">{`${String(day.getMonth() + 1)}月${String(day.getDate())}日`}</span>
+                      <span
+                        aria-hidden="true"
+                        className={cx(
+                          'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
+                          date === today
+                            ? 'bg-ai-fill font-semibold text-on-ai-fill'
+                            : day.getMonth() === month
+                              ? 'text-ink'
+                              : 'text-ink-muted',
+                        )}
                       >
-                        {`ほか ${String(hidden)} 件`}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                        {day.getDate()}
+                      </span>
+                      {weekHasHoliday && (
+                        <span className="block h-4 shrink-0 truncate px-1 text-center text-[0.6875rem] leading-4 text-red-700">
+                          {holiday}
+                        </span>
+                      )}
+                      {/* 帯の段。帯はその週で始まるマスに置いて右へ伸ばし、ほかのマスは同じ高さを空けておく */}
+                      {Array.from({ length: shownLanes }, (_, lane) => {
+                        const span = spans.find(
+                          (item) => item.lane === lane && item.startColumn === column,
+                        );
+                        return (
+                          <div key={`lane-${String(lane)}`} className={LANE_CLASS}>
+                            {span && <SpanBar span={span} onOpenTask={onOpenTask} />}
+                          </div>
+                        );
+                      })}
+                      {hidden > 0 && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setListDay(date);
+                          }}
+                          className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                        >
+                          {`ほか ${String(hidden)} 件`}
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </DayContextMenu>
           );
         })}

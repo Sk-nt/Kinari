@@ -69,7 +69,8 @@ export function useEventDrop() {
     const data = readData(event);
     if (data === null || date === null) return;
     event.preventDefault();
-    const target = events.status === 'ready' ? events.data.find((e) => e.id === data.id) : undefined;
+    const target =
+      events.status === 'ready' ? events.data.find((e) => e.id === data.id) : undefined;
     if (!target) return;
     const title = eventTitle(target);
     const offset = daysBetween(data.from, date);
