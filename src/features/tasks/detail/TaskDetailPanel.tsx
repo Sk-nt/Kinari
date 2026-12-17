@@ -1,11 +1,5 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   EDIT_DIALOG_CLASS,
   EDIT_DIALOG_FOOTER_CLASS,
@@ -76,9 +70,7 @@ function TaskDetail({
 
   return (
     // サブタスクの追加欄が form なので、ここは form にしない（入れ子にしない）
-    <div
-      className="flex min-h-0 flex-col"
-    >
+    <div className="flex min-h-0 flex-col">
       <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>タスクを編集</Dialog.Title>
       <div className="-mx-1 min-h-0 flex-1 space-y-6 overflow-y-auto px-1 pb-1">
         <input
@@ -99,13 +91,7 @@ function TaskDetail({
           className={EDIT_DIALOG_NAME_INPUT_CLASS}
         />
         <section aria-label="タスクの設定">
-          <TaskProperties
-            task={view}
-            statuses={statuses}
-            tags={tags}
-            onChange={change}
-            editing
-          />
+          <TaskProperties task={view} statuses={statuses} tags={tags} onChange={change} editing />
         </section>
         <MarkdownField
           task={task}

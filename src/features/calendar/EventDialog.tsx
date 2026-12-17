@@ -126,10 +126,7 @@ export function EventDialog() {
     >
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className={EDIT_DIALOG_CLASS}
-        >
+        <Dialog.Content aria-describedby={undefined} className={EDIT_DIALOG_CLASS}>
           <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>
             {editing ? '予定を編集' : '予定を作成'}
           </Dialog.Title>

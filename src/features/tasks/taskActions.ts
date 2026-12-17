@@ -107,4 +107,3 @@ export function postponeTask(repositories: Repositories, task: Task, now: Date):
       reportActionError(error, '期日を変えられませんでした。もう一度お試しください');
     });
 }
-
