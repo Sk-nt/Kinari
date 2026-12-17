@@ -1,4 +1,5 @@
 import * as Popover from '@radix-ui/react-popover';
+import TextAlign from '@tiptap/extension-text-align';
 import { Color, TextStyle } from '@tiptap/extension-text-style';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
@@ -9,6 +10,9 @@ import {
   PaperclipIcon as Paperclip,
   ListNumbersIcon as ListNumbers,
   QuotesIcon as Quotes,
+  TextAlignCenterIcon as TextAlignCenter,
+  TextAlignLeftIcon as TextAlignLeft,
+  TextAlignRightIcon as TextAlignRight,
   TextAIcon as TextA,
   TextBIcon as TextB,
   TextItalicIcon as TextItalic,
@@ -168,6 +172,8 @@ function EditorBody({
       }),
       TextStyle,
       Color,
+      // 段落と見出しを、左・中央・右にそろえる（左がふつう。HTML には style="text-align: …" で残る）
+      TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
       NoteFileNode,
     ],
     content,
@@ -260,6 +266,11 @@ function Toolbar({
       blockquote: e.isActive('blockquote'),
       size: ([3, 4, 5] as const).find((level) => e.isActive('heading', { level })),
       color: (e.getAttributes('textStyle') as { color?: string | null }).color ?? null,
+      align: e.isActive({ textAlign: 'center' })
+        ? 'center'
+        : e.isActive({ textAlign: 'right' })
+          ? 'right'
+          : 'left',
     }),
   });
 
@@ -343,6 +354,28 @@ function Toolbar({
         onPress={() => editor.chain().focus().toggleBlockquote().run()}
       >
         <Quotes aria-hidden="true" className="size-4" />
+      </MarkButton>
+      <Separator />
+      <MarkButton
+        label="左そろえ"
+        pressed={state.align === 'left'}
+        onPress={() => editor.chain().focus().setTextAlign('left').run()}
+      >
+        <TextAlignLeft aria-hidden="true" className="size-4" />
+      </MarkButton>
+      <MarkButton
+        label="中央そろえ"
+        pressed={state.align === 'center'}
+        onPress={() => editor.chain().focus().setTextAlign('center').run()}
+      >
+        <TextAlignCenter aria-hidden="true" className="size-4" />
+      </MarkButton>
+      <MarkButton
+        label="右そろえ"
+        pressed={state.align === 'right'}
+        onPress={() => editor.chain().focus().setTextAlign('right').run()}
+      >
+        <TextAlignRight aria-hidden="true" className="size-4" />
       </MarkButton>
       {onInsertFiles && (
         <>
