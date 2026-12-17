@@ -384,8 +384,9 @@ test('カレンダーは前回の表示（日・週・月）で、ほかの種�
   );
 
   // すべての予定のページを開いてタスクへ移ると、カレンダーのアイコンはそのページへ戻す
+  // （予定がないので、一覧の代わりに空の表示が出る。見出しで開いたことを確かめる）
   await page.goto('./#/calendar/events');
-  await expect(page.getByRole('region', { name: '予定の一覧' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべての予定' })).toBeVisible();
   await rail.getByRole('link', { name: 'タスク', exact: true }).click();
   await rail.getByRole('link', { name: 'カレンダー', exact: true }).click();
   await expect(page).toHaveURL(/#\/calendar\/events$/);
