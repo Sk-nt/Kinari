@@ -219,7 +219,9 @@ test('仕分け中のタスクや一覧のタスクをダブルクリックす�
   );
 });
 
-test('未分類のタスクを完了にすると、欄が消える（カードには未分類の印を出さない）', async ({ page }) => {
+test('未分類のタスクを完了にすると、欄が消える（カードには未分類の印を出さない）', async ({
+  page,
+}) => {
   await addTask(page, '先に終わった');
   await expect(card(page, '先に終わった')).toBeVisible();
   await expect(card(page, '先に終わった').getByText('未分類', { exact: true })).toHaveCount(0);
