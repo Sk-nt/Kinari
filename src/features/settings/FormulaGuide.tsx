@@ -14,7 +14,9 @@ export function FormulaGuide() {
         </p>
         <p>
           名前は日本語・英語のどちらでも書けます。日本語はつなげて書いても読めます（例：
-          <code className="rounded bg-paper-sunken px-1 font-mono text-ink">営業日かつ日&gt;20</code>
+          <code className="rounded bg-paper-sunken px-1 font-mono text-ink">
+            営業日かつ日&gt;20
+          </code>
           ）。全角の数字・記号もそのまま使えます。
         </p>
       </div>

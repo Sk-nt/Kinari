@@ -120,7 +120,11 @@ describe('設定の「日付の式」に載せる例', () => {
   });
 
   it('休日・でない・比べる例が、説明どおりの日になる', () => {
-    const formula = (expression: string): DateRule => ({ kind: 'formula', expression, shift: 'none' });
+    const formula = (expression: string): DateRule => ({
+      kind: 'formula',
+      expression,
+      shift: 'none',
+    });
     expect(dates(formula('休日 かつ 日 <= 7'), '2026-12-01', '2026-12-31')).toEqual([
       '2026-12-05',
       '2026-12-06',

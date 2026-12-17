@@ -14,6 +14,8 @@ export const SETTINGS_SECTIONS = [
 export type SettingsSectionId = (typeof SETTINGS_SECTIONS)[number]['id'];
 
 /** アドレスの区分の名前から、区分を探す（知らない名前なら null） */
-export function settingsSectionOf(id: string | undefined): (typeof SETTINGS_SECTIONS)[number] | null {
+export function settingsSectionOf(
+  id: string | undefined,
+): (typeof SETTINGS_SECTIONS)[number] | null {
   return SETTINGS_SECTIONS.find((section) => section.id === id) ?? null;
 }

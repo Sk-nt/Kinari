@@ -229,12 +229,19 @@ test('リスト：仕事のリストを作って予定を入れ、チェック�
   await expect(panel.getByRole('checkbox', { name: '仕事' })).not.toBeChecked();
   await panel.getByText('仕事', { exact: true }).click({ button: 'right' });
   await listMenu.getByRole('menuitem', { name: '削除' }).click();
-  await page.getByRole('alertdialog', { name: 'リスト「仕事」を削除' }).getByRole('button', { name: '削除' }).click();
+  await page
+    .getByRole('alertdialog', { name: 'リスト「仕事」を削除' })
+    .getByRole('button', { name: '削除' })
+    .click();
   await expect(panel.getByRole('checkbox', { name: '仕事' })).toHaveCount(0);
   await expect(block).toBeVisible();
 
   // メインは消せない
   await panel.getByText('メイン', { exact: true }).click({ button: 'right' });
-  await expect(page.getByRole('menu', { name: 'リスト「メイン」の操作' }).getByRole('menuitem', { name: '削除' })).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('menu', { name: 'リスト「メイン」の操作' })
+      .getByRole('menuitem', { name: '削除' }),
+  ).toHaveCount(0);
   await page.keyboard.press('Escape');
 });

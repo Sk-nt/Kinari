@@ -43,7 +43,10 @@ export function LoginPage() {
               <p className="text-center text-sm text-ink-muted">
                 このビルドでは同期を使えません。この端末だけに保存して使います。
               </p>
-              <Link to="/" className={`${PILL_CLASS} bg-ai-fill text-on-ai-fill hover:bg-ai-fill-hover`}>
+              <Link
+                to="/"
+                className={`${PILL_CLASS} bg-ai-fill text-on-ai-fill hover:bg-ai-fill-hover`}
+              >
                 はじめる
               </Link>
             </>
@@ -51,7 +54,9 @@ export function LoginPage() {
             <InitialChoicePanel />
           ) : (
             <>
-              <p className="text-center text-sm text-ink-muted">ログインするか、そのまま使うかを選んでください</p>
+              <p className="text-center text-sm text-ink-muted">
+                ログインするか、そのまま使うかを選んでください
+              </p>
               <button
                 type="button"
                 disabled={status === 'loading' || connecting}
