@@ -171,26 +171,26 @@ export function NoteLinks({
       </div>
 
       <div className="space-y-2">
-      <ul className="space-y-0.5">
-        <li>
-          <SidebarLink
-            to="/notes"
-            end
-            icon={<Notebook />}
-            onNavigate={onNavigate}
-            count={topLevelNotes(noteList).length}
-            countLabel="ノート"
-            active={openNoteFolderId === null}
-          >
-            すべてのノート
-          </SidebarLink>
-        </li>
-      </ul>
-      {folders.status === 'error' ? (
-        <p className="px-2.5 py-1.5 text-xs text-red-800">フォルダを読み込めませんでした</p>
-      ) : (
-        renderFolders(null, 0)
-      )}
+        <ul className="space-y-0.5">
+          <li>
+            <SidebarLink
+              to="/notes"
+              end
+              icon={<Notebook />}
+              onNavigate={onNavigate}
+              count={topLevelNotes(noteList).length}
+              countLabel="ノート"
+              active={openNoteFolderId === null}
+            >
+              すべてのノート
+            </SidebarLink>
+          </li>
+        </ul>
+        {folders.status === 'error' ? (
+          <p className="px-2.5 py-1.5 text-xs text-red-800">フォルダを読み込めませんでした</p>
+        ) : (
+          renderFolders(null, 0)
+        )}
       </div>
 
       <FolderActionDialogs
