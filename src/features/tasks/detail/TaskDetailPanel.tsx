@@ -57,7 +57,7 @@ function TitleField({ task }: { task: Task }) {
 }
 
 /**
- * タスクの詳細（全画面）。上のバーにタイトル、その下の 1 列に、ステータス・日付などの項目、メモ、
+ * タスクの詳細（小窓）。上のバーにタイトル、その下の 1 列に、ステータス・日付などの項目、メモ、
  * サブタスク、関連ノート、削除を上から順に並べ、全体をスクロールする
  */
 function TaskDetail({
@@ -81,7 +81,7 @@ function TaskDetail({
         <TitleField task={task} />
       </TopBar>
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto w-full max-w-4xl space-y-8 px-4 py-5 sm:px-8">
+        <div className="w-full space-y-8 px-4 py-5 sm:px-6">
           <section aria-label="タスクの設定">
             <TaskProperties task={task} statuses={statuses} tags={tags} />
           </section>
@@ -177,7 +177,7 @@ function TaskDetailContent({ taskId, onClose }: { taskId: string; onClose: () =>
   );
 }
 
-/** タスクの詳細。開くと画面全体を使う（ブラウザの「戻る」か、閉じるボタン・Esc で一覧へ戻る） */
+/** タスクの詳細の小窓（ブラウザの「戻る」か、閉じるボタン・Esc・小窓の外を押すと一覧へ戻る） */
 export function TaskDetailPanel() {
   const { openTaskId, closeTask } = useTaskPanel();
   return (
@@ -188,6 +188,7 @@ export function TaskDetailPanel() {
       }}
     >
       <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           aria-describedby={undefined}
           // 通知の「元に戻す」を押しても、フォーカスが通知へ移っても閉じない
@@ -200,7 +201,8 @@ export function TaskDetailPanel() {
             // 開いたカードへフォーカスを戻す（キーボードで続けて操作できるように）
             if (restorePanelFocus()) event.preventDefault();
           }}
-          className="fixed inset-0 z-50 flex flex-col bg-paper focus:outline-none"
+          // 予定と同じく、画面の中央の小窓で編集する（2026-12-17 の依頼）。狭い画面では全体を使う
+          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-paper shadow-2xl ring-1 ring-line focus:outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(90dvh,56rem)] sm:w-[calc(100%-2rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
         >
           {openTaskId !== null && <TaskDetailContent taskId={openTaskId} onClose={closeTask} />}
           {/* 通知は詳細の中に出す（外に出すと、通知を押したときに詳細の外の操作とみなされて閉じる） */}

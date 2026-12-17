@@ -25,7 +25,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('カードをダブルクリックすると詳細が全画面で開き、URL に残ってリロードしても開いたまま', async ({
+test('カードをダブルクリックすると詳細が小窓で開き、URL に残ってリロードしても開いたまま', async ({
   page,
 }) => {
   await addTask(page, '企画書を書く');

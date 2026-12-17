@@ -27,7 +27,7 @@ export function cardTitles(page: Page) {
   );
 }
 
-/** タスクの詳細（全画面） */
+/** タスクの詳細（小窓） */
 export function detail(page: Page) {
   return page.getByRole('dialog');
 }

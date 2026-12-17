@@ -19,7 +19,7 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-// 期日と +1 は、タスクの詳細（全画面）の「タスクの設定」にある
+// 期日と +1 は、タスクの詳細（小窓）の「タスクの設定」にある
 const due = (page: Page) => page.getByRole('dialog').getByLabel('期日', { exact: true });
 const plusOne = (page: Page, title: string) =>
   page.getByRole('dialog').getByRole('button', { name: `「${title}」の期日を 1 日延ばす` });
