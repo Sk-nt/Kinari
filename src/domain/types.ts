@@ -183,7 +183,7 @@ export interface CalendarEvent {
   startTime: TimeOfDay;
   endDate: DateOnly;
   endTime: TimeOfDay;
-  /** 予定ごとの色。null はリストの色（2026-12-16 から） */
+  /** 予定ごとの色。null は自動（予定の ID で決まる色。2026-12-17 まではリストの色だった） */
   color: ColorToken | null;
   /** カレンダーのリスト（2026-12-16 に追加。ないか null ならメイン） */
   listId?: ID | null;

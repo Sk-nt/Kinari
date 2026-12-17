@@ -15,6 +15,7 @@ import { cx } from '../../lib/cx';
 import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
 import { useCalendarLists, useEvents } from '../../state/liveData';
 import { MAIN_LIST, MAIN_LIST_ID, eventListId } from '../../domain/calendarLists';
+import { autoColorOf } from '../../domain/taskColor';
 import { DateRuleFields } from './DateRuleFields';
 import {
   EMPTY_RULE_DRAFT,
@@ -51,7 +52,7 @@ const labelClass = 'text-xs font-medium text-ink-muted';
 
 interface FormValues extends EventDraft {
   title: string;
-  /** null はリストの色 */
+  /** null は自動（予定ごとに決まった色） */
   color: ColorToken | null;
   listId: string;
   location: string;
@@ -140,7 +141,8 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
   const [values, setValues] = useState(initial);
   const listsLive = useCalendarLists();
   const lists = listsLive.status === 'ready' ? listsLive.data : [MAIN_LIST];
-  const listColor = (lists.find((list) => list.id === values.listId) ?? MAIN_LIST).color;
+  // 自動の色は予定の ID で決まる（作る前の予定は、保存したときに決まる）
+  const autoColor = editing ? autoColorOf(editing.id) : null;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const ids = useId();
@@ -370,7 +372,7 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       <fieldset className="space-y-1.5">
         <legend className={labelClass}>色</legend>
         <div className="flex flex-wrap gap-2">
-          <label className="cursor-pointer" title="リストの色">
+          <label className="cursor-pointer" title="自動">
             <input
               type="radio"
               name={`${ids}-color`}
@@ -379,18 +381,18 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
               onChange={() => {
                 set({ color: null });
               }}
-              aria-label={`リストの色（${COLOR_STYLES[listColor].label}）`}
+              aria-label={autoColor === null ? '自動' : `自動（${COLOR_STYLES[autoColor].label}）`}
               className="peer sr-only"
             />
             <span
               className={cx(
-                // リストの色を使う。ほかの色と見分けられるよう、中に印を出す
-                'flex size-6 items-center justify-center rounded-full text-[0.625rem] font-bold ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
-                COLOR_STYLES[listColor].bar,
+                // 自動の色で見せる（まだ決まっていない新しい予定は、点線の丸）
+                'block size-6 rounded-full ring-1 ring-line ring-offset-2 ring-offset-paper peer-checked:ring-2 peer-checked:ring-ink peer-focus-visible:outline-2 peer-focus-visible:outline-ai',
+                autoColor === null
+                  ? 'border border-dashed border-ink-muted bg-paper'
+                  : COLOR_STYLES[autoColor].bar,
               )}
-            >
-              <span aria-hidden="true">L</span>
-            </span>
+            />
           </label>
           {COLOR_TOKENS.map((token) => (
             <label key={token} className="cursor-pointer" title={COLOR_STYLES[token].label}>

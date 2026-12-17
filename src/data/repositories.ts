@@ -187,7 +187,7 @@ export interface CalendarEventInput {
   startTime?: TimeOfDay;
   endDate?: DateOnly;
   endTime?: TimeOfDay;
-  /** 省略するとリストの色 */
+  /** 省略すると自動（予定ごとに決まった色） */
   color?: ColorToken | null;
   listId?: ID | null;
   location?: string;

@@ -103,7 +103,6 @@ export function QuickCalendar() {
       agenda: mergeAgenda(dayEvents(occurrences, selected), dayAgenda(list, selected)),
     };
   }, [list, eventList, settings, selected]);
-  const listColors = listData ?? [];
   const statusList = statuses.status === 'ready' ? statuses.data : [];
   const selectedDate = parseDateOnly(selected);
 
@@ -222,7 +221,7 @@ export function QuickCalendar() {
                         aria-hidden="true"
                         className={cx(
                           'size-2.5 shrink-0 self-center rounded-full ring-1 ring-ink/20',
-                          COLOR_STYLES[eventColor(event, listColors)].bar,
+                          COLOR_STYLES[eventColor(event)].bar,
                         )}
                       />
                       <span className="min-w-0 flex-1 break-words text-ink">

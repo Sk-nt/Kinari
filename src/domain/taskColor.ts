@@ -16,8 +16,12 @@ export const AUTO_TASK_COLORS: readonly ColorToken[] = [
  * 自動の色は ID から決めるので、タスクごとにばらばらで、表示のたびに変わらない
  */
 export function taskColor(task: Pick<Task, 'id' | 'color'>): ColorToken {
-  if (task.color !== null) return task.color;
+  return task.color ?? autoColorOf(task.id);
+}
+
+/** ID から決まる自動の色（タスク・予定で共通。表示のたびに変わらない） */
+export function autoColorOf(id: string): ColorToken {
   let hash = 0;
-  for (const char of task.id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
+  for (const char of id) hash = (hash * 31 + (char.codePointAt(0) ?? 0)) >>> 0;
   return AUTO_TASK_COLORS[hash % AUTO_TASK_COLORS.length] ?? 'blue';
 }

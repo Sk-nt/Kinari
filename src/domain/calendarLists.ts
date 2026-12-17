@@ -1,4 +1,5 @@
 import {
+import { autoColorOf } from './taskColor';
   COLOR_TOKENS,
   type CalendarEvent,
   type CalendarList,
@@ -29,14 +30,12 @@ export function taskListId(task: Pick<Task, 'calendarListId'>): ID {
   return task.calendarListId ?? MAIN_LIST_ID;
 }
 
-/** 予定の色：予定ごとに決めていればその色、なければリストの色 */
-export function eventColor(
-  event: Pick<CalendarEvent, 'color' | 'listId'>,
-  lists: readonly CalendarList[],
-): ColorToken {
-  if (event.color !== null) return event.color;
-  const listId = eventListId(event);
-  return lists.find((list) => list.id === listId)?.color ?? MAIN_LIST.color;
+/**
+ * 予定の色：予定ごとに決めていればその色、なければ（自動）予定ごとに決まった色（タスクと同じ決め方。
+ * 2026-12-17 の依頼で、リストの色から変えた。リストの色はサイドパネルのリストの印に使う）
+ */
+export function eventColor(event: Pick<CalendarEvent, 'id' | 'color'>): ColorToken {
+  return event.color ?? autoColorOf(event.id);
 }
 
 /** 消えたリストを指していたら、メインとして扱う */

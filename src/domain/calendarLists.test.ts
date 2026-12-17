@@ -8,6 +8,7 @@ import {
   shownEvents,
   shownTasks,
 } from './calendarLists';
+import { autoColorOf } from './taskColor';
 import type { CalendarList } from './types';
 
 const work: CalendarList = { ...MAIN_LIST, id: 'work', name: '仕事', color: 'green', order: 1 };
@@ -20,10 +21,12 @@ describe('カレンダーのリスト', () => {
     expect(eventListId({ listId: 'work' })).toBe('work');
   });
 
-  it('予定の色は、予定ごとの色があればそれ、なければリストの色', () => {
-    expect(eventColor({ color: null, listId: 'work' }, lists)).toBe('green');
-    expect(eventColor({ color: 'red', listId: 'work' }, lists)).toBe('red');
-    expect(eventColor({ color: null }, lists)).toBe(MAIN_LIST.color);
+  it('予定の色は、予定ごとの色があればそれ、なければ予定ごとに決まった自動の色', () => {
+    expect(eventColor({ id: 'a', color: 'red' })).toBe('red');
+    expect(eventColor({ id: 'a', color: null })).toBe(autoColorOf('a'));
+    // 自動の色は ID ごとにばらばら（同じ ID なら同じ色）
+    const colors = new Set(['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => eventColor({ id, color: null })));
+    expect(colors.size).toBeGreaterThan(1);
   });
 
   it('消えたリストはメインとして扱う', () => {
