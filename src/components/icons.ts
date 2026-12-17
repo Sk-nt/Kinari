@@ -32,6 +32,7 @@ import {
   Inbox as LuInbox,
   Italic as LuItalic,
   Keyboard as LuKeyboard,
+  LayoutDashboard as LuLayoutDashboard,
   LetterB as LuLetterB,
   List as LuList,
   ListOrdered as LuListOrdered,
@@ -52,7 +53,6 @@ import {
   SearchX as LuSearchX,
   Settings as LuSettings,
   SquareArrowUpRightExit as LuSquareArrowUpRightExit,
-  SquareKanban as LuSquareKanban,
   Strikethrough as LuStrikethrough,
   Sparkles as LuSparkles,
   Sun as LuSun,
@@ -115,7 +115,7 @@ export const CalendarDotsIcon = /*#__PURE__*/ icon(LuCalendarDays, 'CalendarDots
 export const CalendarPlusIcon = /*#__PURE__*/ icon(LuCalendarPlus, 'CalendarPlusIcon');
 export const CalendarXIcon = /*#__PURE__*/ icon(LuCalendarX, 'CalendarXIcon');
 /** ボードのタブ */
-export const CardsIcon = /*#__PURE__*/ icon(LuSquareKanban, 'CardsIcon');
+export const CardsIcon = /*#__PURE__*/ icon(LuLayoutDashboard, 'CardsIcon');
 export const CaretDownIcon = /*#__PURE__*/ icon(LuChevronDown, 'CaretDownIcon');
 export const CaretLeftIcon = /*#__PURE__*/ icon(LuChevronLeft, 'CaretLeftIcon');
 export const CaretRightIcon = /*#__PURE__*/ icon(LuChevronRight, 'CaretRightIcon');

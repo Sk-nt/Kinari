@@ -214,6 +214,16 @@ html.dark {
     padding: 0;
   }
   /* ノートの書式つき本文（Tiptap）。見出しは h3〜h5 を「大・中・小見出し」に使う */
+  /* 行の高さと段落の間は、ほかの Markdown 表示の 3 分の 2（利用者の依頼、2026-12-17） */
+  .rich-text {
+    line-height: 1.2;
+  }
+  .rich-text > * + * {
+    margin-top: 0.5em;
+  }
+  .rich-text li + li {
+    margin-top: 0.1667em;
+  }
   .rich-text h3 {
     font-size: 1.375rem;
   }
