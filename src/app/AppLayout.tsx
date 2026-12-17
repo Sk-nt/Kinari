@@ -16,6 +16,7 @@ import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut
 import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
+import { areaOf } from '../features/sidebar/area';
 import { WelcomeRedirect } from './WelcomeRedirect';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
 import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
@@ -32,6 +33,7 @@ import { setPaletteOpen } from '../state/paletteStore';
 import { useEventDialog } from '../state/eventDialog';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { HeaderSlotProvider } from './headerSlot';
+import { useRememberPage } from '../state/lastPlaces';
 
 // 予定の小窓は、開くときにだけ読み込む（検索やサイドパネルから、どの画面でも開ける）
 const EventDialog = lazy(() =>
@@ -87,8 +89,16 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
     onNotes ||
     location.pathname.startsWith('/calendar') ||
     location.pathname.startsWith('/settings');
+  // パソコンの幅で、上のバーに何も出さない画面（ノートの一覧・カレンダー・設定）は、バーごと隠す。
+  // 中身のない帯が見出しの上の空白に見えるため（2026-12-17 の依頼）。ノートの編集はタイトルを出すので残す
+  const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
   return (
-    <header className="z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur">
+    <header
+      className={cx(
+        'z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur',
+        noTabs && !editingNote && 'md:hidden',
+      )}
+    >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
         <div className="flex min-w-0 flex-1 basis-0 items-center gap-2">
           {/* メニューはモーダルにしない（中で開く確認の小窓と重なっても、閉じたあと画面が操作できなくならないように）。
@@ -190,6 +200,8 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
  */
 export function AppLayout() {
   const location = useLocation();
+  // 左のアイコンで種類を切り替えたとき、前回のページを開けるように覚えておく
+  useRememberPage(areaOf(location.pathname), location.pathname);
   // タスクの詳細（全画面）を開いている間は、通知を詳細の中に出す
   const taskOpen = useTaskPanel().openTaskId !== null;
   useQuickAddShortcut();

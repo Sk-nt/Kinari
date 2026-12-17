@@ -16,6 +16,7 @@ import { openShortcuts } from '../../state/shortcutsStore';
 import { setPaletteOpen } from '../../state/paletteStore';
 import type { AppArea } from './area';
 import { LogoMark } from './LogoMark';
+import { useLastPage } from '../../state/lastPlaces';
 
 /** 左のアイコンの列（24px）だけは線を 2px にする（ほかは icons.ts の 1.5px） */
 const RAIL_STROKE = 2;
@@ -54,6 +55,11 @@ export function ActivityRail({
   onNavigate: (() => void) | undefined;
 }) {
   const panelOpen = useSidePanelOpen();
+  const lastPages = {
+    tasks: useLastPage('tasks'),
+    notes: useLastPage('notes'),
+    calendar: useLastPage('calendar'),
+  };
   return (
     <div className="flex w-16 shrink-0 flex-col items-center gap-1 py-4">
       <span className="mb-4">
@@ -71,7 +77,8 @@ export function ActivityRail({
           return (
             <li key={item.area}>
               <Link
-                to={item.to}
+                // ほかの種類へ移るときは、前回開いていたページへ（2026-12-17 の依頼）
+                to={(current ? undefined : lastPages[item.area]) ?? item.to}
                 aria-label={item.label}
                 title={hint}
                 aria-current={current ? 'true' : undefined}

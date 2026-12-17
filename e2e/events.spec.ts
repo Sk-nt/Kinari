@@ -363,3 +363,32 @@ test('月の表示で日の空いた所を押すと、その日の一覧が出�
   await expect(dialog(page)).toHaveAccessibleName('予定を編集');
   await expect(dialog(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('歯医者');
 });
+
+test('カレンダーは前回の表示（日・週・月）で、ほかの種類も前回のページで開く', async ({ page }) => {
+  await openCalendar(page);
+  await page.getByRole('button', { name: '月', exact: true }).click();
+  const rail = page.getByRole('navigation', { name: 'メインメニュー' });
+
+  // タスクへ移ってから、アイコンでカレンダーへ戻る
+  await rail.getByRole('link', { name: 'タスク', exact: true }).click();
+  await expect(page).toHaveURL(/#\/$/);
+  await rail.getByRole('link', { name: 'カレンダー', exact: true }).click();
+  await expect(page.getByRole('button', { name: '月', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // リロードしても月のまま
+  await page.reload();
+  await expect(page.getByRole('button', { name: '月', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  // すべての予定のページを開いてタスクへ移ると、カレンダーのアイコンはそのページへ戻す
+  await page.goto('./#/calendar/events');
+  await expect(page.getByRole('region', { name: '予定の一覧' })).toBeVisible();
+  await rail.getByRole('link', { name: 'タスク', exact: true }).click();
+  await rail.getByRole('link', { name: 'カレンダー', exact: true }).click();
+  await expect(page).toHaveURL(/#\/calendar\/events$/);
+});

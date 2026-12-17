@@ -23,6 +23,7 @@ import { useHiddenListIds } from '../../state/hiddenLists';
 import { shownEvents, shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
 import { PageContainer } from './PageContainer';
+import { lastPlacesStore, useCalendarMode } from '../../state/lastPlaces';
 
 const MODES: readonly { mode: CalendarMode; label: string; step: string }[] = [
   { mode: 'day', label: '日', step: '日' },
@@ -59,7 +60,11 @@ export function CalendarPage() {
   const lists = useCalendarLists();
   const hidden = useHiddenListIds();
   const { openTask } = useTaskPanel();
-  const [mode, setMode] = useState<CalendarMode>('week');
+  // 日・週・月は前回の表示で開く（2026-12-17 の依頼）
+  const mode = useCalendarMode();
+  const setMode = (next: CalendarMode) => {
+    lastPlacesStore.getState().setCalendarMode(next);
+  };
   const [anchor, setAnchor] = useState<DateOnly>(today);
 
   if (events.status === 'error' || tasks.status === 'error' || statuses.status === 'error') {
