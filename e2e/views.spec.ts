@@ -110,3 +110,18 @@ test('ビューを保存する機能はない', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'ビューとして保存' })).toHaveCount(0);
   await expect(page.getByRole('complementary').getByText('ビュー', { exact: true })).toHaveCount(0);
 });
+
+test('並び替えの行はボードだけに出し、カレンダー・タイムラインでは出さない', async ({ page }) => {
+  const sortRow = page.getByRole('group', { name: '並び替え', exact: true });
+  const filterRow = page.getByRole('group', { name: 'フィルター', exact: true });
+  await expect(sortRow).toBeVisible();
+
+  for (const layout of ['カレンダー', 'タイムライン']) {
+    await page.getByRole('button', { name: layout, exact: true }).click();
+    await expect(filterRow).toBeVisible();
+    await expect(sortRow).toHaveCount(0);
+  }
+
+  await page.getByRole('button', { name: 'ボード', exact: true }).click();
+  await expect(sortRow).toBeVisible();
+});

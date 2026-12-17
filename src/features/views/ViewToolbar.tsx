@@ -3,7 +3,7 @@ import { useProjects, useStatuses, useTags } from '../../state/liveData';
 import { FilterBar, SortBar } from './query/QueryBars';
 import type { ViewSettings } from './viewSettings';
 
-/** フィルターの行と、その下の並び替えの行（表示形式のタブは画面上部） */
+/** フィルターの行と、その下の並び替えの行（並び替えはボードだけ。表示形式のタブは画面上部） */
 export function ViewToolbar({
   settings,
   onChange,
@@ -30,15 +30,20 @@ export function ViewToolbar({
           onChange({ ...settings, query: { ...query, filters } });
         }}
       />
-      <div className="flex flex-wrap items-center gap-2">
-        <SortBar
-          sorts={query.sorts}
-          onChange={(sorts) => {
-            onChange({ ...settings, query: { ...query, sorts } });
-          }}
-        />
-        {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
-      </div>
+      {/* 並び替えはボードだけ。カレンダー・タイムラインは日付で並ぶので出さない（2026-12-17 の依頼） */}
+      {(settings.layout === 'board' || children) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {settings.layout === 'board' && (
+            <SortBar
+              sorts={query.sorts}
+              onChange={(sorts) => {
+                onChange({ ...settings, query: { ...query, sorts } });
+              }}
+            />
+          )}
+          {children && <div className="ml-auto flex flex-wrap items-center gap-2">{children}</div>}
+        </div>
+      )}
     </div>
   );
 }
