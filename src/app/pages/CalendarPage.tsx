@@ -8,7 +8,7 @@ import {
   CheckIcon as Check,
   PlusIcon as Plus,
 } from '../../components/icons';
-import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
+import { ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { Button } from '../../components/ui/Button';
 import { ErrorState, LoadingState } from '../../components/ui/States';
 import { agendaTasks } from '../../domain/agenda';
@@ -228,10 +228,12 @@ export function CalendarPage() {
               endTime: '10:00',
             });
           }}
-          className={ACCENT_BUTTON_CLASS}
+          // ノートの「新しいノート」と同じ、＋だけの丸いボタン（2026-12-17 の依頼）
+          aria-label="予定を作成"
+          title="予定を作成"
+          className={ACCENT_ROUND_BUTTON_CLASS}
         >
-          <Plus aria-hidden="true" className="size-4 shrink-0" />
-          予定を作成
+          <Plus aria-hidden="true" />
         </button>
       </div>
 
