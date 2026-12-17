@@ -97,6 +97,9 @@ export function MonthGrid({
         {weeks.map((week) => {
           const spans = layoutSpans(week, multiDaySpans(occurrences, tasks));
           const lanes = spans.reduce((max, span) => Math.max(max, span.lane + 1), 0);
+          // 祝日の名前の行は、その週に祝日があれば全部のマスに同じ高さで取る。
+          // 取らないと、祝日のマスだけ帯の段が下にずれ、隣のマスから伸びた帯が祝日の名前に重なって隠れる
+          const weekHasHoliday = week.some((d) => holidayName(d, settings) !== null);
           return (
             <div
               key={week[0]}
@@ -145,8 +148,8 @@ export function MonthGrid({
                     >
                       {day.getDate()}
                     </span>
-                    {holiday !== null && (
-                      <span className="truncate px-1 text-center text-[0.6875rem] text-red-700">
+                    {weekHasHoliday && (
+                      <span className="block h-4 shrink-0 truncate px-1 text-center text-[0.6875rem] leading-4 text-red-700">
                         {holiday}
                       </span>
                     )}

@@ -185,6 +185,34 @@ test('会社の休みを設定すると、カレンダーに名前が出る', as
   await expect(page.getByRole('main').getByText('創立記念日').first()).toBeVisible();
 });
 
+test('月の表示で、祝日（休み）の名前は何日かにまたがる帯に隠れない', async ({ page }) => {
+  await page.goto('./#/settings/workdays');
+  const section = page.getByRole('region', { name: '営業日・休み' });
+  await section.getByLabel('休みの日').fill(iso(1));
+  await section.getByRole('textbox', { name: '休みの名前' }).fill('会社の休み');
+  await section.getByRole('button', { name: '休みを追加' }).click();
+  await expect(section.getByText('会社の休み')).toBeVisible();
+
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('研修');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('終了日').fill(iso(2));
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  await setView(page, '月');
+  const name = page.getByRole('grid', { name: '月のカレンダー' }).getByText('会社の休み');
+  await expect(name).toBeVisible();
+  // 名前の真ん中にあるのが名前そのもの（帯が上に重なっていない）
+  const covered = await name.evaluate((element) => {
+    const box = element.getBoundingClientRect();
+    const top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    return top !== element && !element.contains(top);
+  });
+  expect(covered).toBe(false);
+});
+
 test('リスト：仕事のリストを作って予定を入れ、チェックを外すとカレンダーから隠れる', async ({
   page,
 }) => {
