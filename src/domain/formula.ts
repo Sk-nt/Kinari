@@ -75,7 +75,10 @@ function workday(start: number, days: number, settings: CalendarSettings): numbe
     current += step;
     scanned += 1;
     if (scanned > MAX_SCAN_DAYS) {
-      throw new DomainError('validation', 'WORKDAY：営業日が見つかりません（設定の「営業日・休み」を確かめてください）');
+      throw new DomainError(
+        'validation',
+        'WORKDAY：営業日が見つかりません（設定の「営業日・休み」を確かめてください）',
+      );
     }
     if (isWorkday(dateOnlyOf(current), settings)) left -= step;
   }
@@ -127,7 +130,11 @@ function round(value: number, digits: number, mode: 'near' | 'up' | 'down'): num
   const factor = 10 ** Math.trunc(digits);
   const scaled = Math.abs(value) * factor;
   const rounded =
-    mode === 'near' ? Math.round(scaled) : mode === 'up' ? Math.ceil(scaled - 1e-9) : Math.floor(scaled + 1e-9);
+    mode === 'near'
+      ? Math.round(scaled)
+      : mode === 'up'
+        ? Math.ceil(scaled - 1e-9)
+        : Math.floor(scaled + 1e-9);
   return (Math.sign(value) * rounded) / factor;
 }
 
@@ -230,7 +237,10 @@ function tokenize(source: string): Token[] {
     }
     const op = OPERATORS.find((candidate) => rest.startsWith(candidate));
     if (op === undefined) {
-      throw new DomainError('validation', `式の ${String(i + 1)} 文字目「${rest.charAt(0)}」が読めません`);
+      throw new DomainError(
+        'validation',
+        `式の ${String(i + 1)} 文字目「${rest.charAt(0)}」が読めません`,
+      );
     }
     tokens.push({ type: 'op', value: op, at: i });
     i += op.length;
@@ -315,7 +325,10 @@ function parse(source: string): Node {
         const def = FUNCTIONS[token.value] ?? LAZY_FUNCTIONS[token.value];
         if (def === undefined) return fail(`「${token.value}」という関数はありません`);
         if (args.length < def.min || args.length > def.max) {
-          const range = def.min === def.max ? `${String(def.min)} 個` : `${String(def.min)}〜${String(def.max)} 個`;
+          const range =
+            def.min === def.max
+              ? `${String(def.min)} 個`
+              : `${String(def.min)}〜${String(def.max)} 個`;
           return fail(`${token.value} の引数は ${range}です`);
         }
         return { kind: 'call', name: token.value, args };
@@ -369,7 +382,8 @@ function evaluate(node: Node, context: Context): Value {
         return whenFalse === undefined ? false : evaluate(whenFalse, context);
       }
       const def = FUNCTIONS[node.name];
-      if (def === undefined) throw new DomainError('validation', `「${node.name}」という関数はありません`);
+      if (def === undefined)
+        throw new DomainError('validation', `「${node.name}」という関数はありません`);
       return def.run(
         node.args.map((arg) => toNumber(evaluate(arg, context))),
         context,
@@ -421,7 +435,11 @@ export function checkSpreadsheetFormula(expression: string): void {
 }
 
 /** その日に式が当てはまるか（TRUE か 0 でない数なら当てはまる） */
-export function formulaMatches(expression: string, date: DateOnly, settings: CalendarSettings): boolean {
+export function formulaMatches(
+  expression: string,
+  date: DateOnly,
+  settings: CalendarSettings,
+): boolean {
   return toBoolean(evaluate(compile(expression), { date, settings }));
 }
 

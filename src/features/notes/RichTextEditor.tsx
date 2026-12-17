@@ -173,7 +173,10 @@ function EditorBody({
       TextStyle,
       Color,
       // 段落と見出しを、左・中央・右にそろえる（左がふつう。HTML には style="text-align: …" で残る）
-      TextAlign.configure({ types: ['heading', 'paragraph'], alignments: ['left', 'center', 'right'] }),
+      TextAlign.configure({
+        types: ['heading', 'paragraph'],
+        alignments: ['left', 'center', 'right'],
+      }),
       NoteFileNode,
     ],
     content,

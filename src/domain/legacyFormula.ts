@@ -285,7 +285,6 @@ function parse(source: string): Node {
   return tree;
 }
 
-
 /** 前の形の名前を、スプレッドシートの関数の形にする（D は調べている日） */
 const NAME_TO_FORMULA: Record<keyof DayFacts, string> = {
   day: 'DAY(D)',

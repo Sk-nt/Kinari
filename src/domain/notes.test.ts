@@ -84,7 +84,12 @@ describe('ノート', () => {
       note('ピン・新しい', { pinned: true, updatedAt: '2026-12-03T00:00:00.000Z' }),
       note('外した', { pinned: false, updatedAt: '2026-12-04T00:00:00.000Z' }),
     ];
-    expect(sortNotes(notes).map((n) => n.id)).toEqual(['ピン・新しい', 'ピン・古い', '新しい', '外した']);
+    expect(sortNotes(notes).map((n) => n.id)).toEqual([
+      'ピン・新しい',
+      'ピン・古い',
+      '新しい',
+      '外した',
+    ]);
   });
 });
 

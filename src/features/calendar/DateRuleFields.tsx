@@ -160,8 +160,9 @@ export function DateRuleFields({
             <summary className="cursor-pointer hover:text-ink">式の書き方</summary>
             <div className="mt-2 space-y-2 leading-relaxed">
               <p>
-                スプレッドシートと同じ形の式です。D が調べている日で、TRUE になった日に予定を入れます。営業日は
-                WORKDAY・NETWORKDAYS で、休みは設定の「営業日・休み」に従います。
+                スプレッドシートと同じ形の式です。D が調べている日で、TRUE
+                になった日に予定を入れます。営業日は WORKDAY・NETWORKDAYS
+                で、休みは設定の「営業日・休み」に従います。
               </p>
               <p>
                 使える関数：DATE・DAY・MONTH・YEAR・WEEKDAY・EOMONTH・EDATE・DAYS・WORKDAY・NETWORKDAYS・ISHOLIDAY・AND・OR・NOT・IF・MOD・INT・ROUND・ROUNDUP・ROUNDDOWN・ABS・MIN・MAX。一覧と使用例は、設定の「日付の式」にあります。

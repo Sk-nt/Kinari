@@ -83,11 +83,7 @@ export function NoteFileView({ node, selected, editor, updateAttributes }: React
   const pdfUrl = useBlobUrl(isPdf && stored ? stored.file.dataUrl : null);
 
   return (
-    <NodeViewWrapper
-      data-drag-handle
-      contentEditable={false}
-      className="my-3 space-y-1.5"
-    >
+    <NodeViewWrapper data-drag-handle contentEditable={false} className="my-3 space-y-1.5">
       {selected && editor.isEditable && (
         <div
           role="group"
@@ -123,53 +119,53 @@ export function NoteFileView({ node, selected, editor, updateAttributes }: React
           selected && 'ring-2 ring-ai ring-offset-2 ring-offset-paper-raised',
         )}
       >
-      {state.status === 'loading' ? (
-        <div aria-busy="true" className="h-24 rounded-md bg-paper-sunken" />
-      ) : !stored ? (
-        <p className="rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-muted">
-          {`「${name}」はこの端末にありません（大きな PDF は、入れた端末だけに保存されます）`}
-        </p>
-      ) : isPdf ? (
-        <div className="overflow-hidden rounded-md border border-line">
-          <div className="flex items-center gap-2 border-b border-line bg-paper-sunken px-3 py-2 text-sm">
-            <FileText aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-            <span className="min-w-0 flex-1 truncate text-ink">{stored.file.name}</span>
-            <span className="shrink-0 text-xs text-ink-muted">
-              {formatSize(stored.file.size)}
-              {stored.local && '・この端末だけ'}
-            </span>
+        {state.status === 'loading' ? (
+          <div aria-busy="true" className="h-24 rounded-md bg-paper-sunken" />
+        ) : !stored ? (
+          <p className="rounded-md border border-dashed border-line px-3 py-2 text-sm text-ink-muted">
+            {`「${name}」はこの端末にありません（大きな PDF は、入れた端末だけに保存されます）`}
+          </p>
+        ) : isPdf ? (
+          <div className="overflow-hidden rounded-md border border-line">
+            <div className="flex items-center gap-2 border-b border-line bg-paper-sunken px-3 py-2 text-sm">
+              <FileText aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+              <span className="min-w-0 flex-1 truncate text-ink">{stored.file.name}</span>
+              <span className="shrink-0 text-xs text-ink-muted">
+                {formatSize(stored.file.size)}
+                {stored.local && '・この端末だけ'}
+              </span>
+              {pdfUrl !== null && (
+                <a
+                  href={pdfUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-6 shrink-0 items-center rounded px-1.5 text-xs text-ai underline underline-offset-2"
+                >
+                  {`「${stored.file.name}」を開く`}
+                </a>
+              )}
+            </div>
             {pdfUrl !== null && (
-              <a
-                href={pdfUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-6 shrink-0 items-center rounded px-1.5 text-xs text-ai underline underline-offset-2"
-              >
-                {`「${stored.file.name}」を開く`}
-              </a>
+              <iframe
+                title={`PDF「${stored.file.name}」`}
+                src={pdfUrl}
+                className={cx('w-full bg-paper', PDF_HEIGHT_CLASS[size])}
+              />
             )}
           </div>
-          {pdfUrl !== null && (
-            <iframe
-              title={`PDF「${stored.file.name}」`}
-              src={pdfUrl}
-              className={cx('w-full bg-paper', PDF_HEIGHT_CLASS[size])}
-            />
-          )}
-        </div>
-      ) : (
-        <img
-          src={stored.file.dataUrl}
-          alt={stored.file.name}
-          width={stored.file.width ?? undefined}
-          height={stored.file.height ?? undefined}
-          className={cx(
-            'h-auto rounded-md object-contain',
-            // 全幅は元の大きさまで（縦に長くなりすぎないようにする）。ほかは決めた横幅いっぱいに出す
-            size === 'full' ? 'max-h-[32rem] max-w-full' : 'w-full',
-          )}
-        />
-      )}
+        ) : (
+          <img
+            src={stored.file.dataUrl}
+            alt={stored.file.name}
+            width={stored.file.width ?? undefined}
+            height={stored.file.height ?? undefined}
+            className={cx(
+              'h-auto rounded-md object-contain',
+              // 全幅は元の大きさまで（縦に長くなりすぎないようにする）。ほかは決めた横幅いっぱいに出す
+              size === 'full' ? 'max-h-[32rem] max-w-full' : 'w-full',
+            )}
+          />
+        )}
       </div>
     </NodeViewWrapper>
   );

@@ -94,7 +94,9 @@ export function NotesPage() {
         title={title}
         // フォルダを開いたときは、見出しの名前をその場で変えられる
         heading={
-          folder ? <FolderTitleInput key={`${folder.id}:${folder.name}`} folder={folder} /> : undefined
+          folder ? (
+            <FolderTitleInput key={`${folder.id}:${folder.name}`} folder={folder} />
+          ) : undefined
         }
         actions={
           // 右上は＋だけの丸いボタン（中央の空の表示では文字つきのまま）

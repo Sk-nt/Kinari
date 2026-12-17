@@ -467,7 +467,10 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
     'aria-pressed',
     'true',
   );
-  await expect(sizes.getByRole('button', { name: '全幅' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(sizes.getByRole('button', { name: '全幅' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
   // PDF の表示枠の中は Chrome 自身の PDF 表示なので、検査しない（枠の名前は上で確かめた）
   await expectAccessible(page, 'ページと写真・PDF のあるノート', 'iframe');
 

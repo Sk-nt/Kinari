@@ -48,11 +48,16 @@ export function checkFormula(expression: string): void {
 }
 
 /** その月の何番目の営業日か（営業日でなければ 0）と、月末から数えて何番目か */
-function workdayPosition(date: DateOnly, settings: CalendarSettings): { fromStart: number; fromEnd: number } {
+function workdayPosition(
+  date: DateOnly,
+  settings: CalendarSettings,
+): { fromStart: number; fromEnd: number } {
   const value = parseDateOnly(date);
   const list = workdaysOfMonth(value.getFullYear(), value.getMonth() + 1, settings);
   const index = list.indexOf(date);
-  return index === -1 ? { fromStart: 0, fromEnd: 0 } : { fromStart: index + 1, fromEnd: list.length - index };
+  return index === -1
+    ? { fromStart: 0, fromEnd: 0 }
+    : { fromStart: index + 1, fromEnd: list.length - index };
 }
 
 /** 休みに当たったときの扱いを決める前の、ルールに当てはまる日か */
