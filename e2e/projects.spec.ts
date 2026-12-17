@@ -58,7 +58,7 @@ test('アーカイブするとサイドバーから消え、設定から戻せ�
   await closeMenu(page);
   await expect(page.getByText('アーカイブしたプロジェクトです。', { exact: false })).toBeVisible();
 
-  await openSettings(page);
+  await openSettings(page, 'プロジェクト');
   const settings = page.getByRole('list', { name: 'プロジェクト' });
   await expect(settings).toContainText('アーカイブ');
   await settings.getByRole('button', { name: 'プロジェクト「旅行」をアーカイブから戻す' }).click();

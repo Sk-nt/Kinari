@@ -13,8 +13,8 @@ async function addTask(page: Page, title: string) {
   await expect(dialog).toBeHidden();
 }
 
-async function openSettings(page: Page) {
-  await openSettingsMenu(page);
+async function openSettings(page: Page, section: string) {
+  await openSettingsMenu(page, section);
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
 }
 
@@ -40,7 +40,7 @@ test.beforeEach(async ({ page }) => {
 test('ステータスを追加・名前変更・並べ替えでき、削除するとタスクは移し先に移る', async ({
   page,
 }) => {
-  await openSettings(page);
+  await openSettings(page, 'ステータス');
   await page.getByLabel('新しいステータスの名前').fill('レビュー待ち');
   await page.getByRole('button', { name: 'ステータスを追加' }).click();
   await expect
@@ -64,7 +64,7 @@ test('ステータスを追加・名前変更・並べ替えでき、削除す�
   await addTask(page, 'レビュー依頼');
   await setTaskField(page, 'レビュー依頼', 'ステータス', '確認待ち');
 
-  await openSettings(page);
+  await openSettings(page, 'ステータス');
   await expect(
     page
       .getByRole('listitem')
@@ -83,7 +83,7 @@ test('ステータスを追加・名前変更・並べ替えでき、削除す�
 });
 
 test('種類が「完了」の最後のステータスは、種類を変えられない', async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, 'ステータス');
   const kind = page.getByLabel('「完了」の種類');
   await kind.selectOption({ label: '種類：未着手' });
   await expect(
@@ -93,7 +93,7 @@ test('種類が「完了」の最後のステータスは、種類を変えら�
 });
 
 test('タグを追加・名前と色の変更・削除できる', async ({ page }) => {
-  await openSettings(page);
+  await openSettings(page, 'タグ');
   await expect(page.getByText('タグはまだありません')).toBeVisible();
   await page.getByLabel('新しいタグの名前').fill('仕事');
   await page.getByRole('button', { name: 'タグを追加' }).click();
@@ -118,7 +118,7 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
   await cardMenu(page, '消すタスク', '削除');
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 
-  await openSettings(page);
+  await openSettings(page, 'ゴミ箱');
   const trash = page.getByRole('list', { name: 'ゴミ箱' });
   await expect(trash).toContainText('消すタスク');
   await expect(trash).toContainText('あと 30 日で完全に削除');
@@ -127,7 +127,7 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
 
   await openAllTasks(page);
   await cardMenu(page, '消すタスク', '削除');
-  await openSettings(page);
+  await openSettings(page, 'ゴミ箱');
   await page.getByRole('button', { name: '「消すタスク」を完全に削除' }).click();
   const dialog = page.getByRole('alertdialog', { name: '完全に削除' });
   await expect(dialog).toContainText('元に戻せません');

@@ -35,14 +35,25 @@ export async function menu(page: Page, area: 'tasks' | 'notes' = 'tasks'): Promi
   return nav;
 }
 
-/** 左端の ≡ のメニューから設定を開く */
-export async function openSettings(page: Page): Promise<void> {
+/**
+ * 左端の ≡ のメニューから設定を開く。section を渡すと、設定のサイドパネルからその区分を開く
+ * （設定は区分ごとに 1 つずつ開く。はじめは「同期」）
+ */
+export async function openSettings(page: Page, section?: string): Promise<void> {
   const nav = await menu(page);
   await nav.getByRole('button', { name: 'その他のメニュー' }).click();
   await page
     .getByRole('dialog', { name: 'その他のメニュー' })
     .getByRole('link', { name: '設定', exact: true })
     .click();
+  await page.getByRole('heading', { level: 1, name: '設定' }).waitFor();
+  if (section === undefined) return;
+  const settingsNav = page.getByRole('navigation', { name: 'メインメニュー' });
+  if (!(await settingsNav.isVisible())) {
+    await page.getByRole('button', { name: 'メニューを開く' }).click();
+  }
+  await settingsNav.getByRole('link', { name: section, exact: true }).click();
+  await page.getByRole('heading', { level: 2, name: section, exact: true }).waitFor();
 }
 
 /** メニューが開いていれば閉じる（中身を確かめたあと、ほかの所を操作する前に） */

@@ -25,6 +25,8 @@ import {
   Compass as LuCompass,
   CornerLeftUp as LuCornerLeftUp,
   Download as LuDownload,
+  Eye as LuEye,
+  EyeOff as LuEyeOff,
   FileText as LuFileText,
   Folder as LuFolder,
   FolderOpen as LuFolderOpen,
@@ -47,15 +49,18 @@ import {
   PartyPopper as LuPartyPopper,
   Pencil as LuPencil,
   Plus as LuPlus,
+  RefreshCw as LuRefreshCw,
   Repeat as LuRepeat,
   RotateCcw as LuRotateCcw,
   Search as LuSearch,
   SearchX as LuSearchX,
   Settings as LuSettings,
   SquareArrowUpRightExit as LuSquareArrowUpRightExit,
+  SquareFunction as LuSquareFunction,
   Strikethrough as LuStrikethrough,
   Sparkles as LuSparkles,
   Sun as LuSun,
+  Tag as LuTag,
   TextQuote as LuTextQuote,
   Trash as LuTrash,
   Type as LuType,
@@ -150,6 +155,11 @@ export const MoonIcon = /*#__PURE__*/ icon(LuMoon, 'MoonIcon');
 export const NoteIcon = /*#__PURE__*/ icon(LuBookOpen, 'NoteIcon');
 /** ノート（左のアイコンの列） */
 export const NotebookIcon = /*#__PURE__*/ icon(LuBookOpen, 'NotebookIcon');
+export const EyeIcon = /*#__PURE__*/ icon(LuEye, 'EyeIcon');
+export const EyeOffIcon = /*#__PURE__*/ icon(LuEyeOff, 'EyeOffIcon');
+export const SyncIcon = /*#__PURE__*/ icon(LuRefreshCw, 'SyncIcon');
+export const FunctionIcon = /*#__PURE__*/ icon(LuSquareFunction, 'FunctionIcon');
+export const TagIcon = /*#__PURE__*/ icon(LuTag, 'TagIcon');
 export const PencilSimpleIcon = /*#__PURE__*/ icon(LuPencil, 'PencilSimpleIcon');
 export const PlusIcon = /*#__PURE__*/ icon(LuPlus, 'PlusIcon');
 export const QuotesIcon = /*#__PURE__*/ icon(LuTextQuote, 'QuotesIcon');

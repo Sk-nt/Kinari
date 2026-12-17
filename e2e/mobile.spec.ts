@@ -61,6 +61,13 @@ test('設定画面ははみ出さず、操作できる', async ({ page }) => {
     .click();
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
 
+  // 設定の区分は、メニューの中のサイドパネルから選ぶ
+  await page.getByRole('button', { name: 'メニューを開く' }).click();
+  await page
+    .getByRole('dialog', { name: 'メニュー' })
+    .getByRole('link', { name: 'タグ', exact: true })
+    .click();
+  await expect(page.getByRole('heading', { level: 2, name: 'タグ', exact: true })).toBeVisible();
   await page.getByLabel('新しいタグの名前').fill('スマホのタグ');
   await page.getByRole('button', { name: 'タグを追加' }).click();
   await expect(page.getByRole('textbox', { name: 'タグ「スマホのタグ」の名前' })).toBeVisible();

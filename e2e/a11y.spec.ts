@@ -97,9 +97,12 @@ test.describe('PC', () => {
     await expect(page.getByRole('heading', { level: 3, name: '仕分けるタスク' })).toBeVisible();
     await expectAccessible(page, '未分類の欄');
 
-    await openSettings(page);
+    await openSettings(page, 'ゴミ箱');
     await expect(page.getByRole('list', { name: 'ゴミ箱' })).toBeVisible();
     await expectAccessible(page, '設定');
+    await openSettings(page, '日付の式');
+    await expectAccessible(page, '設定の日付の式');
+    await openSettings(page, 'ステータス');
 
     await page.getByRole('button', { name: '「完了」を削除' }).click();
     await expect(page.getByRole('alertdialog')).toBeVisible();

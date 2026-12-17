@@ -22,7 +22,7 @@ async function expectAccessible(page: Page, screen: string) {
 const html = (page: Page) => page.locator('html');
 
 test('設定でダークを選ぶと切り替わり、読み込み直しても残る', async ({ page }) => {
-  await page.goto('./#/settings');
+  await page.goto('./#/settings/theme');
   await expect(html(page)).not.toHaveClass(/dark/);
   await page.getByRole('radio', { name: 'ダーク' }).check();
   await expect(html(page)).toHaveClass(/dark/);
@@ -58,7 +58,7 @@ test.describe('OS がダークのとき', () => {
     await page.getByRole('button', { name: 'カレンダー', exact: true }).click();
     await expectAccessible(page, 'ダークのカレンダー');
 
-    await openSettings(page);
+    await openSettings(page, '表示テーマ');
     await expect(page.getByRole('radio', { name: 'システムに合わせる' })).toBeChecked();
     await expectAccessible(page, 'ダークの設定');
 

@@ -15,7 +15,7 @@ async function addTask(page: Page, title: string) {
 }
 
 async function openSettings(page: Page) {
-  await openSettingsMenu(page);
+  await openSettingsMenu(page, 'バックアップ');
   await expect(page.getByRole('heading', { level: 1, name: '設定' })).toBeVisible();
 }
 
