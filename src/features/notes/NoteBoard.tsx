@@ -59,6 +59,7 @@ import { FolderNameDialog } from './FolderNameDialog';
 import { FolderPicker } from './FolderPicker';
 import { excerpt, formatUpdatedAt } from './format';
 import { createNoteAndOpen, toggleNotePinned } from './noteActions';
+import { preventDoubleClickSelection } from '../../lib/preventDoubleClickSelection';
 
 const FOLDER_PREFIX = 'folder:';
 /** 四角で囲む選択を、ただのクリックと区別するための動きの量（px） */
@@ -1047,6 +1048,7 @@ function FolderCard({
       data-folder-id={folder.id}
       aria-current={selected ? 'true' : undefined}
       onClick={onClick}
+onMouseDown={preventDoubleClickSelection}
       onDoubleClick={onDoubleClick}
       className={cx(
         'flex min-h-14 items-center gap-3 rounded-lg border px-4 py-3 text-sm text-ink transition-colors select-none',
@@ -1118,6 +1120,7 @@ const NoteCard = memo(function NoteCard({
       onClick={(event) => {
         onCardClick(event, note);
       }}
+onMouseDown={preventDoubleClickSelection}
       onDoubleClick={(event) => {
         onCardDoubleClick(event, note);
       }}

@@ -21,6 +21,7 @@ import { TaskContextMenu } from '../../tasks/TaskContextMenu';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { toggleCollapsed, useCollapsedIds } from '../../../state/collapsedTasks';
 import { ProgressBadge } from '../tree/TreeControls';
+import { preventDoubleClickSelection } from '../../../lib/preventDoubleClickSelection';
 
 interface CardContentProps {
   task: Task;
@@ -301,6 +302,7 @@ export const BoardCard = memo(function BoardCard({
                 if (isMouseClick(event.nativeEvent)) selectTask(task.id);
                 else onOpen(task.id);
               }}
+onMouseDown={preventDoubleClickSelection}
               onDoubleClick={() => {
                 onOpen(task.id);
               }}
@@ -352,6 +354,7 @@ export function StaticTaskCard({
             if (isMouseClick(event.nativeEvent)) selectTask(task.id);
             else onOpen(task.id);
           }}
+onMouseDown={preventDoubleClickSelection}
           onDoubleClick={() => {
             onOpen(task.id);
           }}

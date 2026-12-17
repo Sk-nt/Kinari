@@ -26,6 +26,7 @@ import { useRepositories } from '../../state/repositoriesContext';
 import { useTaskPanel } from '../../state/taskPanel';
 import { cx } from '../../lib/cx';
 import { TaskContextMenu } from '../tasks/TaskContextMenu';
+import { preventDoubleClickSelection } from '../../lib/preventDoubleClickSelection';
 
 function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
@@ -367,6 +368,7 @@ export function UntriagedSection() {
                       onClick={() => {
                         select(task.id);
                       }}
+onMouseDown={preventDoubleClickSelection}
                       onDoubleClick={() => {
                         openTask(task.id);
                       }}

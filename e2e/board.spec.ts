@@ -311,3 +311,10 @@ test('カードを押すと選択の枠が付き、完了したタスクは下�
   await expect(card(page, '終えるカード')).toBeVisible();
   await expect(done.getByText('完了したものはまだありません。')).toBeVisible();
 });
+
+test('カードをダブルクリックしても、カードの文字は選択されない', async ({ page }) => {
+  await addTask(page, '選ばれない文字');
+  await card(page, '選ばれない文字').dblclick();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(await page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+});

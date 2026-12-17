@@ -15,6 +15,7 @@ import { selectTask, useTaskSelected } from '../../../state/taskSelection';
 import type { StatusDef, Task } from '../../../domain/types';
 import { TaskContextMenu } from '../../tasks/TaskContextMenu';
 import { DoneCheckbox } from './BoardCard';
+import { preventDoubleClickSelection } from '../../../lib/preventDoubleClickSelection';
 
 /** マウスのクリックか（指のタップ・ペン・キーボードではない） */
 function isMouseClick(event: MouseEvent): boolean {
@@ -53,6 +54,7 @@ function DoneRow({
             if (isMouseClick(event.nativeEvent)) selectTask(task.id);
             else onOpen(task.id);
           }}
+onMouseDown={preventDoubleClickSelection}
           onDoubleClick={() => {
             onOpen(task.id);
           }}
