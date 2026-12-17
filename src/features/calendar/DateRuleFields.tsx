@@ -21,12 +21,12 @@ const DAY_PRESETS: { label: string; days: number[] }[] = [
 ];
 
 const FORMULA_EXAMPLES = [
-  { expression: '日 in [5, 15, 25]', note: '5 のつく日' },
-  { expression: '営業日 かつ 曜日 == 金曜', note: '営業日の金曜' },
-  { expression: '営業日目 == 3', note: '毎月 第 3 営業日' },
-  { expression: '末営業日目 == 1', note: '毎月 最終営業日' },
-  { expression: '週 == 2 かつ 曜日 == 火曜', note: '第 2 火曜' },
-  { expression: '日 % 10 == 5 または 月末', note: '5 のつく日と月末' },
+  { expression: '=MOD(DAY(D),10)=5', note: '5 のつく日' },
+  { expression: '=AND(WORKDAY(D-1,1)=D,WEEKDAY(D)=6)', note: '営業日の金曜' },
+  { expression: '=D=WORKDAY(EOMONTH(D,-1),3)', note: '毎月 第 3 営業日' },
+  { expression: '=D=WORKDAY(EOMONTH(D,0)+1,-1)', note: '毎月 最終営業日' },
+  { expression: '=AND(ROUNDUP(DAY(D)/7,0)=2,WEEKDAY(D)=3)', note: '第 2 火曜' },
+  { expression: '=OR(MOD(DAY(D),10)=5,D=EOMONTH(D,0))', note: '5 のつく日と月末' },
 ];
 
 const chipClass =
@@ -147,7 +147,7 @@ export function DateRuleFields({
           <input
             id={`${ids}-formula`}
             value={draft.expression}
-            placeholder="例：日 in [5, 15, 25]"
+            placeholder="例：=MOD(DAY(D),10)=5"
             autoComplete="off"
             spellCheck={false}
             aria-describedby={`${ids}-formula-help`}
@@ -160,11 +160,11 @@ export function DateRuleFields({
             <summary className="cursor-pointer hover:text-ink">式の書き方</summary>
             <div className="mt-2 space-y-2 leading-relaxed">
               <p>
-                使える名前：日・月・年・曜日（0＝日〜6＝土）・週（その月の何週目か）・営業日・祝日・休日・月末・営業日目・末営業日目・日数。曜日は「日曜〜土曜」と書けます。
+                スプレッドシートと同じ形の式です。D が調べている日で、TRUE になった日に予定を入れます。営業日は
+                WORKDAY・NETWORKDAYS で、休みは設定の「営業日・休み」に従います。
               </p>
               <p>
-                使える記号：== != &lt; &lt;= &gt; &gt;= + - * / %、かつ・または・でない、in [ ]、(
-                )。一覧と使用例は、設定の「日付の式」にあります。
+                使える関数：DATE・DAY・MONTH・YEAR・WEEKDAY・EOMONTH・EDATE・DAYS・WORKDAY・NETWORKDAYS・ISHOLIDAY・AND・OR・NOT・IF・MOD・INT・ROUND・ROUNDUP・ROUNDDOWN・ABS・MIN・MAX。一覧と使用例は、設定の「日付の式」にあります。
               </p>
               <ul className="space-y-1">
                 {FORMULA_EXAMPLES.map((example) => (

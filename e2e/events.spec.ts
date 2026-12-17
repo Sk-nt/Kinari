@@ -141,9 +141,9 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
   // 式：誤りはその場で伝え、直すと次の回が出る
   await dialog(page).getByLabel('繰り返し', { exact: true }).selectOption('rule:formula');
   const formula = dialog(page).getByRole('textbox', { name: '式', exact: true });
-  await formula.fill('日 ==');
+  await formula.fill('=DAY(D)=');
   await expect(dialog(page).getByText('式が途中で終わっています')).toBeVisible();
-  await formula.fill('日 in [5, 15, 25]');
+  await formula.fill('=MOD(DAY(D),10)=5');
   await expect(dialog(page).getByText(/^次の回：/)).toBeVisible();
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();

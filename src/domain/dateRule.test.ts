@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   checkFormula,
+  normalizeFormula,
   dateRuleDates,
   describeDateRule,
   upcomingDates,
@@ -91,14 +92,27 @@ describe('日付のルール', () => {
 
   it('式の誤りは、どこがおかしいか伝える', () => {
     expect(() => {
-      checkFormula('日 ==');
+      checkFormula('=DAY(D)=');
     }).toThrow('式が途中で終わっています');
     expect(() => {
-      checkFormula('りんご == 1');
-    }).toThrow('使えません');
+      checkFormula('=RINGO(D)');
+    }).toThrow('という関数はありません');
+    expect(() => {
+      checkFormula('=X+1');
+    }).toThrow('D と書きます');
+    expect(() => {
+      checkFormula('=WEEKDAY()');
+    }).toThrow('WEEKDAY の引数は 1〜2 個です');
     expect(() => {
       validateDateRule({ kind: 'monthDays', days: [], shift: 'none' });
     }).toThrow('日を 1 つ以上選んでください');
+  });
+
+  it('前の形の式は、保存するときに新しい形へ書き直す', () => {
+    expect(normalizeFormula('日 in [5, 15, 25]')).toBe('=OR(DAY(D)=5,DAY(D)=15,DAY(D)=25)');
+    expect(normalizeFormula('=DAY(D)=5')).toBe('=DAY(D)=5');
+    const saved = validateDateRule({ kind: 'formula', expression: '月末', shift: 'none' });
+    expect(saved).toEqual({ kind: 'formula', expression: '=D=EOMONTH(D,0)', shift: 'none' });
   });
 
   it('次の回の見本', () => {
@@ -119,7 +133,43 @@ describe('設定の「日付の式」に載せる例', () => {
     }
   });
 
-  it('休日・でない・比べる例が、説明どおりの日になる', () => {
+  it('例が、説明どおりの日になる', () => {
+    const formula = (expression: string): DateRule => ({
+      kind: 'formula',
+      expression,
+      shift: 'none',
+    });
+    const december = (expression: string) => dates(formula(expression), '2026-12-01', '2026-12-31');
+    expect(december('=D=WORKDAY(EOMONTH(D,-1),3)')).toEqual(['2026-12-03']);
+    expect(december('=D=WORKDAY(EOMONTH(D,0)+1,-1)')).toEqual(['2026-12-31']);
+    expect(december('=AND(WORKDAY(D-1,1)=D,NETWORKDAYS(D,EOMONTH(D,0))=2)')).toEqual([
+      '2026-12-30',
+    ]);
+    expect(december('=AND(ROUNDUP(DAY(D)/7,0)=2,WEEKDAY(D)=3)')).toEqual(['2026-12-08']);
+    expect(december('=AND(DAY(D)<=7,WEEKDAY(D)=2)')).toEqual(['2026-12-07']);
+    expect(december('=AND(NOT(ISHOLIDAY(D)),WEEKDAY(D)=2)')).toEqual([
+      '2026-12-07',
+      '2026-12-14',
+      '2026-12-21',
+      '2026-12-28',
+    ]);
+    expect(dates(formula('=IF(MONTH(D)=12,DAY(D)=20,DAY(D)=25)'), '2026-11-01', '2026-12-31')).toEqual([
+      '2026-11-25',
+      '2026-12-20',
+    ]);
+    expect(
+      dates(formula('=D=MIN(DATE(YEAR(D),MONTH(D),31),EOMONTH(D,0))'), '2027-02-01', '2027-03-31'),
+    ).toEqual(['2027-02-28', '2027-03-31']);
+    expect(dates(formula('=MOD(DAYS(D,DATE(2027,1,4)),14)=0'), '2027-01-01', '2027-01-31')).toEqual([
+      '2027-01-04',
+      '2027-01-18',
+    ]);
+    expect(dates(formula('=D=EDATE(DATE(2027,1,31),1)'), '2027-01-01', '2027-03-31')).toEqual([
+      '2027-02-28',
+    ]);
+  });
+
+  it('前の形の例（休日・でない・日数）も、新しい形に直して同じ日になる', () => {
     const formula = (expression: string): DateRule => ({
       kind: 'formula',
       expression,
@@ -129,9 +179,6 @@ describe('設定の「日付の式」に載せる例', () => {
       '2026-12-05',
       '2026-12-06',
     ]);
-    expect(dates(formula('日 <= 7 かつ 曜日 == 月曜'), '2026-12-01', '2026-12-31')).toEqual([
-      '2026-12-07',
-    ]);
     expect(dates(formula('でない 祝日 かつ 曜日 == 月曜'), '2026-12-01', '2026-12-31')).toEqual([
       '2026-12-07',
       '2026-12-14',
@@ -139,5 +186,10 @@ describe('設定の「日付の式」に載せる例', () => {
       '2026-12-28',
     ]);
     expect(dates(formula('日 == 日数 - 1'), '2027-02-01', '2027-02-28')).toEqual(['2027-02-27']);
+    expect(dates(formula('営業日目 == 3'), '2026-12-01', '2026-12-31')).toEqual(['2026-12-03']);
+    expect(dates(formula('末営業日目 == 1'), '2026-12-01', '2026-12-31')).toEqual(['2026-12-31']);
+    expect(dates(formula('週 == 2 かつ 曜日 == 火曜'), '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-08',
+    ]);
   });
 });

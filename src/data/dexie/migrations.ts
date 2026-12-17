@@ -1,11 +1,12 @@
 import type Dexie from 'dexie';
+import { migrateEventFormula } from '../../domain/formulaMigration';
 
 /**
  * 現在のスキーマのバージョン。
  * データ構造を変えるときは、既存の version() を書き換えずに新しい version() を追加し、
  * 必要なら .upgrade() で既存データを変換する。追加したらテストも書く。
  */
-export const SCHEMA_VERSION = 10;
+export const SCHEMA_VERSION = 11;
 
 export function applyMigrations(db: Dexie): void {
   // v1：初期スキーマ
@@ -74,4 +75,16 @@ export function applyMigrations(db: Dexie): void {
 
   // v10：ノートの写真・PDF（noteFiles は同期する、localNoteFiles はこの端末だけ）。ノートの parentId（ページ）は索引なし
   db.version(10).stores({ noteFiles: 'id, noteId', localNoteFiles: 'id, noteId' });
+
+  // v11：予定の日付のルールの式を、スプレッドシートの関数の形に書き直す（2026-12-17）。表の形は変えない
+  db.version(11)
+    .stores({})
+    .upgrade((tx) =>
+      tx
+        .table('events')
+        .toCollection()
+        .modify((event: Record<string, unknown>) => {
+          migrateEventFormula(event);
+        }),
+    );
 }

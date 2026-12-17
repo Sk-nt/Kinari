@@ -144,6 +144,8 @@ export interface Note {
    * ページはノートの一覧・フォルダには出さず、親のノートの「ページ」から開く（ページの下にページは作らない）
    */
   parentId?: ID | null;
+  /** ピン留め（2026-12-17 に追加）。true なら一覧の先頭に出す。ないものは false と同じ */
+  pinned?: boolean;
 }
 
 /**
@@ -221,7 +223,7 @@ export type DateRule =
   | { kind: 'workdays' }
   /** 毎月 第 n 営業日（n が負なら月末から数える。-1 は最終営業日） */
   | { kind: 'nthWorkday'; n: number }
-  /** 式に当てはまる日（「日 in [5, 15, 25]」など） */
+  /** 式に当てはまる日（スプレッドシートの形。「=MOD(DAY(D),10)=5」など。前の形は読むときに書き直す） */
   | { kind: 'formula'; expression: string; shift: HolidayShift };
 
 /** 会社などの休み（祝日のほかに休む日） */

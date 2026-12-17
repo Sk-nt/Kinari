@@ -1,4 +1,5 @@
 import type { DateRule, HolidayShift } from '../../domain/types';
+import { normalizeFormula } from '../../domain/dateRule';
 
 /** 繰り返しの欄で選べる、日付のルールの種類 */
 export type RuleKind = DateRule['kind'];
@@ -36,8 +37,16 @@ export function draftOf(rule: DateRule | null): RuleDraft {
       return EMPTY_RULE_DRAFT;
     case 'nthWorkday':
       return { ...EMPTY_RULE_DRAFT, n: Math.abs(rule.n), fromEnd: rule.n < 0 };
-    case 'formula':
-      return { ...EMPTY_RULE_DRAFT, expression: rule.expression, shift: rule.shift };
+    case 'formula': {
+      // 前の形の式は、開いたときに新しい形（スプレッドシートの関数）で見せる
+      let expression = rule.expression;
+      try {
+        expression = normalizeFormula(expression);
+      } catch {
+        // 読めない式は、書いたとおりに見せて直してもらう
+      }
+      return { ...EMPTY_RULE_DRAFT, expression, shift: rule.shift };
+    }
   }
 }
 

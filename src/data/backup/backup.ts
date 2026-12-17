@@ -1,4 +1,5 @@
 import type { z } from 'zod';
+import { migrateEventFormula } from '../../domain/formulaMigration';
 import { MAX_SUBTASK_DEPTH, depthOf } from '../../domain/hierarchy';
 import { isDomainError } from '../../domain/errors';
 import { SCHEMA_VERSION } from '../dexie/migrations';
@@ -114,6 +115,19 @@ const BACKUP_MIGRATIONS: Partial<Record<number, (data: unknown) => unknown>> = {
   9: (data) => {
     if (typeof data !== 'object' || data === null) return data;
     return { noteFiles: [], localNoteFiles: [], ...data };
+  },
+  // v10 → v11：予定の日付のルールの式を、スプレッドシートの関数の形に書き直す
+  10: (data) => {
+    if (typeof data !== 'object' || data === null) return data;
+    const events = (data as { events?: unknown }).events;
+    if (Array.isArray(events)) {
+      for (const event of events) {
+        if (typeof event === 'object' && event !== null) {
+          migrateEventFormula(event as Record<string, unknown>);
+        }
+      }
+    }
+    return data;
   },
 };
 
