@@ -19,7 +19,9 @@ test('ショートカット一覧は小窓で、左下の ≡ のメニューか
     .getByRole('button', { name: /キーボードショートカット/ })
     .click();
   await expect(dialog(page).getByText('コマンドパレットを開く（検索・移動・追加）')).toBeVisible();
-  await expect(dialog(page).getByRole('heading', { name: 'タスクのボード・カレンダー' })).toBeVisible();
+  await expect(
+    dialog(page).getByRole('heading', { name: 'タスクのボード・カレンダー' }),
+  ).toBeVisible();
   // 画面は移らない。× で閉じる
   await expect(page).not.toHaveURL(/settings/);
   await dialog(page).getByRole('button', { name: '閉じる' }).click();

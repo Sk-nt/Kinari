@@ -48,7 +48,13 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     title: 'コマンドパレット',
     entries: [
       { keys: [['↑'], ['↓']], description: '候補を選ぶ' },
-      { keys: [['Ctrl', 'Home'], ['Ctrl', 'End']], description: '最初／最後の候補へ移る' },
+      {
+        keys: [
+          ['Ctrl', 'Home'],
+          ['Ctrl', 'End'],
+        ],
+        description: '最初／最後の候補へ移る',
+      },
       { keys: [['Enter']], description: '選んだ候補を実行する' },
     ],
   },
@@ -74,8 +80,20 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
   {
     title: 'タスクのタイムライン',
     entries: [
-      { keys: [['Alt', '←'], ['Alt', '→']], description: '帯を 1 日ずつ動かす' },
-      { keys: [['Alt', '↑'], ['Alt', '↓']], description: '帯を上下のプロジェクトへ移す' },
+      {
+        keys: [
+          ['Alt', '←'],
+          ['Alt', '→'],
+        ],
+        description: '帯を 1 日ずつ動かす',
+      },
+      {
+        keys: [
+          ['Alt', '↑'],
+          ['Alt', '↓'],
+        ],
+        description: '帯を上下のプロジェクトへ移す',
+      },
       { keys: [['←'], ['→']], description: '帯の端のつまみで、開始日・期日を 1 日ずつ変える' },
       { keys: [[MOUSE_DRAG]], description: '帯を動かす（端のつまみで開始日・期日を変える）' },
     ],
@@ -150,7 +168,13 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
       },
       { keys: [['Shift', 'Enter']], description: '段落を分けずに改行する' },
       { keys: [[MOD_KEY, 'Z']], description: '元に戻す' },
-      { keys: [[MOD_KEY, 'Shift', 'Z'], [MOD_KEY, 'Y']], description: 'やり直す' },
+      {
+        keys: [
+          [MOD_KEY, 'Shift', 'Z'],
+          [MOD_KEY, 'Y'],
+        ],
+        description: 'やり直す',
+      },
     ],
   },
 ];
