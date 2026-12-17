@@ -11,8 +11,7 @@ import {
   dayEvents,
   daysWithEvents,
   daysWithTasks,
-  type DayAgendaItem,
-  type DayEventItem,
+  mergeAgenda,
 } from '../../domain/quickCalendar';
 import { eventTitle, occurrencesBetween } from '../../domain/events';
 import { taskColor } from '../../domain/taskColor';
@@ -42,26 +41,6 @@ import { EventContextMenu } from '../calendar/EventContextMenu';
  */
 const EMPTY: readonly Task[] = [];
 const EMPTY_EVENTS: readonly CalendarEvent[] = [];
-
-type AgendaRow = ({ kind: 'event' } & DayEventItem) | ({ kind: 'task' } & DayAgendaItem);
-
-/** 予定とタスクを 1 つの列にする（時刻の早い順、終日は後ろ。同じ時刻なら予定が先） */
-function mergeAgenda(
-  events: readonly DayEventItem[],
-  tasks: readonly DayAgendaItem[],
-): AgendaRow[] {
-  const rows: AgendaRow[] = [
-    ...events.map((item) => ({ kind: 'event' as const, ...item })),
-    ...tasks.map((item) => ({ kind: 'task' as const, ...item })),
-  ];
-  // sort は安定なので、同じ時刻なら上で並べた順（予定 → タスク）のまま
-  return rows.sort((a, b) => {
-    if (a.time === b.time) return 0;
-    if (a.time === null) return 1;
-    if (b.time === null) return -1;
-    return a.time < b.time ? -1 : 1;
-  });
-}
 
 export function QuickCalendar() {
   const today = useToday();

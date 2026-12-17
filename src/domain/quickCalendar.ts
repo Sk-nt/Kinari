@@ -17,12 +17,12 @@ function timeOn(task: Task, day: DateOnly): TimeOfDay | null {
 
 /**
  * その日にかかるタスク（開始日〜期日にその日を含む）を、時刻のあるもの（早い順）→ 終日の順に並べる。
- * ゴミ箱のタスクと Inbox（未分類）のタスクは出さない
+ * ゴミ箱のタスクは出さない（仕分けの機能はなくしたので、Inbox の印は見ない）
  */
 export function dayAgenda(tasks: readonly Task[], day: DateOnly): DayAgendaItem[] {
   return tasks
     .filter((task) => {
-      if (task.deletedAt !== null || task.inbox) return false;
+      if (task.deletedAt !== null) return false;
       const span = taskSpan(task);
       return span !== null && span.start <= day && day <= span.end;
     })
@@ -75,4 +75,25 @@ export function daysWithEvents(
       occurrences.some((occurrence) => occurrence.startDate <= day && day <= occurrence.endDate),
     ),
   );
+}
+
+/** その日の 1 行（予定かタスク） */
+export type AgendaRow = ({ kind: 'event' } & DayEventItem) | ({ kind: 'task' } & DayAgendaItem);
+
+/** 予定とタスクを 1 つの列にする（時刻の早い順、終日は後ろ。同じ時刻なら予定が先） */
+export function mergeAgenda(
+  events: readonly DayEventItem[],
+  tasks: readonly DayAgendaItem[],
+): AgendaRow[] {
+  const rows: AgendaRow[] = [
+    ...events.map((item) => ({ kind: 'event' as const, ...item })),
+    ...tasks.map((item) => ({ kind: 'task' as const, ...item })),
+  ];
+  // sort は安定なので、同じ時刻なら上で並べた順（予定 → タスク）のまま
+  return rows.sort((a, b) => {
+    if (a.time === b.time) return 0;
+    if (a.time === null) return 1;
+    if (b.time === null) return -1;
+    return a.time < b.time ? -1 : 1;
+  });
 }

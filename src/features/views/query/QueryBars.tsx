@@ -27,7 +27,7 @@ import {
   type QuickFilterField,
 } from './queryChoices';
 
-const ROW_LABEL_CLASS = 'w-16 shrink-0 text-xs font-medium text-ink-muted';
+const ROW_LABEL_CLASS = 'w-16 shrink-0 text-xs font-semibold text-ink';
 const CHIP_BASE =
   'inline-flex min-h-9 items-center gap-1.5 border text-sm transition-colors focus-visible:z-10';
 const CHIP_ON = 'border-transparent bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover';

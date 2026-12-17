@@ -330,3 +330,34 @@ test('カレンダーの予定は、右クリックで複製・色の変更・�
   // メニューを閉じたあとの画面に問題がない（開いている間は、メニューの外を読み上げから隠す）
   await expectAccessible(page, '予定の右クリックのあと');
 });
+
+test('月の表示で日の空いた所を押すと、その日の一覧が出て、選ぶと編集の小窓へ移る', async ({
+  page,
+}) => {
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('歯医者');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('開始時刻').fill('15:00');
+  await dialog(page).getByLabel('終了時刻').fill('16:00');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  await page.getByRole('button', { name: '月', exact: true }).click();
+  const today = new Date();
+  const cell = page
+    .getByRole('grid', { name: '月のカレンダー' })
+    .getByRole('gridcell', { name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日`) });
+  const box = await cell.boundingBox();
+  // 予定のない、マスの左下の空いた所を押す
+  await cell.click({ position: { x: 4, y: (box?.height ?? 90) - 4 } });
+  const list = page.getByRole('dialog', {
+    name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日（.）$`),
+  });
+  await expect(list).toBeVisible();
+  await expectAccessible(page, 'その日の一覧');
+  await list.getByRole('button', { name: /歯医者/ }).click();
+  await expect(list).toBeHidden();
+  await expect(dialog(page)).toHaveAccessibleName('予定を編集');
+  await expect(dialog(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('歯医者');
+});

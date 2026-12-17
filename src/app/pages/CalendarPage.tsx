@@ -168,7 +168,6 @@ export function CalendarPage() {
           events={visibleEvents}
           tasks={agenda}
           onOpenTask={openTask}
-          onShowDay={showDay}
         />
       ) : (
         <TimeGrid

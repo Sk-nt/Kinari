@@ -5,10 +5,11 @@ import { WEEKDAY_LABELS } from '../../domain/recurrence';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { parseDateOnly } from '../../lib/date';
 import { cx } from '../../lib/cx';
-import { openNewEvent } from '../../state/eventDialog';
+import { useState } from 'react';
 import { useCalendarSettings } from '../../state/liveData';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
 import { EventChip, TaskChip } from './CalendarChip';
+import { DayListDialog } from './DayListDialog';
 import {
   multiDaySpans,
   singleDayOccurrences,
@@ -54,7 +55,8 @@ const MAX_ITEMS = 3;
 /**
  * 月の表示。日付のマスに、その日の予定とタスクを並べる。何日かにまたがる予定・タスクは、
  * 週ごとに段をそろえて 1 本の帯にする（2026-12-17。前は日ごとに別のものとして並べていた）。
- * マスの空いた所を押すと、その日の終日の予定を作る
+ * マスの空いた所（か「ほか N 件」）を押すと、その日の予定とタスクの一覧を小窓で出す（2026-12-17 の依頼。
+ * 前は終日の予定を作っていた。予定は一覧の「この日に予定を作成」で作る）
  */
 export function MonthGrid({
   anchor,
@@ -62,15 +64,14 @@ export function MonthGrid({
   events,
   tasks,
   onOpenTask,
-  onShowDay,
 }: {
   anchor: DateOnly;
   today: DateOnly;
   events: readonly CalendarEvent[];
   tasks: readonly Task[];
   onOpenTask: (id: string) => void;
-  onShowDay: (date: DateOnly) => void;
 }) {
+  const [listDay, setListDay] = useState<DateOnly | null>(null);
   const weeks = calendarWeeks(anchor, 'month');
   const first = weeks[0]?.[0] ?? anchor;
   const last = weeks.at(-1)?.[6] ?? anchor;
@@ -121,13 +122,7 @@ export function MonthGrid({
                     key={date}
                     role="gridcell"
                     onClick={() => {
-                      openNewEvent({
-                        allDay: true,
-                        startDate: date,
-                        startTime: '09:00',
-                        endDate: date,
-                        endTime: '10:00',
-                      });
+                      setListDay(date);
                     }}
                     className={cx(
                       'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
@@ -180,7 +175,7 @@ export function MonthGrid({
                         type="button"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onShowDay(date);
+                          setListDay(date);
                         }}
                         className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
                       >
@@ -194,6 +189,15 @@ export function MonthGrid({
           );
         })}
       </div>
+      <DayListDialog
+        date={listDay}
+        occurrences={occurrences}
+        tasks={tasks}
+        onOpenTask={onOpenTask}
+        onClose={() => {
+          setListDay(null);
+        }}
+      />
     </div>
   );
 }
