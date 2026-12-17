@@ -133,7 +133,7 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
 
   return (
     <section aria-labelledby="sidebar-projects-heading">
-      {/* 見出しはカレンダーの「リスト」と同じ大きさ・太さ（2026-12-17 の依頼） */}
+      {/* 見出しはカレンダーの「リスト」と同じ大きさ（Tasks より小さい） */}
       <div className="mb-1.5 flex items-center justify-between pr-1">
         <h3 id="sidebar-projects-heading" className={SECTION_HEADING_CLASS}>
           プロジェクト
@@ -234,15 +234,17 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
   );
 }
 
-/** 「Tasks」「Notes」「Calendar」の見出し */
-const SECTION_HEADING_CLASS = 'px-2.5 text-sm font-semibold text-ink';
+/** 「Tasks」「Notes」「Calendar」「設定」の見出し（パネルでいちばん大きい） */
+const AREA_HEADING_CLASS = 'px-2.5 text-base font-bold text-ink';
+/** その中の区切り（「プロジェクト」「リスト」）の見出し。大きい見出しより小さく、薄く（2026-12-17 の依頼） */
+const SECTION_HEADING_CLASS = 'px-2.5 text-xs font-semibold text-ink-muted';
 
 /** タスクの一覧（すべて・完了・期限切れ・プロジェクト） */
 function TaskLinks({ onNavigate }: SidebarProps) {
   return (
     <section aria-labelledby="sidebar-tasks-heading" className="space-y-4">
       <div className="flex items-center justify-between pr-1">
-        <h2 id="sidebar-tasks-heading" className={SECTION_HEADING_CLASS}>
+        <h2 id="sidebar-tasks-heading" className={AREA_HEADING_CLASS}>
           Tasks
         </h2>
         <button
@@ -273,7 +275,7 @@ function CalendarLinks({ onNavigate }: SidebarProps) {
   return (
     <section aria-labelledby="sidebar-calendar-heading" className="space-y-4">
       <div className="flex items-center justify-between pr-1">
-        <h2 id="sidebar-calendar-heading" className={SECTION_HEADING_CLASS}>
+        <h2 id="sidebar-calendar-heading" className={AREA_HEADING_CLASS}>
           Calendar
         </h2>
         <button
@@ -328,9 +330,9 @@ export function Sidebar({ onNavigate, drawer = false }: SidebarProps & { drawer?
           )}
         >
           {area === 'settings' ? (
-            <SettingsLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
+            <SettingsLinks onNavigate={onNavigate} headingClassName={AREA_HEADING_CLASS} />
           ) : area === 'notes' ? (
-            <NoteLinks onNavigate={onNavigate} headingClassName={SECTION_HEADING_CLASS} />
+            <NoteLinks onNavigate={onNavigate} headingClassName={AREA_HEADING_CLASS} />
           ) : area === 'calendar' ? (
             <CalendarLinks onNavigate={onNavigate} />
           ) : (
