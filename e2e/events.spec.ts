@@ -162,7 +162,7 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
 });
 
 test('会社の休みを設定すると、カレンダーに名前が出る', async ({ page }) => {
-  await page.goto('./#/settings');
+  await page.goto('./#/settings/workdays');
   const section = page.getByRole('region', { name: '営業日・休み' });
   await section.getByLabel('休みの日').fill(iso(0));
   await section.getByRole('textbox', { name: '休みの名前' }).fill('創立記念日');
@@ -219,4 +219,22 @@ test('リスト：仕事のリストを作って予定を入れ、チェック�
   await expect(block).toHaveCount(0);
   await panel.getByRole('checkbox', { name: '仕事' }).check();
   await expect(block).toBeVisible();
+
+  // 右クリックのメニューからも隠せる・消せる（消すと予定はメインへ移って残る）
+  await panel.getByText('仕事', { exact: true }).click({ button: 'right' });
+  const listMenu = page.getByRole('menu', { name: 'リスト「仕事」の操作' });
+  await expect(listMenu.getByRole('menuitem', { name: '名前・色を変更' })).toBeVisible();
+  await listMenu.getByRole('menuitem', { name: 'カレンダーで隠す' }).click();
+  await expect(block).toHaveCount(0);
+  await expect(panel.getByRole('checkbox', { name: '仕事' })).not.toBeChecked();
+  await panel.getByText('仕事', { exact: true }).click({ button: 'right' });
+  await listMenu.getByRole('menuitem', { name: '削除' }).click();
+  await page.getByRole('alertdialog', { name: 'リスト「仕事」を削除' }).getByRole('button', { name: '削除' }).click();
+  await expect(panel.getByRole('checkbox', { name: '仕事' })).toHaveCount(0);
+  await expect(block).toBeVisible();
+
+  // メインは消せない
+  await panel.getByText('メイン', { exact: true }).click({ button: 'right' });
+  await expect(page.getByRole('menu', { name: 'リスト「メイン」の操作' }).getByRole('menuitem', { name: '削除' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
 });
