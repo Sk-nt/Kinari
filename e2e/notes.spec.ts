@@ -452,6 +452,9 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
     .getByRole('navigation', { name: 'メインメニュー' })
     .getByRole('link', { name: 'すべてのノート' })
     .click();
-  await expect(page.getByRole('main').getByText('旅行の計画', { exact: true })).toBeVisible();
-  await expect(page.getByRole('main').getByText('持ち物', { exact: true })).toHaveCount(0);
+  // ノートの画面の見出し（読み上げ用）が消え、一覧に切り替わってから確かめる
+  const list = page.getByRole('main');
+  await expect(list.getByRole('heading', { name: '旅行の計画' })).toHaveCount(0);
+  await expect(list.getByRole('link', { name: /^旅行の計画/ })).toBeVisible();
+  await expect(list.getByRole('link', { name: /^持ち物/ })).toHaveCount(0);
 });
