@@ -208,8 +208,10 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       onSubmit={(event) => {
         void handleSubmit(event);
       }}
-      className="-mx-1 min-h-0 space-y-4 overflow-y-auto px-1"
+      className="flex min-h-0 flex-col"
     >
+      {/* 入力欄だけをスクロールし、下のボタン（削除・キャンセル・保存）は小窓の下に固定する */}
+      <div className="-mx-1 min-h-0 flex-1 space-y-4 overflow-y-auto px-1 pb-1">
       <input
         aria-label="タイトル"
         placeholder="タイトルを追加"
@@ -449,17 +451,19 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
         />
       </div>
 
+      </div>
+
       {(editing?.recurrence ?? editing?.dateRule) && (
-        <p className="text-xs text-ink-muted">
+        <p className="mt-3 shrink-0 text-xs text-ink-muted">
           繰り返しの予定は、変更・削除がすべての回に反映されます。
         </p>
       )}
       {error !== null && (
-        <p role="alert" className="text-sm text-red-800">
+        <p role="alert" className="mt-3 shrink-0 text-sm text-red-800">
           {error}
         </p>
       )}
-      <div className="flex items-center gap-2 pt-1">
+      <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-line pt-3">
         {editing && (
           <Button variant="ghost" onClick={remove} className="text-red-700">
             削除
