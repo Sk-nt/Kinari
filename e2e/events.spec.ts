@@ -205,7 +205,7 @@ test('リスト：仕事のリストを作って予定を入れ、チェック�
   await dialog(page).getByLabel('開始時刻').fill('14:00');
   await dialog(page).getByLabel('終了時刻').fill('15:00');
   await dialog(page).getByLabel('リスト', { exact: true }).selectOption({ label: '仕事' });
-  await expect(dialog(page).getByRole('radio', { name: /^リストの色/ })).toBeChecked();
+  await expect(dialog(page).getByRole('radio', { name: '自動', exact: true })).toBeChecked();
   await expectAccessible(page, '予定の小窓（リスト）');
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
@@ -244,4 +244,50 @@ test('リスト：仕事のリストを作って予定を入れ、チェック�
       .getByRole('menuitem', { name: '削除' }),
   ).toHaveCount(0);
   await page.keyboard.press('Escape');
+});
+
+test('何日かにまたがる予定は、月の表示で 1 本の帯になる', async ({ page }) => {
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('出張');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('終了日').fill(iso(2));
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  await page.getByRole('button', { name: '月', exact: true }).click();
+  const bars = page.getByRole('grid', { name: '月のカレンダー' }).getByRole('button', { name: /^出張、/ });
+  await expect(bars.first()).toBeVisible();
+  // 3 日にまたがっても、日ごとの 3 つではなく、週ごとの帯（週をまたぐときだけ 2 本）
+  expect(await bars.count()).toBeLessThan(3);
+  await expectAccessible(page, '月の表示の帯');
+});
+
+test('すべての予定は日付ごとのリストで、はじめは今日の欄を中央に出す', async ({ page }) => {
+  await openCalendar(page);
+  for (const [title, day] of [
+    ['先月の予定', -40],
+    ['今日の予定', 0],
+    ['来月の予定', 40],
+  ] as const) {
+    await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+    await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill(title);
+    await dialog(page).getByLabel('開始日').fill(iso(day));
+    await dialog(page).getByRole('button', { name: '保存' }).click();
+    await expect(dialog(page)).toBeHidden();
+  }
+
+  await page.getByRole('link', { name: 'すべての予定' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'すべての予定' })).toBeVisible();
+  const list = page.getByRole('region', { name: '予定の一覧' });
+  await expect(list.getByRole('button', { name: /今日の予定/ })).toBeInViewport();
+  await expect(list.getByRole('heading', { name: /今日$/ })).toBeVisible();
+  // 前後の予定もスクロールすれば見られる
+  await expect(list.getByRole('button', { name: /先月の予定/ })).toBeAttached();
+  await expect(list.getByRole('button', { name: /来月の予定/ })).toBeAttached();
+  await expectAccessible(page, 'すべての予定');
+
+  // 押すと予定の小窓が開く
+  await list.getByRole('button', { name: /今日の予定/ }).click();
+  await expect(dialog(page)).toBeVisible();
 });
