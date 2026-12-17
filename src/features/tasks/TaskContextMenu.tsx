@@ -166,6 +166,14 @@ export function TaskContextMenu({ task, children }: { task: Task; children: Reac
         <ContextMenu.Content
           aria-label={`「${title}」の操作`}
           collisionPadding={8}
+          // メニューは画面の別の場所に描くが、React の上ではカレンダーなどの中にある。押した操作が
+          // カレンダー（空いた所のドラッグ・マスのクリックで予定を作る）へ伝わらないようにする
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
           // 詳細パネル（z-50）の中で開いても、パネルの下に隠れないようにする
           className="z-[60] min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line"
         >

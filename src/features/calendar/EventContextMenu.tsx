@@ -161,6 +161,14 @@ export function EventContextMenu({
         <ContextMenu.Content
           aria-label={`予定「${eventTitle(event)}」の操作`}
           collisionPadding={8}
+          // メニューは画面の別の場所に描くが、React の上ではカレンダーの中にある。押した操作が
+          // カレンダー（空いた所のドラッグ・マスのクリックで予定を作る）へ伝わらないようにする
+          onPointerDown={(e) => {
+            e.stopPropagation();
+          }}
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
           className={CONTENT_CLASS}
         >
           <MenuItems event={event} />
