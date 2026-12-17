@@ -115,12 +115,11 @@ test('右クリックメニューで完了・未完了を切り替えられる',
   await expect(column(page, '未着手')).toContainText('洗濯');
 });
 
-test('詳細で名前を変更できる（Enter で確定）', async ({ page }) => {
+test('詳細で名前を変更できる（タイトルで Enter を押すと保存して閉じる）', async ({ page }) => {
   await addTaskWithShortcut(page, '買い物');
   const panel = await openTask(page, '買い物');
   await panel.getByRole('textbox', { name: 'タイトル', exact: true }).fill('夕飯の買い物');
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(card(page, '夕飯の買い物')).toBeVisible();
 });

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { cardMenu, openTask } from './taskBoard';
+import { cardMenu, closeTask, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -46,16 +46,19 @@ test('+1 で期日が 1 日延び、期日なし・期限切れなら明日に�
   await plusOne(page, '延ばすタスク').click();
   await expect(due(page)).toHaveValue(dateFromToday(1));
 
+  // 小窓の中の +1 は下書きを変えるだけ。保存すると残る
+  await closeTask(page);
   await page.reload();
+  await openTask(page, '延ばすタスク');
   await expect(due(page)).toHaveValue(dateFromToday(1));
 });
 
-test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) => {
+test('右クリックの +1 は、通知の「元に戻す」で延ばす前の期日に戻せる', async ({ page }) => {
   await addTask(page, '戻すタスク');
   await openTask(page, '戻すタスク');
   await due(page).fill(dateFromToday(3));
-  await plusOne(page, '戻すタスク').click();
-  await expect(due(page)).toHaveValue(dateFromToday(4));
+  await closeTask(page);
+  await cardMenu(page, '戻すタスク', '1 日延ばす（+1）');
   const undo = page.getByRole('button', { name: '元に戻す' });
   await undo.click();
   // 押した通知は消える（押せたことの確認）
@@ -82,9 +85,6 @@ test('「元に戻す」で延ばす前の期日に戻せる', async ({ page }) 
       ),
     )
     .toEqual([dateFromToday(3)]);
-  // 通知を押しても詳細は閉じない
-  await expect(page).toHaveURL(/task=/);
-  await expect(due(page)).toHaveValue(dateFromToday(3));
 });
 
 test('カードの右クリックメニューからも +1 できる', async ({ page }) => {

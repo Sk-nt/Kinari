@@ -13,13 +13,25 @@ type Mode = 'edit' | 'preview';
 const MarkdownPreview = lazy(() => import('./MarkdownPreview'));
 
 /** タスクのメモ。入力は自動で保存する。fill のときは残りの高さいっぱいに広げる */
-export function MarkdownField({ task, fill = false }: { task: Task; fill?: boolean }) {
+export function MarkdownField({
+  task,
+  fill = false,
+  onChange,
+}: {
+  task: Task;
+  fill?: boolean;
+  /** 下書きの編集：入力のたびに渡す（保存はしない） */
+  onChange?: (body: string) => void;
+}) {
   const repositories = useRepositories();
   return (
     <MarkdownEditor
       initial={task.body}
       fill={fill}
-      onSave={(body) => repositories.tasks.update(task.id, { body })}
+      onInput={onChange}
+      onSave={(body) =>
+        onChange ? Promise.resolve() : repositories.tasks.update(task.id, { body })
+      }
     />
   );
 }
@@ -34,9 +46,12 @@ export function MarkdownEditor({
   heading = 'メモ',
   minHeightClass = 'min-h-48',
   fill = false,
+  onInput,
 }: {
   initial: string;
   onSave: (body: string) => Promise<unknown>;
+  /** 入力のたびに（保存を待たずに）呼ぶ */
+  onInput?: (body: string) => void;
   heading?: string;
   minHeightClass?: string;
   /** 親の残りの高さいっぱいに広げ、長いときは中だけをスクロールする */
@@ -68,6 +83,7 @@ export function MarkdownEditor({
 
   function handleChange(value: string) {
     setDraft(value);
+    onInput?.(value);
     pendingRef.current = value;
     window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(flush, SAVE_DELAY_MS);

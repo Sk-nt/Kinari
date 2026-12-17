@@ -41,9 +41,9 @@ export async function openTask(page: Page, title: string) {
   return detail(page);
 }
 
-/** 詳細を閉じる */
+/** 詳細の小窓で「保存」を押して閉じる（小窓の中の変更は保存するまで反映されない） */
 export async function closeTask(page: Page) {
-  await detail(page).getByRole('button', { name: '詳細を閉じる' }).click();
+  await detail(page).getByRole('button', { name: '保存', exact: true }).click();
   await expect(detail(page)).toBeHidden();
 }
 

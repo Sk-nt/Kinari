@@ -17,7 +17,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 });
 
-test('＋ボタンで追加し、タップで開く全画面の詳細で編集できる', async ({ page }) => {
+test('＋ボタンで追加し、タップで開く詳細の小窓で編集できる', async ({ page }) => {
   await page.getByRole('button', { name: '新しいタスク' }).first().click();
   await page.keyboard.type('スマホで追加');
   await page.keyboard.press('Enter');
@@ -32,11 +32,12 @@ test('＋ボタンで追加し、タップで開く全画面の詳細で編集�
     'スマホで追加',
   );
   const box = await panel.boundingBox();
-  expect(box?.width).toBeGreaterThanOrEqual(370);
+  // 小窓は画面の幅いっぱい近くまで広がる（左右に 1rem ずつの余白）
+  expect(box?.width).toBeGreaterThanOrEqual(340);
 
   // 狭い画面でも、項目は詳細の 1 列の中にそのまま並ぶ
   await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
-  await panel.getByRole('button', { name: '詳細を閉じる' }).tap();
+  await panel.getByRole('button', { name: '保存', exact: true }).tap();
   await expect(panel).toBeHidden();
   await expect(column(page, '進行中')).toContainText('スマホで追加');
 });

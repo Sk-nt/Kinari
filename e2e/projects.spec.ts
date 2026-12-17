@@ -43,7 +43,7 @@ test('プロジェクトを作り、そのページで追加したタスクは�
   await (await menu(page)).getByRole('link', { name: 'すべてのタスク' }).click();
   const panel = await openTask(page, '関係ないタスク');
   await panel.getByLabel('プロジェクト', { exact: true }).selectOption({ label: '📦 引っ越し' });
-  await page.keyboard.press('Escape');
+  await panel.getByRole('button', { name: '保存', exact: true }).click();
   await expect((await menu(page)).getByRole('link', { name: /未完了\s*2\s*件/ })).toBeVisible();
 });
 

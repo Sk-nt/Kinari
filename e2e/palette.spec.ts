@@ -62,8 +62,7 @@ test('メモの中身でも探せ、抜粋を表示する', async ({ page }) => 
     .getByRole('dialog')
     .getByRole('textbox', { name: 'メモ（Markdown）' })
     .fill('- [ ] パスポートを探す');
-  await page.waitForTimeout(800);
-  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: '保存', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
 
   const input = await openPalette(page);

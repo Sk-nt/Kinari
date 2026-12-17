@@ -1,64 +1,35 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { TrashIcon as Trash2, XIcon as X } from '../../../components/icons';
-import { useState, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  EDIT_DIALOG_CLASS,
+  EDIT_DIALOG_FOOTER_CLASS,
+  EDIT_DIALOG_NAME_INPUT_CLASS,
+  EDIT_DIALOG_TITLE_CLASS,
+} from '../../../components/ui/dialogClasses';
 import { Button } from '../../../components/ui/Button';
 import { ErrorState, LoadingState } from '../../../components/ui/States';
-import type { StatusDef, Tag, Task } from '../../../domain/types';
 import { Toaster } from '../../../components/ui/Toaster';
+import type { TaskPatch } from '../../../domain/task';
+import type { StatusDef, Tag, Task } from '../../../domain/types';
 import { useStatuses, useTags, useTasks } from '../../../state/liveData';
 import { useRepositories } from '../../../state/repositoriesContext';
 import { restorePanelFocus, useTaskPanel } from '../../../state/taskPanel';
-import { showToast } from '../../../state/toastStore';
-import { deleteTaskWithUndo, reportActionError } from '../taskActions';
+import { deleteTaskWithUndo, saveTaskPatch } from '../taskActions';
 import { MarkdownField } from './MarkdownField';
-
 import { RelatedNotes } from './RelatedNotes';
 import { SubtaskSection } from './SubtaskSection';
 import { TaskProperties } from './TaskProperties';
 
-function TitleField({ task }: { task: Task }) {
-  const repositories = useRepositories();
-  const [draft, setDraft] = useState(task.title);
-
-  function commit() {
-    const next = draft.trim();
-    if (next === task.title) return;
-    if (next === '') {
-      setDraft(task.title);
-      showToast({ message: 'タイトルを空にはできません', tone: 'error' });
-      return;
-    }
-    repositories.tasks.update(task.id, { title: next }).catch((error: unknown) => {
-      reportActionError(error, 'タイトルを保存できませんでした。もう一度お試しください');
-    });
-  }
-
-  function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    // タイトルは 1 行：Enter で確定する
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-      event.preventDefault();
-      event.currentTarget.blur();
-    }
-  }
-
-  return (
-    <input
-      value={draft}
-      aria-label="タイトル"
-      placeholder="無題"
-      onChange={(event) => {
-        setDraft(event.target.value);
-      }}
-      onBlur={commit}
-      onKeyDown={handleKeyDown}
-      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
-    />
-  );
-}
-
 /**
- * タスクの詳細（小窓）。上のバーにタイトル、その下の 1 列に、ステータス・日付などの項目、メモ、
- * サブタスク、関連ノート、削除を上から順に並べ、全体をスクロールする
+ * タスクの詳細（小窓。予定の小窓と同じ形、2026-12-17 の依頼）。見出し「タスクを編集」の下に、
+ * タイトル・項目・メモを下書きとして編集し、下に固定した「保存」でまとめて保存する（「キャンセル」で捨てる）。
+ * サブタスクと関連ノートは別のものなので、その場で保存する
  */
 function TaskDetail({
   task,
@@ -66,105 +37,171 @@ function TaskDetail({
   statuses,
   tags,
   onClose,
+  onDirtyChange,
 }: {
   task: Task;
   allTasks: readonly Task[];
   statuses: readonly StatusDef[];
   tags: readonly Tag[];
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
 }) {
   const repositories = useRepositories();
+  const [patch, setPatch] = useState<TaskPatch>({});
+  const [title, setTitle] = useState(task.title);
+  const [error, setError] = useState<string | null>(null);
+  const view: Task = { ...task, ...patch };
+  const titleChanged = title.trim() !== task.title;
+  const dirty = titleChanged || Object.keys(patch).length > 0;
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
+
+  function change(next: TaskPatch) {
+    setPatch((current) => ({ ...current, ...next }));
+  }
+
+  function save() {
+    const nextTitle = title.trim();
+    if (nextTitle === '') {
+      setError('タイトルを入力してください');
+      return;
+    }
+    const full: TaskPatch = titleChanged ? { ...patch, title: nextTitle } : patch;
+    if (Object.keys(full).length > 0) saveTaskPatch(repositories, task.id, full);
+    onDirtyChange(false);
+    onClose();
+  }
+
+  return (
+    // サブタスクの追加欄が form なので、ここは form にしない（入れ子にしない）
+    <div
+      className="flex min-h-0 flex-col"
+    >
+      <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>タスクを編集</Dialog.Title>
+      <div className="-mx-1 min-h-0 flex-1 space-y-6 overflow-y-auto px-1 pb-1">
+        <input
+          value={title}
+          aria-label="タイトル"
+          placeholder="無題"
+          onChange={(event) => {
+            setTitle(event.target.value);
+            setError(null);
+          }}
+          onKeyDown={(event) => {
+            // タイトルで Enter を押したら保存する（予定の小窓と同じ）
+            if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+              event.preventDefault();
+              save();
+            }
+          }}
+          className={EDIT_DIALOG_NAME_INPUT_CLASS}
+        />
+        <section aria-label="タスクの設定">
+          <TaskProperties
+            task={view}
+            statuses={statuses}
+            tags={tags}
+            onChange={change}
+            editing
+          />
+        </section>
+        <MarkdownField
+          task={task}
+          onChange={(body) => {
+            change({ body });
+          }}
+        />
+        <SubtaskSection task={task} allTasks={allTasks} statuses={statuses} />
+        <RelatedNotes task={task} />
+      </div>
+      {error !== null && (
+        <p role="alert" className="mt-3 shrink-0 text-sm text-red-800">
+          {error}
+        </p>
+      )}
+      <div className={EDIT_DIALOG_FOOTER_CLASS}>
+        <Button
+          variant="ghost"
+          className="text-red-700"
+          onClick={() => {
+            onDirtyChange(false);
+            onClose();
+            void deleteTaskWithUndo(repositories, task);
+          }}
+        >
+          削除
+        </Button>
+        <span className="flex-1" />
+        <Dialog.Close asChild>
+          <Button variant="ghost">キャンセル</Button>
+        </Dialog.Close>
+        <Button variant="primary" onClick={save}>
+          保存
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** 読み込み中・見つからないときの中身（見出しと「閉じる」） */
+function Notice({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <>
-      <TopBar>
-        <Dialog.Title className="sr-only">{task.title === '' ? '無題' : task.title}</Dialog.Title>
-        <TitleField task={task} />
-      </TopBar>
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="w-full space-y-8 px-4 py-5 sm:px-6">
-          <section aria-label="タスクの設定">
-            <TaskProperties task={task} statuses={statuses} tags={tags} />
-          </section>
-          <MarkdownField task={task} />
-          <SubtaskSection task={task} allTasks={allTasks} statuses={statuses} />
-          <RelatedNotes task={task} />
-          <div className="border-t border-line pt-4">
-            <Button
-              className="text-red-700"
-              onClick={() => {
-                onClose();
-                void deleteTaskWithUndo(repositories, task);
-              }}
-            >
-              <Trash2 aria-hidden="true" className="size-4" />
-              このタスクを削除
-            </Button>
-          </div>
-        </div>
+      <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>{title}</Dialog.Title>
+      <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
+      <div className={EDIT_DIALOG_FOOTER_CLASS}>
+        <span className="flex-1" />
+        <Dialog.Close asChild>
+          <Button variant="ghost">閉じる</Button>
+        </Dialog.Close>
       </div>
     </>
   );
 }
 
-/** 上のバー。左に閉じるボタン、続けてタイトルなど */
-function TopBar({ children }: { children?: ReactNode }) {
-  return (
-    <div className="flex shrink-0 items-center gap-2 border-b border-line bg-paper px-3 py-2 sm:px-5">
-      <Dialog.Close asChild>
-        <Button variant="ghost" aria-label="詳細を閉じる" title="閉じる" className="shrink-0 px-2">
-          <X aria-hidden="true" className="size-5" />
-        </Button>
-      </Dialog.Close>
-      {children}
-    </div>
-  );
-}
-
-function TaskDetailContent({ taskId, onClose }: { taskId: string; onClose: () => void }) {
+function TaskDetailContent({
+  taskId,
+  onClose,
+  onDirtyChange,
+}: {
+  taskId: string;
+  onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
   const tasks = useTasks();
   const statuses = useStatuses();
   const tags = useTags();
 
   if (tasks.status === 'error' || statuses.status === 'error' || tags.status === 'error') {
     return (
-      <>
-        <TopBar />
-        <Dialog.Title className="sr-only">タスクを表示できません</Dialog.Title>
+      <Notice title="タスクを表示できません">
         <ErrorState
           title="タスクを読み込めませんでした"
           description="ページを再読み込みしてください。"
         />
-      </>
+      </Notice>
     );
   }
   if (tasks.status === 'loading' || statuses.status === 'loading' || tags.status === 'loading') {
     return (
-      <>
-        <TopBar />
-        <Dialog.Title className="sr-only">タスクの詳細</Dialog.Title>
+      <Notice title="タスクを編集">
         <LoadingState />
-      </>
+      </Notice>
     );
   }
 
   const task = tasks.data.find((t) => t.id === taskId);
   if (!task) {
     return (
-      <>
-        <TopBar />
-        <div className="mx-auto max-w-sm px-6 py-16 text-center">
-          <Dialog.Title className="text-base font-medium text-ink">
-            タスクが見つかりません
-          </Dialog.Title>
-          <p className="mt-2 text-sm text-ink-muted">
-            削除されたか、URL が正しくない可能性があります。
-          </p>
-        </div>
-      </>
+      <Notice title="タスクが見つかりません">
+        <p className="text-sm text-ink-muted">削除されたか、URL が正しくない可能性があります。</p>
+      </Notice>
     );
   }
 
-  // タスクが切り替わったら入力中の状態を作り直す
+  // タスクが切り替わったら下書きを作り直す
   return (
     <TaskDetail
       key={task.id}
@@ -173,6 +210,7 @@ function TaskDetailContent({ taskId, onClose }: { taskId: string; onClose: () =>
       statuses={statuses.data}
       tags={tags.data}
       onClose={onClose}
+      onDirtyChange={onDirtyChange}
     />
   );
 }
@@ -180,6 +218,11 @@ function TaskDetailContent({ taskId, onClose }: { taskId: string; onClose: () =>
 /** タスクの詳細の小窓（ブラウザの「戻る」か、閉じるボタン・Esc・小窓の外を押すと一覧へ戻る） */
 export function TaskDetailPanel() {
   const { openTaskId, closeTask } = useTaskPanel();
+  // 保存していない変更があるときは、小窓の外を押しても閉じない（Esc とキャンセルでは閉じる）
+  const dirtyRef = useRef(false);
+  const setDirty = useCallback((dirty: boolean) => {
+    dirtyRef.current = dirty;
+  }, []);
   return (
     <Dialog.Root
       open={openTaskId !== null}
@@ -191,6 +234,9 @@ export function TaskDetailPanel() {
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content
           aria-describedby={undefined}
+          onPointerDownOutside={(event) => {
+            if (dirtyRef.current) event.preventDefault();
+          }}
           // 通知の「元に戻す」を押しても、フォーカスが通知へ移っても閉じない
           onInteractOutside={(event) => {
             if (event.target instanceof Element && event.target.closest('[data-toaster]')) {
@@ -201,11 +247,12 @@ export function TaskDetailPanel() {
             // 開いたカードへフォーカスを戻す（キーボードで続けて操作できるように）
             if (restorePanelFocus()) event.preventDefault();
           }}
-          // 予定と同じく、画面の中央の小窓で編集する（2026-12-17 の依頼）。狭い画面では全体を使う
-          className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-paper shadow-2xl ring-1 ring-line focus:outline-none sm:inset-auto sm:top-1/2 sm:left-1/2 sm:h-[min(90dvh,56rem)] sm:w-[calc(100%-2rem)] sm:max-w-3xl sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl"
+          className={EDIT_DIALOG_CLASS}
         >
-          {openTaskId !== null && <TaskDetailContent taskId={openTaskId} onClose={closeTask} />}
-          {/* 通知は詳細の中に出す（外に出すと、通知を押したときに詳細の外の操作とみなされて閉じる） */}
+          {openTaskId !== null && (
+            <TaskDetailContent taskId={openTaskId} onClose={closeTask} onDirtyChange={setDirty} />
+          )}
+          {/* 通知は小窓の中に出す（外に出すと、通知を押したときに小窓の外の操作とみなされて閉じる） */}
           <Toaster />
         </Dialog.Content>
       </Dialog.Portal>

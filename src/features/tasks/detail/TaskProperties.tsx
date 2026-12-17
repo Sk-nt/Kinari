@@ -23,6 +23,8 @@ interface TaskPropertiesProps {
    * まだ保存していない下書きを編集するのに使う（作成・更新の日時や「+1」は出さない）
    */
   onChange?: (patch: TaskPatch) => void;
+  /** 既にあるタスクの下書き（詳細の小窓）。作成・更新の日時と「+1」も出す */
+  editing?: boolean;
 }
 
 const controlClass =
@@ -99,7 +101,13 @@ function formatTimestamp(value: string): string {
 }
 
 /** ステータス・優先度・日付・タグなど、タスクの項目の編集欄 */
-export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertiesProps) {
+export function TaskProperties({
+  task,
+  statuses,
+  tags,
+  onChange,
+  editing = false,
+}: TaskPropertiesProps) {
   const repositories = useRepositories();
   const statusId = useId();
   const priorityId = useId();
@@ -109,7 +117,8 @@ export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertie
   const listsLive = useCalendarLists();
   const lists = listsLive.status === 'ready' ? listsLive.data : [MAIN_LIST];
 
-  const draft = onChange !== undefined;
+  // 追加する画面の下書き（まだないタスク）
+  const draft = onChange !== undefined && !editing;
 
   function save(patch: TaskPatch) {
     if (onChange) onChange(patch);
@@ -170,7 +179,20 @@ export function TaskProperties({ task, statuses, tags, onChange }: TaskPropertie
           label="期日"
           date={task.dueDate}
           time={task.dueTime}
-          action={draft ? undefined : <PostponeButton task={task} className="min-h-9 min-w-9" />}
+          action={
+            draft ? undefined : (
+              <PostponeButton
+                task={task}
+                className="min-h-9 min-w-9"
+                onPostpone={
+                  onChange &&
+                  ((dueDate) => {
+                    onChange({ dueDate });
+                  })
+                }
+              />
+            )
+          }
           onDateChange={(dueDate) => {
             save(dueDate === null ? { dueDate, dueTime: null } : { dueDate });
           }}

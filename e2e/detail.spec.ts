@@ -59,13 +59,14 @@ test('詳細でタイトル・ステータス・優先度・期日を変える�
   const p = panel(page);
 
   await p.getByRole('textbox', { name: 'タイトル', exact: true }).fill('旅行の荷造り');
-  await p.getByRole('textbox', { name: 'タイトル', exact: true }).press('Enter');
   await p.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
   await p.getByLabel('優先度', { exact: true }).selectOption({ label: '中' });
   await p.getByLabel('期日', { exact: true }).fill('2030-03-01');
   await p.getByLabel('期日の時刻').fill('09:00');
 
-  await p.getByRole('button', { name: '詳細を閉じる' }).click();
+  // 保存するまでボードは変わらない
+  await expect(column(page, '進行中').locator('[data-task-card]')).toHaveCount(0);
+  await p.getByRole('button', { name: '保存', exact: true }).click();
   await expect(p).toBeHidden();
 
   const moved = column(page, '進行中').locator('[data-task-card]');
@@ -87,7 +88,8 @@ test('タグを作って付け外しでき、別のタスクでは候補とし�
   await tagInput.fill('仕事');
   await tagInput.press('Enter');
   await expect(panel(page).getByRole('button', { name: 'タグ「仕事」を外す' })).toBeVisible();
-  await page.keyboard.press('Escape');
+  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
+  await expect(panel(page)).toBeHidden();
 
   await openPanel(page, 'タスクB');
   await panel(page).getByRole('textbox', { name: 'タグを追加' }).fill('仕');
@@ -98,7 +100,7 @@ test('タグを作って付け外しでき、別のタスクでは候補とし�
   await expect(remove).toBeHidden();
 });
 
-test('メモを Markdown で書くと自動で保存され、プレビューで表示される', async ({ page }) => {
+test('メモを Markdown で書くとプレビューで表示され、保存すると残る', async ({ page }) => {
   await addTask(page, '会議の準備');
   await openPanel(page, '会議の準備');
   const p = panel(page);
@@ -113,8 +115,9 @@ test('メモを Markdown で書くと自動で保存され、プレビューで�
   // 生の HTML は要素として出力しない
   await expect(p.locator('.markdown script')).toHaveCount(0);
 
-  // 閉じて開き直しても残っている（自動保存）
-  await page.keyboard.press('Escape');
+  // 保存して開き直しても残っている
+  await p.getByRole('button', { name: '保存', exact: true }).click();
+  await expect(p).toBeHidden();
   await openPanel(page, '会議の準備');
   await expect(panel(page).getByRole('heading', { name: '議題' })).toBeVisible();
 });
@@ -122,7 +125,7 @@ test('メモを Markdown で書くと自動で保存され、プレビューで�
 test('詳細から削除すると閉じて、「元に戻す」で戻せる', async ({ page }) => {
   await addTask(page, '不要なタスク');
   await openPanel(page, '不要なタスク');
-  await panel(page).getByRole('button', { name: 'このタスクを削除' }).click();
+  await panel(page).getByRole('button', { name: '削除', exact: true }).click();
   await expect(panel(page)).toBeHidden();
 
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
@@ -135,16 +138,18 @@ test('存在しないタスクの URL ではその旨を表示する', async ({ 
   await expect(panel(page).getByRole('heading', { name: 'タスクが見つかりません' })).toBeVisible();
 });
 
-test('帯の色は最初は自動で、詳細パネルで選び直せる', async ({ page }) => {
+test('帯の色は最初は自動で、詳細で選び直せる', async ({ page }) => {
   await addTask(page, '色のタスク');
   await openPanel(page, '色のタスク');
   const colors = panel(page).getByRole('radiogroup', { name: '色' });
   await expect(colors.getByRole('radio', { name: '自動' })).toBeChecked();
-  // 保存してから選択が変わるので、check() ではなく click() で押して、選ばれるのを待つ
   await colors.getByRole('radio', { name: 'ブルー' }).click();
   await expect(colors.getByRole('radio', { name: 'ブルー' })).toBeChecked();
+  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
+  await expect(panel(page)).toBeHidden();
 
   await page.reload();
+  await openPanel(page, '色のタスク');
   await expect(
     panel(page).getByRole('radiogroup', { name: '色' }).getByRole('radio', { name: 'ブルー' }),
   ).toBeChecked();

@@ -54,7 +54,7 @@ test('毎週の繰り返しを完了にすると、次回分ができ、取り�
   await expect(
     panel(page).getByRole('button', { name: `${WEEKDAYS[today.getDay()] ?? ''}曜日` }),
   ).toBeDisabled();
-  await page.keyboard.press('Escape');
+  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
   await expect(panel(page)).toBeHidden();
   await expect(list(page).getByText(/繰り返し：毎週/)).toBeVisible();
 
