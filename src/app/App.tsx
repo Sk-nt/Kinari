@@ -18,6 +18,9 @@ const SettingsPage = lazy(() =>
 );
 // ノートの画面も開いたときに読み込む
 const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })));
+const AllEventsPage = lazy(() =>
+  import('./pages/AllEventsPage').then((m) => ({ default: m.AllEventsPage })),
+);
 const CalendarPage = lazy(() =>
   import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })),
 );
@@ -81,6 +84,14 @@ function AppRoutes() {
               element={
                 <Lazy>
                   <CalendarPage />
+                </Lazy>
+              }
+            />
+            <Route
+              path="calendar/events"
+              element={
+                <Lazy>
+                  <AllEventsPage />
                 </Lazy>
               }
             />

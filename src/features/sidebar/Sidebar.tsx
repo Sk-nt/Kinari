@@ -2,6 +2,7 @@ import * as ContextMenu from '@radix-ui/react-context-menu';
 import {
   CheckCircleIcon as CheckCircle,
   WarningOctagonIcon as AlertCircle,
+  ListBulletsIcon as ListBullets,
   ListDashesIcon as ListTodo,
   PlusIcon as Plus,
   TrashIcon as Trash2,
@@ -294,9 +295,17 @@ function CalendarLinks({ onNavigate }: SidebarProps) {
           <Plus aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <p className="px-2.5 text-xs leading-relaxed text-ink-muted">
-        予定と、日付のある未完了のタスクを出します。
-      </p>
+      <ul className="space-y-0.5">
+        <li>
+          <SidebarLink
+            to="/calendar/events"
+            icon={<ListBullets />}
+            onNavigate={onNavigate}
+          >
+            すべての予定
+          </SidebarLink>
+        </li>
+      </ul>
       <CalendarListPanel headingClassName={SECTION_HEADING_CLASS} />
     </section>
   );
