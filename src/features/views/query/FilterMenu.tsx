@@ -1,5 +1,10 @@
 import * as Popover from '@radix-ui/react-popover';
-import { FunnelIcon as ListFilter, PlusIcon as Plus, XIcon as X } from '../../../components/icons';
+import {
+  FunnelIcon as ListFilter,
+  PlusIcon as Plus,
+  TrashIcon as Trash,
+  XIcon as X,
+} from '../../../components/icons';
 import { useId } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { COLUMN_LABELS } from '../../../domain/columns';
@@ -23,6 +28,8 @@ import {
 } from '../../../domain/types';
 import { createId } from '../../../lib/id';
 import { PRIORITY_LABELS } from '../../tasks/labels';
+import { cx } from '../../../lib/cx';
+import { CLEAR_BUTTON_CLASS, CLOSE_BUTTON_CLASS, REMOVE_ROW_BUTTON_CLASS } from './queryButtonClasses';
 import { OPERATOR_LABELS, QUERY_FIELDS, RELATIVE_DATE_LABELS } from './queryLabels';
 
 const controlClass = 'min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink';
@@ -197,12 +204,31 @@ export function FilterMenu({
 
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <Button variant={filters.length > 0 ? 'primary' : 'secondary'}>
-          <ListFilter aria-hidden="true" className="size-4" />
-          {filters.length > 0 ? `フィルター（${String(filters.length)}）` : 'フィルター'}
-        </Button>
-      </Popover.Trigger>
+      {/* 条件があるときは、ボタンの右端の × で解除できる */}
+      <div className="inline-flex">
+        <Popover.Trigger asChild>
+          <Button
+            variant={filters.length > 0 ? 'primary' : 'secondary'}
+            className={cx(filters.length > 0 && 'rounded-r-none')}
+          >
+            <ListFilter aria-hidden="true" className="size-4" />
+            {filters.length > 0 ? `フィルター（${String(filters.length)}）` : 'フィルター'}
+          </Button>
+        </Popover.Trigger>
+        {filters.length > 0 && (
+          <button
+            type="button"
+            aria-label="フィルターを解除"
+            title="フィルターを解除"
+            onClick={() => {
+              onChange([]);
+            }}
+            className={CLEAR_BUTTON_CLASS}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        )}
+      </div>
       <Popover.Portal>
         <Popover.Content
           align="start"
@@ -210,9 +236,14 @@ export function FilterMenu({
           aria-labelledby={headingId}
           className="z-30 w-[min(40rem,calc(100vw-1.5rem))] space-y-3 rounded-lg bg-paper-raised p-3 shadow-xl ring-1 ring-line focus:outline-none"
         >
-          <p id={headingId} className="text-xs font-medium text-ink-muted">
-            フィルター（すべての条件に合うタスクを表示）
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p id={headingId} className="text-xs font-medium text-ink-muted">
+              フィルター（すべての条件に合うタスクを表示）
+            </p>
+            <Popover.Close aria-label="フィルターの設定を閉じる" className={CLOSE_BUTTON_CLASS}>
+              <X aria-hidden="true" className="size-4" />
+            </Popover.Close>
+          </div>
           {filters.length === 0 && <p className="text-sm text-ink-muted">条件はまだありません。</p>}
           <ol className="space-y-2.5">
             {filters.map((condition, index) => {
@@ -286,9 +317,10 @@ export function FilterMenu({
                     onClick={() => {
                       onChange(filters.filter((f) => f.id !== condition.id));
                     }}
-                    className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                    title="この条件を削除"
+                    className={REMOVE_ROW_BUTTON_CLASS}
                   >
-                    <X aria-hidden="true" className="size-4" />
+                    <Trash aria-hidden="true" className="size-4" />
                   </button>
                 </li>
               );

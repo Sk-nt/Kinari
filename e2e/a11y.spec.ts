@@ -70,12 +70,12 @@ test.describe('PC', () => {
   test('ダイアログとポップオーバー', async ({ page }) => {
     await seed(page);
 
-    await page.getByRole('button', { name: /^フィルター/ }).click();
+    await page.getByRole('button', { name: /^フィルター(（\d+）)?$/ }).click();
     await page.getByRole('button', { name: '条件を追加' }).click();
     await expectAccessible(page, 'フィルター');
     await page.keyboard.press('Escape');
 
-    await page.getByRole('button', { name: /^並び替え/ }).click();
+    await page.getByRole('button', { name: /^並び替え(（\d+）)?$/ }).click();
     await page.getByRole('button', { name: '並び替えを追加' }).click();
     await expectAccessible(page, '並び替え');
     await page.keyboard.press('Escape');

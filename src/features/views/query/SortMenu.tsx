@@ -2,12 +2,19 @@ import * as Popover from '@radix-ui/react-popover';
 import {
   ArrowsDownUpIcon as ArrowUpDown,
   PlusIcon as Plus,
+  TrashIcon as Trash,
   XIcon as X,
 } from '../../../components/icons';
 import { useId } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { COLUMN_LABELS } from '../../../domain/columns';
 import type { SortDirection, SortRule } from '../../../domain/types';
+import { cx } from '../../../lib/cx';
+import {
+  CLEAR_BUTTON_CLASS,
+  CLOSE_BUTTON_CLASS,
+  REMOVE_ROW_BUTTON_CLASS,
+} from './queryButtonClasses';
 import { DIRECTION_LABELS, QUERY_FIELDS } from './queryLabels';
 
 const controlClass = 'min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink';
@@ -25,12 +32,31 @@ export function SortMenu({
 
   return (
     <Popover.Root>
-      <Popover.Trigger asChild>
-        <Button variant={sorts.length > 0 ? 'primary' : 'secondary'}>
-          <ArrowUpDown aria-hidden="true" className="size-4" />
-          {sorts.length > 0 ? `並び替え（${String(sorts.length)}）` : '並び替え'}
-        </Button>
-      </Popover.Trigger>
+      {/* 並び替えがあるときは、ボタンの右端の × で解除できる */}
+      <div className="inline-flex">
+        <Popover.Trigger asChild>
+          <Button
+            variant={sorts.length > 0 ? 'primary' : 'secondary'}
+            className={cx(sorts.length > 0 && 'rounded-r-none')}
+          >
+            <ArrowUpDown aria-hidden="true" className="size-4" />
+            {sorts.length > 0 ? `並び替え（${String(sorts.length)}）` : '並び替え'}
+          </Button>
+        </Popover.Trigger>
+        {sorts.length > 0 && (
+          <button
+            type="button"
+            aria-label="並び替えを解除"
+            title="並び替えを解除"
+            onClick={() => {
+              onChange([]);
+            }}
+            className={CLEAR_BUTTON_CLASS}
+          >
+            <X aria-hidden="true" className="size-4" />
+          </button>
+        )}
+      </div>
       <Popover.Portal>
         <Popover.Content
           align="start"
@@ -38,9 +64,14 @@ export function SortMenu({
           aria-labelledby={headingId}
           className="z-30 w-[min(28rem,calc(100vw-1.5rem))] space-y-3 rounded-lg bg-paper-raised p-3 shadow-xl ring-1 ring-line focus:outline-none"
         >
-          <p id={headingId} className="text-xs font-medium text-ink-muted">
-            並び替え（上の条件から順に比べる）
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p id={headingId} className="text-xs font-medium text-ink-muted">
+              並び替え（上の条件から順に比べる）
+            </p>
+            <Popover.Close aria-label="並び替えの設定を閉じる" className={CLOSE_BUTTON_CLASS}>
+              <X aria-hidden="true" className="size-4" />
+            </Popover.Close>
+          </div>
           {sorts.length === 0 && (
             <p className="text-sm text-ink-muted">
               並び替えはまだありません。追加するまでは、手で並べた順（ボードで動かした順）です。
@@ -88,9 +119,10 @@ export function SortMenu({
                     onClick={() => {
                       onChange(sorts.filter((_, i) => i !== index));
                     }}
-                    className="ml-auto inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                    title="この並び替えを削除"
+                    className={REMOVE_ROW_BUTTON_CLASS}
                   >
-                    <X aria-hidden="true" className="size-4" />
+                    <Trash aria-hidden="true" className="size-4" />
                   </button>
                 </li>
               );

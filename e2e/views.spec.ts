@@ -22,7 +22,7 @@ async function setPriority(page: Page, title: string, priority: string) {
 
 /** フィルターに「ステータスがいずれか：<status>」を加える */
 async function filterByStatus(page: Page, status: string) {
-  await page.getByRole('button', { name: /^フィルター/ }).click();
+  await page.getByRole('button', { name: /^フィルター(（\d+）)?$/ }).click();
   await page.getByRole('button', { name: '条件を追加' }).click();
   await page.getByLabel('条件 1 の項目').selectOption({ label: 'ステータス' });
   await page
@@ -49,13 +49,37 @@ test('ステータスで絞り込め、リロードしても残る', async ({ pa
 
   await page.reload();
   await expect(cards(page)).toHaveCount(1);
+
+  // ボタンの右端の × で、フィルターを解除する
+  await page.getByRole('button', { name: 'フィルターを解除' }).click();
+  await expect(cards(page)).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'フィルター', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'フィルターを解除' })).toHaveCount(0);
+});
+
+test('条件の設定の欄は、右上の × で閉じる（条件は残る）', async ({ page }) => {
+  await addTask(page, '月次レポート');
+  await addTask(page, '歯医者');
+  await page.getByRole('button', { name: /^フィルター(（\d+）)?$/ }).click();
+  await page.getByRole('button', { name: '条件を追加' }).click();
+  await page.getByRole('textbox', { name: '条件 1 の値' }).fill('レポ');
+  await page.getByRole('button', { name: 'フィルターの設定を閉じる' }).click();
+  await expect(page.getByRole('textbox', { name: '条件 1 の値' })).toHaveCount(0);
+  await expect(cards(page)).toHaveCount(1);
+
+  await page.getByRole('button', { name: /^並び替え(（\d+）)?$/ }).click();
+  await page.getByRole('button', { name: '並び替えを追加' }).click();
+  await page.getByRole('button', { name: '並び替えの設定を閉じる' }).click();
+  await expect(page.getByRole('button', { name: '並び替え（1）' })).toBeVisible();
+  await page.getByRole('button', { name: '並び替えを解除' }).click();
+  await expect(page.getByRole('button', { name: '並び替え', exact: true })).toBeVisible();
 });
 
 test('タイトルの文字で絞り込め、合うものがなければその旨を表示する', async ({ page }) => {
   await addTask(page, '月次レポート');
   await addTask(page, '歯医者');
 
-  await page.getByRole('button', { name: /^フィルター/ }).click();
+  await page.getByRole('button', { name: /^フィルター(（\d+）)?$/ }).click();
   await page.getByRole('button', { name: '条件を追加' }).click();
   const value = page.getByRole('textbox', { name: '条件 1 の値' });
   await value.fill('レポ');
@@ -64,7 +88,7 @@ test('タイトルの文字で絞り込め、合うものがなければその�
   await page.keyboard.press('Escape');
   await expect(page.getByText('条件に合うタスクはありません')).toBeVisible();
 
-  await page.getByRole('button', { name: /^フィルター/ }).click();
+  await page.getByRole('button', { name: /^フィルター(（\d+）)?$/ }).click();
   await page.getByRole('button', { name: '条件 1 を削除' }).click();
   await page.keyboard.press('Escape');
   await expect(cards(page)).toHaveCount(2);
@@ -77,14 +101,14 @@ test('優先度で並び替えられる（未設定は最後）', async ({ page 
   await setPriority(page, '低いもの', '低');
   await setPriority(page, '高いもの', '高');
 
-  await page.getByRole('button', { name: /^並び替え/ }).click();
+  await page.getByRole('button', { name: /^並び替え(（\d+）)?$/ }).click();
   await page.getByRole('button', { name: '並び替えを追加' }).click();
   await page.getByLabel('並び替え 1 の項目').selectOption({ label: '優先度' });
   await page.keyboard.press('Escape');
 
   await expect.poll(() => cardTitles(page)).toEqual(['高いもの', '低いもの', '未設定のもの']);
 
-  await page.getByRole('button', { name: /^並び替え/ }).click();
+  await page.getByRole('button', { name: /^並び替え(（\d+）)?$/ }).click();
   await page.getByLabel('並び替え 1 の向き').selectOption('desc');
   await page.keyboard.press('Escape');
   await expect.poll(() => cardTitles(page)).toEqual(['低いもの', '高いもの', '未設定のもの']);
