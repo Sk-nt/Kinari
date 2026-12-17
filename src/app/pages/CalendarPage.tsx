@@ -2,8 +2,10 @@ import { format } from 'date-fns';
 import { ja } from 'date-fns/locale/ja';
 import { useState } from 'react';
 import {
+  CaretDownIcon as ChevronDown,
   CaretLeftIcon as ChevronLeft,
   CaretRightIcon as ChevronRight,
+  CheckIcon as Check,
   PlusIcon as Plus,
 } from '../../components/icons';
 import { ACCENT_BUTTON_CLASS } from '../../components/ui/accentButton';
@@ -18,18 +20,84 @@ import { cx } from '../../lib/cx';
 import { parseDateOnly } from '../../lib/date';
 import { useNow, useToday } from '../../state/clock';
 import { openNewEvent } from '../../state/eventDialog';
-import { useCalendarLists, useEvents, useStatuses, useTasks } from '../../state/liveData';
+import {
+  useCalendarLists,
+  useCalendarSettings,
+  useEvents,
+  useStatuses,
+  useTasks,
+} from '../../state/liveData';
 import { useHiddenListIds } from '../../state/hiddenLists';
 import { shownEvents, shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
 import { PageContainer } from './PageContainer';
-import { lastPlacesStore, useCalendarMode } from '../../state/lastPlaces';
+import { lastPlacesStore, useCalendarMode, type CalendarView } from '../../state/lastPlaces';
+import { ScheduleList } from '../../features/calendar/ScheduleList';
+import { DEFAULT_CALENDAR_SETTINGS } from '../../domain/workdays';
+import * as Popover from '@radix-ui/react-popover';
 
 const MODES: readonly { mode: CalendarMode; label: string; step: string }[] = [
   { mode: 'day', label: '日', step: '日' },
   { mode: 'week', label: '週', step: '週' },
   { mode: 'month', label: '月', step: '月' },
 ];
+
+const VIEW_LABELS: Record<CalendarView, string> = {
+  day: '日',
+  week: '週',
+  month: '月',
+  schedule: 'スケジュール',
+};
+
+const VIEW_ITEM_CLASS =
+  'flex min-h-9 w-full items-center gap-2 rounded-md px-2.5 text-left text-sm text-ink hover:bg-paper-sunken';
+
+/**
+ * 表示の切り替え（2026-12-17 の依頼で、日・週・月の 3 つのボタンを 1 つにまとめた）。
+ * 押すと日・週・月、その下にスケジュール（予定のリスト）を出す
+ */
+function ViewMenu({ view, onChange }: { view: CalendarView; onChange: (view: CalendarView) => void }) {
+  const [open, setOpen] = useState(false);
+  const item = (value: CalendarView) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={view === value}
+      onClick={() => {
+        onChange(value);
+        setOpen(false);
+      }}
+      className={cx(VIEW_ITEM_CLASS, view === value && 'bg-ai-soft font-medium')}
+    >
+      <span className="flex-1">{VIEW_LABELS[value]}</span>
+      {view === value && <Check aria-hidden="true" className="size-4" />}
+    </button>
+  );
+  return (
+    <Popover.Root open={open} onOpenChange={setOpen}>
+      <Popover.Trigger asChild>
+        <Button>
+          {/* 名前は「表示：週」（見えている文字と食い違わないよう、aria-label は付けない） */}
+          <span className="sr-only">表示：</span>
+          {VIEW_LABELS[view]}
+          <ChevronDown aria-hidden="true" className="size-4" />
+        </Button>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content
+          align="end"
+          sideOffset={6}
+          aria-label="カレンダーの表示"
+          className="z-30 w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line focus:outline-none"
+        >
+          {MODES.map((m) => item(m.mode))}
+          <div aria-hidden="true" className="my-1 h-px bg-line" />
+          {item('schedule')}
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
 
 /** 見出し：「2026年12月」「2026年12月13日〜19日」「2026年12月14日(月)」 */
 function periodTitle(mode: CalendarMode, anchor: DateOnly): string {
@@ -49,7 +117,8 @@ function periodTitle(mode: CalendarMode, anchor: DateOnly): string {
 }
 
 /**
- * カレンダー（Google カレンダーのような予定の画面）。日・週・月で、予定と、日付のある未完了のタスクを出す
+ * カレンダー（すべての予定）。日・週・月で、予定と日付のある未完了のタスクを出す。
+ * 表示の切り替えの「スケジュール」では、予定を日付ごとのリストにする（今日がいちばん上）
  */
 export function CalendarPage() {
   const today = useToday();
@@ -61,8 +130,11 @@ export function CalendarPage() {
   const hidden = useHiddenListIds();
   const { openTask } = useTaskPanel();
   // 日・週・月は前回の表示で開く（2026-12-17 の依頼）
-  const mode = useCalendarMode();
-  const setMode = (next: CalendarMode) => {
+  const view = useCalendarMode();
+  const mode: CalendarMode = view === 'schedule' ? 'week' : view;
+  const live = useCalendarSettings();
+  const [todaySignal, setTodaySignal] = useState(0);
+  const setMode = (next: CalendarView) => {
     lastPlacesStore.getState().setCalendarMode(next);
   };
   const [anchor, setAnchor] = useState<DateOnly>(today);
@@ -99,10 +171,15 @@ export function CalendarPage() {
         <Button
           onClick={() => {
             setAnchor(today);
+            setTodaySignal((n) => n + 1);
           }}
         >
           今日
         </Button>
+        {view === 'schedule' ? (
+          <p className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">スケジュール</p>
+        ) : (
+          <>
         <div className="flex items-center">
           <Button
             variant="ghost"
@@ -128,26 +205,9 @@ export function CalendarPage() {
         <p aria-live="polite" className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">
           {periodTitle(mode, anchor)}
         </p>
-        <div role="group" aria-label="表示の期間" className="flex rounded-md ring-1 ring-line">
-          {MODES.map((item) => (
-            <button
-              key={item.mode}
-              type="button"
-              aria-pressed={mode === item.mode}
-              onClick={() => {
-                setMode(item.mode);
-              }}
-              className={cx(
-                'min-h-9 px-3 text-sm first:rounded-l-md last:rounded-r-md',
-                mode === item.mode
-                  ? 'bg-ai-soft font-medium text-ink'
-                  : 'text-ink-muted hover:bg-paper-sunken hover:text-ink',
-              )}
-            >
-              {item.label}
-            </button>
-          ))}
-        </div>
+          </>
+        )}
+        <ViewMenu view={view} onChange={setMode} />
         <button
           type="button"
           onClick={() => {
@@ -166,7 +226,14 @@ export function CalendarPage() {
         </button>
       </div>
 
-      {mode === 'month' ? (
+      {view === 'schedule' ? (
+        <ScheduleList
+          events={visibleEvents}
+          settings={live.status === 'ready' ? live.data : DEFAULT_CALENDAR_SETTINGS}
+          today={today}
+          todaySignal={todaySignal}
+        />
+      ) : mode === 'month' ? (
         <MonthGrid
           anchor={anchor}
           today={today}

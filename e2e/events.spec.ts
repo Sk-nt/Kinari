@@ -35,6 +35,16 @@ async function openCalendar(page: Page) {
   await expect(page.getByRole('button', { name: '予定を作成' }).first()).toBeVisible();
 }
 
+/** カレンダーの表示を切り替える（日・週・月・スケジュールは 1 つのボタンにまとめてある） */
+async function setView(page: Page, label: '日' | '週' | '月' | 'スケジュール') {
+  await page.getByRole('button', { name: /^表示：/ }).click();
+  await page
+    .getByRole('dialog', { name: 'カレンダーの表示' })
+    .getByRole('button', { name: label, exact: true })
+    .click();
+  await expect(page.getByRole('button', { name: new RegExp(`^表示：\\s*${label}$`) })).toBeVisible();
+}
+
 test('予定を作って週・月で見て、変えて、消して元に戻せる', async ({ page }) => {
   await openCalendar(page);
   await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
@@ -55,13 +65,13 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
   await expectAccessible(page, 'カレンダーの週');
 
   // 毎週の繰り返しなので、次の月の表示では何回も出る
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await setView(page, '月');
   await page.getByRole('button', { name: '次の月' }).click();
   await expect(page.getByRole('button', { name: /定例\s*、/ }).nth(3)).toBeVisible();
 
   // 押すと編集の小窓。時刻を変えて保存
   await page.getByRole('button', { name: '今日' }).click();
-  await page.getByRole('button', { name: '週', exact: true }).click();
+  await setView(page, '週');
   await block.click();
   await expect(dialog(page)).toHaveAccessibleName('予定を編集');
   await dialog(page).getByLabel('終了時刻').fill('12:00');
@@ -87,7 +97,7 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
 
 test('空いた時間をドラッグすると、その時間の予定を作れる', async ({ page }) => {
   await openCalendar(page);
-  await page.getByRole('button', { name: '日', exact: true }).click();
+  await setView(page, '日');
   const column = page.getByRole('group', { name: `${iso(0)} の時刻の予定` });
   const box = await column.boundingBox();
   if (box === null) throw new Error('時刻の欄が見つかりません');
@@ -149,7 +159,7 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
   await expect(dialog(page)).toBeHidden();
 
   // 次の月の 15 日に出る
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await setView(page, '月');
   await page.getByRole('button', { name: '次の月' }).click();
   const next = new Date();
   next.setDate(1);
@@ -255,7 +265,7 @@ test('何日かにまたがる予定は、月の表示で 1 本の帯になる',
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
 
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await setView(page, '月');
   const bars = page
     .getByRole('grid', { name: '月のカレンダー' })
     .getByRole('button', { name: /出張\s*、/ });
@@ -265,7 +275,7 @@ test('何日かにまたがる予定は、月の表示で 1 本の帯になる',
   await expectAccessible(page, '月の表示の帯');
 });
 
-test('すべての予定は日付ごとのリストで、はじめは今日の欄を中央に出す', async ({ page }) => {
+test('スケジュールは日付ごとのリストで、はじめは今日の欄をいちばん上に出す', async ({ page }) => {
   await openCalendar(page);
   for (const [title, day] of [
     ['先月の予定', -40],
@@ -279,15 +289,26 @@ test('すべての予定は日付ごとのリストで、はじめは今日の�
     await expect(dialog(page)).toBeHidden();
   }
 
+  // サイドバーの「すべての予定」は、日・週・月・スケジュールを切り替えるカレンダーの画面
   await page.getByRole('link', { name: 'すべての予定' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'すべての予定' })).toBeVisible();
+  await setView(page, 'スケジュール');
   const list = page.getByRole('region', { name: '予定の一覧' });
   await expect(list.getByRole('button', { name: /今日の予定/ })).toBeInViewport();
-  await expect(list.getByRole('heading', { name: /今日$/ })).toBeVisible();
+  const todayHeading = list.getByRole('heading', { name: /今日$/ });
+  await expect(todayHeading).toBeVisible();
+  // 今日の欄がリストのいちばん上にある（前の予定は上へスクロールすると見える）
+  await expect
+    .poll(async () => {
+      const top = (await list.boundingBox())?.y ?? 0;
+      const heading = (await todayHeading.boundingBox())?.y ?? -100;
+      return Math.abs(heading - top) <= 3;
+    })
+    .toBe(true);
+  await expect(list.getByRole('button', { name: /先月の予定/ })).not.toBeInViewport();
   // 前後の予定もスクロールすれば見られる
   await expect(list.getByRole('button', { name: /先月の予定/ })).toBeAttached();
   await expect(list.getByRole('button', { name: /来月の予定/ })).toBeAttached();
-  await expectAccessible(page, 'すべての予定');
+  await expectAccessible(page, 'スケジュール');
 
   // 押すと予定の小窓が開く
   await list.getByRole('button', { name: /今日の予定/ }).click();
@@ -343,7 +364,7 @@ test('月の表示で日の空いた所を押すと、その日の一覧が出�
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
 
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await setView(page, '月');
   const today = new Date();
   const cell = page.getByRole('grid', { name: '月のカレンダー' }).getByRole('gridcell', {
     name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日`),
@@ -362,32 +383,27 @@ test('月の表示で日の空いた所を押すと、その日の一覧が出�
   await expect(dialog(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('歯医者');
 });
 
-test('カレンダーは前回の表示（日・週・月）で、ほかの種類も前回のページで開く', async ({ page }) => {
+test('カレンダーは前回の表示（日・週・月・スケジュール）で開く', async ({ page }) => {
   await openCalendar(page);
-  await page.getByRole('button', { name: '月', exact: true }).click();
+  await setView(page, '月');
   const rail = page.getByRole('navigation', { name: 'メインメニュー' });
+  const trigger = (label: string) =>
+    page.getByRole('button', { name: new RegExp(`^表示：\\s*${label}$`) });
 
   // タスクへ移ってから、アイコンでカレンダーへ戻る
   await rail.getByRole('link', { name: 'タスク', exact: true }).click();
   await expect(page).toHaveURL(/#\/$/);
   await rail.getByRole('link', { name: 'カレンダー', exact: true }).click();
-  await expect(page.getByRole('button', { name: '月', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(trigger('月')).toBeVisible();
 
-  // リロードしても月のまま
+  // リロードしても月のまま。スケジュールも覚える
   await page.reload();
-  await expect(page.getByRole('button', { name: '月', exact: true })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(trigger('月')).toBeVisible();
+  await setView(page, 'スケジュール');
+  await page.reload();
+  await expect(trigger('スケジュール')).toBeVisible();
 
-  // すべての予定のページを開いてタスクへ移ると、カレンダーのアイコンはそのページへ戻す
-  // （予定がないので、一覧の代わりに空の表示が出る。見出しで開いたことを確かめる）
+  // 前の「すべての予定」のアドレスは、カレンダーの画面へ移る
   await page.goto('./#/calendar/events');
-  await expect(page.getByRole('heading', { level: 1, name: 'すべての予定' })).toBeVisible();
-  await rail.getByRole('link', { name: 'タスク', exact: true }).click();
-  await rail.getByRole('link', { name: 'カレンダー', exact: true }).click();
-  await expect(page).toHaveURL(/#\/calendar\/events$/);
+  await expect(page).toHaveURL(/#\/calendar$/);
 });

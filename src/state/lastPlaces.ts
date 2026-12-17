@@ -4,19 +4,22 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 import type { CalendarMode } from '../domain/calendar';
 
+/** カレンダーの表示：日・週・月と、予定のリストの「スケジュール」 */
+export type CalendarView = CalendarMode | 'schedule';
+
 /** 前回開いていたページを覚える種類（設定は覚えない） */
 export type PlaceArea = 'tasks' | 'notes' | 'calendar';
 
 interface LastPlacesState {
   /** 種類ごとの、最後に開いていたページのパス（例：/notes/abc） */
   pages: Partial<Record<PlaceArea, string>>;
-  /** カレンダーの最後の表示（日・週・月） */
-  calendarMode: CalendarMode;
+  /** カレンダーの最後の表示（日・週・月・スケジュール） */
+  calendarMode: CalendarView;
   setPage: (area: PlaceArea, path: string) => void;
-  setCalendarMode: (mode: CalendarMode) => void;
+  setCalendarMode: (mode: CalendarView) => void;
 }
 
-const MODES: readonly CalendarMode[] = ['day', 'week', 'month'];
+const MODES: readonly CalendarView[] = ['day', 'week', 'month', 'schedule'];
 
 function isPath(value: unknown): value is string {
   return typeof value === 'string' && value.startsWith('/');
@@ -68,7 +71,7 @@ export function useLastPage(area: PlaceArea): string | undefined {
   return useStore(lastPlacesStore, (state) => state.pages[area]);
 }
 
-export function useCalendarMode(): CalendarMode {
+export function useCalendarMode(): CalendarView {
   return useStore(lastPlacesStore, (state) => state.calendarMode);
 }
 

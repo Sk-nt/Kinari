@@ -18,9 +18,6 @@ const SettingsPage = lazy(() =>
 );
 // ノートの画面も開いたときに読み込む
 const NotesPage = lazy(() => import('./pages/NotesPage').then((m) => ({ default: m.NotesPage })));
-const AllEventsPage = lazy(() =>
-  import('./pages/AllEventsPage').then((m) => ({ default: m.AllEventsPage })),
-);
 const CalendarPage = lazy(() =>
   import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })),
 );
@@ -87,14 +84,8 @@ function AppRoutes() {
                 </Lazy>
               }
             />
-            <Route
-              path="calendar/events"
-              element={
-                <Lazy>
-                  <AllEventsPage />
-                </Lazy>
-              }
-            />
+            {/* すべての予定は、カレンダーの画面の「スケジュール」にまとめた（2026-12-17） */}
+            <Route path="calendar/events" element={<Navigate to="/calendar" replace />} />
             <Route
               path="settings"
               element={
