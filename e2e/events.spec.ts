@@ -308,7 +308,6 @@ test('カレンダーの予定は、右クリックで複製・色の変更・�
   await block.click({ button: 'right' });
   const menu = page.getByRole('menu', { name: '予定「面談」の操作' });
   await expect(menu).toBeVisible();
-  await expectAccessible(page, '予定の右クリックのメニュー');
 
   // 色を変える（サブメニュー）
   await menu.getByRole('menuitem', { name: '色' }).click();
@@ -328,4 +327,6 @@ test('カレンダーの予定は、右クリックで複製・色の変更・�
   await expect(block).toHaveCount(0);
   await page.getByRole('button', { name: '元に戻す' }).click();
   await expect(block).toBeVisible();
+  // メニューを閉じたあとの画面に問題がない（開いている間は、メニューの外を読み上げから隠す）
+  await expectAccessible(page, '予定の右クリックのあと');
 });

@@ -153,8 +153,7 @@ export function EventContextMenu({
 }) {
   const coarse = useMediaQuery('(pointer: coarse)');
   return (
-    // ほかの部分を読み上げから隠さない（隠した中に押せるものが残ると、かえって分かりにくい）
-    <ContextMenu.Root modal={false}>
+    <ContextMenu.Root>
       <ContextMenu.Trigger asChild disabled={coarse}>
         {children}
       </ContextMenu.Trigger>
