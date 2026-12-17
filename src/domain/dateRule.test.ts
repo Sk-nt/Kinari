@@ -6,6 +6,7 @@ import {
   upcomingDates,
   validateDateRule,
 } from './dateRule';
+import { FORMULA_GUIDE } from './formulaGuide';
 import type { CalendarSettings, DateRule } from './types';
 import { DEFAULT_CALENDAR_SETTINGS, isWorkday } from './workdays';
 
@@ -104,5 +105,35 @@ describe('日付のルール', () => {
     expect(
       upcomingDates({ kind: 'monthDays', days: [10], shift: 'none' }, '2026-12-16', settings, 2),
     ).toEqual(['2027-01-10', '2027-02-10']);
+  });
+});
+
+describe('設定の「日付の式」に載せる例', () => {
+  it('どの例も、式として読める', () => {
+    for (const group of FORMULA_GUIDE) {
+      for (const item of group.items) {
+        expect(() => {
+          checkFormula(item.example);
+        }, item.example).not.toThrow();
+      }
+    }
+  });
+
+  it('休日・でない・比べる例が、説明どおりの日になる', () => {
+    const formula = (expression: string): DateRule => ({ kind: 'formula', expression, shift: 'none' });
+    expect(dates(formula('休日 かつ 日 <= 7'), '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-05',
+      '2026-12-06',
+    ]);
+    expect(dates(formula('日 <= 7 かつ 曜日 == 月曜'), '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-07',
+    ]);
+    expect(dates(formula('でない 祝日 かつ 曜日 == 月曜'), '2026-12-01', '2026-12-31')).toEqual([
+      '2026-12-07',
+      '2026-12-14',
+      '2026-12-21',
+      '2026-12-28',
+    ]);
+    expect(dates(formula('日 == 日数 - 1'), '2027-02-01', '2027-02-28')).toEqual(['2027-02-27']);
   });
 });

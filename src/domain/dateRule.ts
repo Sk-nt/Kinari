@@ -29,6 +29,7 @@ interface DayFacts {
   weekday: number;
   week: number;
   workday: boolean;
+  offday: boolean;
   holiday: boolean;
   lastday: boolean;
   workdayno: number;
@@ -49,6 +50,8 @@ const NAMES: Record<string, keyof DayFacts> = {
   週: 'week',
   workday: 'workday',
   営業日: 'workday',
+  offday: 'offday',
+  休日: 'offday',
   holiday: 'holiday',
   祝日: 'holiday',
   lastday: 'lastday',
@@ -394,6 +397,8 @@ function factsOf(date: DateOnly, settings: CalendarSettings): DayFacts {
     weekday: value.getDay(),
     week: Math.ceil(day / 7),
     workday,
+    // 説明と式の書き方にはあったのに読めなかった「休日」（2026-12-17 に足した）
+    offday: !workday,
     holiday: holidayName(date, settings) !== null,
     lastday: day === days,
     workdayno: index + 1,
