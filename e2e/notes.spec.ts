@@ -101,6 +101,18 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await page.keyboard.type('予算');
   await expect(body.locator('strong')).toHaveText('予算');
 
+  // 段落を中央にそろえる（はじめは左）
+  await expect(toolbar.getByRole('button', { name: '左そろえ' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await toolbar.getByRole('button', { name: '中央そろえ' }).click();
+  await expect(toolbar.getByRole('button', { name: '中央そろえ' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(body.locator('p', { hasText: '予算' })).toHaveCSS('text-align', 'center');
+
   // タスクを名前で探して紐づける
   await page.getByRole('searchbox', { name: '紐づけるタスクを探す' }).fill('見積');
   await page.getByRole('button', { name: '「見積もり」を紐づける' }).click();
@@ -114,6 +126,7 @@ test('フォルダの中にフォルダを作り、ノートを書いてタス�
   await expect(linked.getByRole('button', { name: '見積もり', exact: true })).toBeVisible();
   await expect(body.getByRole('heading', { name: '議題' })).toBeVisible();
   await expect(body.locator('strong')).toHaveText('予算');
+  await expect(body.locator('p', { hasText: '予算' })).toHaveCSS('text-align', 'center');
 
   // タイトルは上のバー（検索窓の反対側）、フォルダや関連タスクは右のパネルにある
   await expect(
@@ -444,6 +457,17 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   await fileInput.setInputFiles({ name: 'memo.pdf', mimeType: 'application/pdf', buffer: PDF });
   await expect(body.locator('iframe[title="PDF「memo.pdf」"]')).toBeAttached();
   await expect(body.getByRole('link', { name: '「memo.pdf」を開く' })).toBeVisible();
+
+  // 写真を選ぶと大きさのボタンが出る（はじめは全幅）。選んだ大きさに変わる
+  await body.getByRole('img', { name: 'photo.png' }).click();
+  const sizes = body.getByRole('group', { name: '「photo.png」の大きさ' });
+  await expect(sizes.getByRole('button', { name: '全幅' })).toHaveAttribute('aria-pressed', 'true');
+  await sizes.getByRole('button', { name: '小', exact: true }).click();
+  await expect(sizes.getByRole('button', { name: '小', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(sizes.getByRole('button', { name: '全幅' })).toHaveAttribute('aria-pressed', 'false');
   // PDF の表示枠の中は Chrome 自身の PDF 表示なので、検査しない（枠の名前は上で確かめた）
   await expectAccessible(page, 'ページと写真・PDF のあるノート', 'iframe');
 
@@ -459,4 +483,71 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   await expect(list.getByRole('heading', { name: '旅行の計画' })).toHaveCount(0);
   await expect(list.getByRole('link', { name: /^旅行の計画/ })).toBeVisible();
   await expect(list.getByRole('link', { name: /^持ち物/ })).toHaveCount(0);
+});
+
+test('ノートをピン留めすると一覧の先頭に出て、ノートの設定から外せる', async ({ page }) => {
+  const openAllNotes = async () => {
+    await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
+  };
+  const main = page.getByRole('main');
+  for (const title of ['古いメモ', '新しいメモ']) {
+    await openAllNotes();
+    await main.getByRole('button', { name: '新しいノート' }).click();
+    await expect(page.getByRole('textbox', { name: 'ノートのタイトル' })).toBeFocused();
+    await page.keyboard.type(title);
+    await page.keyboard.press('Enter');
+  }
+  await openAllNotes();
+  const list = main.getByRole('list', { name: 'すべてのノートのノート' });
+  const cards = list.getByRole('link');
+  await expect(cards).toHaveText([/^新しいメモ/, /^古いメモ/]);
+
+  // 右クリックでピン留めすると先頭に出て、読み上げでもピン留めと分かる
+  await list.getByRole('link', { name: /^古いメモ/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'ピン留め', exact: true }).click();
+  await expect(page.getByText('「古いメモ」をピン留めしました')).toBeVisible();
+  await expect(cards).toHaveText([/^古いメモ/, /^新しいメモ/]);
+  await expect(list.getByRole('link', { name: /^古いメモ、ピン留め/ })).toBeVisible();
+  await expectAccessible(page, 'ピン留めしたノートの一覧');
+
+  // ノートの設定からも外せる
+  await list.getByRole('link', { name: /^古いメモ/ }).dblclick();
+  const pin = page.getByRole('button', { name: '一覧の先頭にピン留め' });
+  await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  await pin.click();
+  await expect(pin).toHaveAttribute('aria-pressed', 'false');
+  await openAllNotes();
+  await expect(list.getByRole('link', { name: /ピン留め/ })).toHaveCount(0);
+});
+
+test('開いたフォルダの名前を、見出しの欄でその場で変えられる', async ({ page }) => {
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
+  const main = page.getByRole('main');
+  await main.getByText('ノートはまだありません').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'フォルダを追加' }).click();
+  await nameFolder(page, 'フォルダを追加', '旅行');
+  await main.getByRole('link', { name: /^旅行/ }).dblclick();
+
+  const name = main.getByRole('textbox', { name: 'フォルダの名前' });
+  await expect(name).toHaveValue('旅行');
+  await expect(main.getByRole('heading', { level: 1, name: '旅行' })).toBeAttached();
+  await expectAccessible(page, '開いたフォルダ');
+
+  // Esc で書きかけを取り消す
+  await name.fill('取り消す名前');
+  await name.press('Escape');
+  await expect(name).toHaveValue('旅行');
+
+  // Enter で保存すると、見出しと左のメニューの名前も変わる
+  await name.fill('夏の旅行');
+  await name.press('Enter');
+  await expect(page.getByText('フォルダの名前を「夏の旅行」に変えました')).toBeVisible();
+  await expect(main.getByRole('heading', { level: 1, name: '夏の旅行' })).toBeAttached();
+  await expect((await menu(page, 'notes')).getByRole('link', { name: /^夏の旅行/ })).toBeVisible();
+
+  // 空にはできない（元の名前に戻る）
+  await name.fill('');
+  await name.press('Enter');
+  await expect(page.getByText('フォルダの名前は空にできません')).toBeVisible();
+  await expect(name).toHaveValue('夏の旅行');
 });
