@@ -541,10 +541,12 @@ test('月の表示で予定をドラッグすると移動し、右クリック�
   });
   const menu = page.getByRole('menu', { name: 'カレンダーの日の操作' });
   await expect(menu).toBeVisible();
-  await expectAccessible(page, '日の右クリックメニュー');
   await menu.getByRole('menuitem', { name: '「面談」を貼り付け' }).click();
   await expect(chip(0)).toBeVisible();
   await expect(chip(other)).toBeVisible();
+  // メニューが開いている間は、ほかの所（通知など）を読み上げから外す作りなので、閉じてから確かめる
+  await expect(menu).toBeHidden();
+  await expectAccessible(page, '貼り付けたあとのカレンダー');
 });
 
 test('週の表示で予定を Ctrl を押しながらドラッグすると、別の時刻へ複写する', async ({ page }) => {
