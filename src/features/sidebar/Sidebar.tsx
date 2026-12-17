@@ -297,11 +297,7 @@ function CalendarLinks({ onNavigate }: SidebarProps) {
       </div>
       <ul className="space-y-0.5">
         <li>
-          <SidebarLink
-            to="/calendar/events"
-            icon={<ListBullets />}
-            onNavigate={onNavigate}
-          >
+          <SidebarLink to="/calendar/events" icon={<ListBullets />} onNavigate={onNavigate}>
             すべての予定
           </SidebarLink>
         </li>

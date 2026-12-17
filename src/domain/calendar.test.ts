@@ -151,7 +151,15 @@ describe('moveTaskDates', () => {
 });
 
 describe('layoutSpans', () => {
-  const week = ['2027-01-03', '2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09'];
+  const week = [
+    '2027-01-03',
+    '2027-01-04',
+    '2027-01-05',
+    '2027-01-06',
+    '2027-01-07',
+    '2027-01-08',
+    '2027-01-09',
+  ];
   const span = (key: string, start: string, end: string) => ({ key, item: key, start, end });
 
   it('何日かにまたがるものを 1 本にし、重なるものは下の段へ置く', () => {
@@ -174,8 +182,20 @@ describe('layoutSpans', () => {
       span('別の週', '2027-01-20', '2027-01-21'),
     ]);
     expect(result).toEqual([
-      expect.objectContaining({ key: '前から', startColumn: 0, endColumn: 1, continuesBefore: true, continuesAfter: false }),
-      expect.objectContaining({ key: '後ろへ', startColumn: 6, endColumn: 6, continuesBefore: false, continuesAfter: true }),
+      expect.objectContaining({
+        key: '前から',
+        startColumn: 0,
+        endColumn: 1,
+        continuesBefore: true,
+        continuesAfter: false,
+      }),
+      expect.objectContaining({
+        key: '後ろへ',
+        startColumn: 6,
+        endColumn: 6,
+        continuesBefore: false,
+        continuesAfter: true,
+      }),
     ]);
   });
 });

@@ -256,7 +256,9 @@ test('何日かにまたがる予定は、月の表示で 1 本の帯になる',
   await expect(dialog(page)).toBeHidden();
 
   await page.getByRole('button', { name: '月', exact: true }).click();
-  const bars = page.getByRole('grid', { name: '月のカレンダー' }).getByRole('button', { name: /^出張、/ });
+  const bars = page
+    .getByRole('grid', { name: '月のカレンダー' })
+    .getByRole('button', { name: /^出張、/ });
   await expect(bars.first()).toBeVisible();
   // 3 日にまたがっても、日ごとの 3 つではなく、週ごとの帯（週をまたぐときだけ 2 本）
   expect(await bars.count()).toBeLessThan(3);

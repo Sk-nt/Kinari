@@ -7,7 +7,12 @@ import { ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { Button } from '../../components/ui/Button';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { eventColor } from '../../domain/calendarLists';
-import { eventTimeLabel, eventTitle, occurrencesBetween, type EventOccurrence } from '../../domain/events';
+import {
+  eventTimeLabel,
+  eventTitle,
+  occurrencesBetween,
+  type EventOccurrence,
+} from '../../domain/events';
 import type { DateOnly } from '../../domain/types';
 import { DEFAULT_CALENDAR_SETTINGS } from '../../domain/workdays';
 import { COLOR_STYLES } from '../../lib/colors';
@@ -41,30 +46,30 @@ function EventRow({ occurrence }: { occurrence: EventOccurrence }) {
   return (
     <li>
       <EventContextMenu event={event}>
-      <button
-        type="button"
-        onClick={() => {
-          openEvent(event.id);
-        }}
-        className="flex min-h-10 w-full min-w-0 items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm hover:bg-paper-sunken"
-      >
-        <span
-          aria-hidden="true"
-          className={cx(
-            'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
-            COLOR_STYLES[eventColor(event)].bar,
-          )}
-        />
-        <span className="w-28 shrink-0 text-xs text-ink-muted tabular-nums">
-          {range === null ? time : `${range} ${event.allDay ? '' : time}`.trim()}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-ink">{eventTitle(event)}</span>
-        {event.location.trim() !== '' && (
-          <span className="hidden max-w-48 shrink-0 truncate text-xs text-ink-muted sm:block">
-            {event.location}
+        <button
+          type="button"
+          onClick={() => {
+            openEvent(event.id);
+          }}
+          className="flex min-h-10 w-full min-w-0 items-center gap-3 rounded-md px-3 py-1.5 text-left text-sm hover:bg-paper-sunken"
+        >
+          <span
+            aria-hidden="true"
+            className={cx(
+              'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
+              COLOR_STYLES[eventColor(event)].bar,
+            )}
+          />
+          <span className="w-28 shrink-0 text-xs text-ink-muted tabular-nums">
+            {range === null ? time : `${range} ${event.allDay ? '' : time}`.trim()}
           </span>
-        )}
-      </button>
+          <span className="min-w-0 flex-1 truncate text-ink">{eventTitle(event)}</span>
+          {event.location.trim() !== '' && (
+            <span className="hidden max-w-48 shrink-0 truncate text-xs text-ink-muted sm:block">
+              {event.location}
+            </span>
+          )}
+        </button>
       </EventContextMenu>
     </li>
   );
@@ -126,7 +131,11 @@ export function AllEventsPage() {
     list.sort(
       (a, b) =>
         Number(b.event.allDay) - Number(a.event.allDay) ||
-        (a.event.startTime < b.event.startTime ? -1 : a.event.startTime > b.event.startTime ? 1 : 0),
+        (a.event.startTime < b.event.startTime
+          ? -1
+          : a.event.startTime > b.event.startTime
+            ? 1
+            : 0),
     );
   }
 

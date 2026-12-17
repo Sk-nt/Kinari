@@ -160,8 +160,7 @@ export function DateRuleFields({
             <summary className="cursor-pointer hover:text-ink">式の書き方</summary>
             <div className="mt-2 space-y-2 leading-relaxed">
               <p>
-                D が調べている日で、TRUE
-                になった日に予定を入れます。営業日は WORKDAY・NETWORKDAYS
+                D が調べている日で、TRUE になった日に予定を入れます。営業日は WORKDAY・NETWORKDAYS
                 で、休みは設定の「営業日・休み」に従います。
               </p>
               <p>

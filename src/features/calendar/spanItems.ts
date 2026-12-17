@@ -5,8 +5,7 @@ import type { DateOnly, Task } from '../../domain/types';
 
 /** カレンダーの帯にするもの（予定の 1 回か、タスク） */
 export type CalendarItem =
-  | { kind: 'event'; occurrence: EventOccurrence }
-  | { kind: 'task'; task: Task };
+  { kind: 'event'; occurrence: EventOccurrence } | { kind: 'task'; task: Task };
 
 /**
  * 何日かにまたがる予定・日付だけのタスクを、帯にするものとして集める（2026-12-17）。
@@ -30,7 +29,12 @@ export function multiDaySpans(
   for (const task of tasks) {
     const span = taskSpan(task);
     if (span !== null && span.start < span.end && taskTime(task) === null) {
-      spans.push({ key: `task:${task.id}`, item: { kind: 'task', task }, start: span.start, end: span.end });
+      spans.push({
+        key: `task:${task.id}`,
+        item: { kind: 'task', task },
+        start: span.start,
+        end: span.end,
+      });
     }
   }
   return spans;

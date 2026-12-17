@@ -25,7 +25,9 @@ describe('カレンダーのリスト', () => {
     expect(eventColor({ id: 'a', color: 'red' })).toBe('red');
     expect(eventColor({ id: 'a', color: null })).toBe(autoColorOf('a'));
     // 自動の色は ID ごとにばらばら（同じ ID なら同じ色）
-    const colors = new Set(['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => eventColor({ id, color: null })));
+    const colors = new Set(
+      ['e1', 'e2', 'e3', 'e4', 'e5', 'e6'].map((id) => eventColor({ id, color: null })),
+    );
     expect(colors.size).toBeGreaterThan(1);
   });
 

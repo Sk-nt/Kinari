@@ -97,95 +97,97 @@ export function MonthGrid({
           const spans = layoutSpans(week, multiDaySpans(occurrences, tasks));
           const lanes = spans.reduce((max, span) => Math.max(max, span.lane + 1), 0);
           return (
-          <div
-            key={week[0]}
-            role="row"
-            className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
-          >
-            {week.map((date, column) => {
-              const dayEvents = singleDayOccurrences(occurrences, date);
-              const dayTasks = [
-                ...singleDayTasks(tasks, date),
-                ...tasks.filter((task) => taskTime(task)?.date === date),
-              ];
-              const singles = dayEvents.length + dayTasks.length;
-              // 帯の段のぶんだけ、1 日だけのものを出す数を減らす
-              const room = Math.max(0, MAX_ITEMS - lanes);
-              const shownEvents = dayEvents.slice(0, room);
-              const shownTasks = dayTasks.slice(0, Math.max(0, room - shownEvents.length));
-              const hidden = singles - shownEvents.length - shownTasks.length;
-              const day = parseDateOnly(date);
-              const holiday = holidayName(date, settings);
-              return (
-                <div
-                  key={date}
-                  role="gridcell"
-                  aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日${holiday === null ? '' : ` ${holiday}`}`}
-                  onClick={() => {
-                    openNewEvent({
-                      allDay: true,
-                      startDate: date,
-                      startTime: '09:00',
-                      endDate: date,
-                      endTime: '10:00',
-                    });
-                  }}
-                  className={cx(
-                    'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
-                    day.getMonth() !== month && 'bg-paper-sunken/40',
-                  )}
-                >
-                  <span
+            <div
+              key={week[0]}
+              role="row"
+              className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
+            >
+              {week.map((date, column) => {
+                const dayEvents = singleDayOccurrences(occurrences, date);
+                const dayTasks = [
+                  ...singleDayTasks(tasks, date),
+                  ...tasks.filter((task) => taskTime(task)?.date === date),
+                ];
+                const singles = dayEvents.length + dayTasks.length;
+                // 帯の段のぶんだけ、1 日だけのものを出す数を減らす
+                const room = Math.max(0, MAX_ITEMS - lanes);
+                const shownEvents = dayEvents.slice(0, room);
+                const shownTasks = dayTasks.slice(0, Math.max(0, room - shownEvents.length));
+                const hidden = singles - shownEvents.length - shownTasks.length;
+                const day = parseDateOnly(date);
+                const holiday = holidayName(date, settings);
+                return (
+                  <div
+                    key={date}
+                    role="gridcell"
+                    aria-label={`${String(day.getMonth() + 1)}月${String(day.getDate())}日${holiday === null ? '' : ` ${holiday}`}`}
+                    onClick={() => {
+                      openNewEvent({
+                        allDay: true,
+                        startDate: date,
+                        startTime: '09:00',
+                        endDate: date,
+                        endTime: '10:00',
+                      });
+                    }}
                     className={cx(
-                      'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
-                      date === today
-                        ? 'bg-ai-fill font-semibold text-on-ai-fill'
-                        : day.getMonth() === month
-                          ? 'text-ink'
-                          : 'text-ink-muted',
+                      'flex min-w-0 cursor-pointer flex-col gap-0.5 border-r border-line p-1 last:border-r-0 hover:bg-paper-sunken/60',
+                      day.getMonth() !== month && 'bg-paper-sunken/40',
                     )}
                   >
-                    {day.getDate()}
-                  </span>
-                  {holiday !== null && (
-                    <span className="truncate px-1 text-center text-[0.6875rem] text-red-700">
-                      {holiday}
-                    </span>
-                  )}
-                  {/* 帯の段。帯はその週で始まるマスに置いて右へ伸ばし、ほかのマスは同じ高さを空けておく */}
-                  {Array.from({ length: lanes }, (_, lane) => {
-                    const span = spans.find((item) => item.lane === lane && item.startColumn === column);
-                    return (
-                      <div key={`lane-${String(lane)}`} className={LANE_CLASS}>
-                        {span && <SpanBar span={span} onOpenTask={onOpenTask} />}
-                      </div>
-                    );
-                  })}
-                  {shownEvents.map((occurrence) => (
-                    <EventChip
-                      key={`${occurrence.event.id}-${occurrence.startDate}`}
-                      occurrence={occurrence}
-                    />
-                  ))}
-                  {shownTasks.map((task) => (
-                    <TaskChip key={task.id} task={task} onOpen={onOpenTask} />
-                  ))}
-                  {hidden > 0 && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onShowDay(date);
-                      }}
-                      className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                    <span
+                      className={cx(
+                        'mx-auto flex size-6 items-center justify-center rounded-full text-xs',
+                        date === today
+                          ? 'bg-ai-fill font-semibold text-on-ai-fill'
+                          : day.getMonth() === month
+                            ? 'text-ink'
+                            : 'text-ink-muted',
+                      )}
                     >
-                      {`ほか ${String(hidden)} 件`}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
+                      {day.getDate()}
+                    </span>
+                    {holiday !== null && (
+                      <span className="truncate px-1 text-center text-[0.6875rem] text-red-700">
+                        {holiday}
+                      </span>
+                    )}
+                    {/* 帯の段。帯はその週で始まるマスに置いて右へ伸ばし、ほかのマスは同じ高さを空けておく */}
+                    {Array.from({ length: lanes }, (_, lane) => {
+                      const span = spans.find(
+                        (item) => item.lane === lane && item.startColumn === column,
+                      );
+                      return (
+                        <div key={`lane-${String(lane)}`} className={LANE_CLASS}>
+                          {span && <SpanBar span={span} onOpenTask={onOpenTask} />}
+                        </div>
+                      );
+                    })}
+                    {shownEvents.map((occurrence) => (
+                      <EventChip
+                        key={`${occurrence.event.id}-${occurrence.startDate}`}
+                        occurrence={occurrence}
+                      />
+                    ))}
+                    {shownTasks.map((task) => (
+                      <TaskChip key={task.id} task={task} onOpen={onOpenTask} />
+                    ))}
+                    {hidden > 0 && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onShowDay(date);
+                        }}
+                        className="rounded px-1.5 text-left text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+                      >
+                        {`ほか ${String(hidden)} 件`}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
           );
         })}
       </div>

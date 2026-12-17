@@ -209,28 +209,28 @@ export function QuickCalendar() {
                 return (
                   <li key={`e:${event.id}:${row.occurrence.startDate}`}>
                     <EventContextMenu event={event}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        openEvent(event.id);
-                      }}
-                      className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-sunken"
-                    >
-                      <span className="w-10 shrink-0 text-ink-muted tabular-nums">
-                        {row.time ?? '終日'}
-                      </span>
-                      <span
-                        aria-hidden="true"
-                        className={cx(
-                          'size-2.5 shrink-0 self-center rounded-full ring-1 ring-ink/20',
-                          COLOR_STYLES[eventColor(event)].bar,
-                        )}
-                      />
-                      <span className="min-w-0 flex-1 break-words text-ink">
-                        {eventTitle(event)}
-                        <span className="sr-only">（予定）</span>
-                      </span>
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          openEvent(event.id);
+                        }}
+                        className="flex w-full items-baseline gap-3 rounded-md px-2 py-1.5 text-left text-sm hover:bg-paper-sunken"
+                      >
+                        <span className="w-10 shrink-0 text-ink-muted tabular-nums">
+                          {row.time ?? '終日'}
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className={cx(
+                            'size-2.5 shrink-0 self-center rounded-full ring-1 ring-ink/20',
+                            COLOR_STYLES[eventColor(event)].bar,
+                          )}
+                        />
+                        <span className="min-w-0 flex-1 break-words text-ink">
+                          {eventTitle(event)}
+                          <span className="sr-only">（予定）</span>
+                        </span>
+                      </button>
                     </EventContextMenu>
                   </li>
                 );

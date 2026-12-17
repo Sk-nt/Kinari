@@ -63,9 +63,7 @@ function MenuItems({ event }: { event: CalendarEvent }) {
     repositories.events
       .remove(event.id)
       .then(() => {
-        showUndoToast(`予定「${title}」を削除しました`, () =>
-          repositories.events.restore([event]),
-        );
+        showUndoToast(`予定「${title}」を削除しました`, () => repositories.events.restore([event]));
       })
       .catch((error: unknown) => {
         reportActionError(error, '予定を削除できませんでした。もう一度お試しください');
@@ -84,7 +82,10 @@ function MenuItems({ event }: { event: CalendarEvent }) {
       >
         <span
           aria-hidden="true"
-          className={cx('size-3.5 shrink-0 rounded-full ring-1 ring-ink/20', COLOR_STYLES[color].bar)}
+          className={cx(
+            'size-3.5 shrink-0 rounded-full ring-1 ring-ink/20',
+            COLOR_STYLES[color].bar,
+          )}
         />
         <span className="flex-1">{label}</span>
         {event.color === value && <Check aria-hidden="true" className="size-4" />}

@@ -29,7 +29,11 @@ import {
 import { createId } from '../../../lib/id';
 import { PRIORITY_LABELS } from '../../tasks/labels';
 import { cx } from '../../../lib/cx';
-import { CLEAR_BUTTON_CLASS, CLOSE_BUTTON_CLASS, REMOVE_ROW_BUTTON_CLASS } from './queryButtonClasses';
+import {
+  CLEAR_BUTTON_CLASS,
+  CLOSE_BUTTON_CLASS,
+  REMOVE_ROW_BUTTON_CLASS,
+} from './queryButtonClasses';
 import { OPERATOR_LABELS, QUERY_FIELDS, RELATIVE_DATE_LABELS } from './queryLabels';
 
 const controlClass = 'min-h-8 rounded-md border border-line bg-paper-raised px-2 text-sm text-ink';

@@ -22,36 +22,36 @@ export function EventChip({
   const color = eventColor(event);
   return (
     <EventContextMenu event={event}>
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        openEvent(event.id);
-      }}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-      }}
-      aria-label={`${eventTitle(event)}、${eventTimeLabel(event)}`}
-      className={cx(
-        'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',
-        event.allDay || occurrence.startDate !== occurrence.endDate
-          ? COLOR_STYLES[color].bar
-          : 'text-ink hover:bg-paper-sunken',
-        className,
-      )}
-    >
-      {!event.allDay && occurrence.startDate === occurrence.endDate && (
-        <span
-          aria-hidden="true"
-          className={cx(
-            'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
-            COLOR_STYLES[color].bar,
-          )}
-        />
-      )}
-      {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}
-      <span className="truncate">{eventTitle(event)}</span>
-    </button>
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          openEvent(event.id);
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        aria-label={`${eventTitle(event)}、${eventTimeLabel(event)}`}
+        className={cx(
+          'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',
+          event.allDay || occurrence.startDate !== occurrence.endDate
+            ? COLOR_STYLES[color].bar
+            : 'text-ink hover:bg-paper-sunken',
+          className,
+        )}
+      >
+        {!event.allDay && occurrence.startDate === occurrence.endDate && (
+          <span
+            aria-hidden="true"
+            className={cx(
+              'size-2.5 shrink-0 rounded-full ring-1 ring-ink/20',
+              COLOR_STYLES[color].bar,
+            )}
+          />
+        )}
+        {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}
+        <span className="truncate">{eventTitle(event)}</span>
+      </button>
     </EventContextMenu>
   );
 }
@@ -68,32 +68,32 @@ export function TaskChip({
 }) {
   return (
     <TaskContextMenu task={task}>
-    <button
-      type="button"
-      onClick={(e) => {
-        e.stopPropagation();
-        onOpen(task.id);
-      }}
-      onPointerDown={(e) => {
-        e.stopPropagation();
-      }}
-      aria-label={`タスク「${task.title}」`}
-      className={cx(
-        'flex w-full min-w-0 items-center gap-1 truncate rounded bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink ring-1 ring-line hover:bg-paper-sunken',
-        className,
-      )}
-    >
-      <span
-        aria-hidden="true"
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation();
+          onOpen(task.id);
+        }}
+        onPointerDown={(e) => {
+          e.stopPropagation();
+        }}
+        aria-label={`タスク「${task.title}」`}
         className={cx(
-          'h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/20',
-          COLOR_STYLES[taskColor(task)].bar,
+          'flex w-full min-w-0 items-center gap-1 truncate rounded bg-paper-raised px-1.5 py-0.5 text-left text-xs text-ink ring-1 ring-line hover:bg-paper-sunken',
+          className,
         )}
-      />
-      <CheckSquare aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
-      {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}
-      <span className="truncate">{task.title}</span>
-    </button>
+      >
+        <span
+          aria-hidden="true"
+          className={cx(
+            'h-3 w-1 shrink-0 rounded-full ring-1 ring-ink/20',
+            COLOR_STYLES[taskColor(task)].bar,
+          )}
+        />
+        <CheckSquare aria-hidden="true" className="size-3.5 shrink-0 text-ink-muted" />
+        {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}
+        <span className="truncate">{task.title}</span>
+      </button>
     </TaskContextMenu>
   );
 }

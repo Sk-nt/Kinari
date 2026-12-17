@@ -414,23 +414,23 @@ export function TimeGrid({
                       style={place(`e:${ev.id}`, start, end)}
                     >
                       <EventContextMenu event={ev}>
-                      <button
-                        type="button"
-                        aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
-                        onPointerDown={(e) => {
-                          startMove(e, ev, dayIndex);
-                        }}
-                        onClick={() => {
-                          if (!mouseRef.current) openEvent(ev.id);
-                        }}
-                        className={cx(
-                          'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
-                          COLOR_STYLES[eventColor(ev)].bar,
-                        )}
-                      >
-                        <span className="truncate font-medium">{eventTitle(ev)}</span>
-                        <span className="truncate tabular-nums">{timeRange(start, end)}</span>
-                      </button>
+                        <button
+                          type="button"
+                          aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
+                          onPointerDown={(e) => {
+                            startMove(e, ev, dayIndex);
+                          }}
+                          onClick={() => {
+                            if (!mouseRef.current) openEvent(ev.id);
+                          }}
+                          className={cx(
+                            'flex size-full flex-col overflow-hidden rounded-md px-1.5 py-0.5 text-left text-xs shadow-sm',
+                            COLOR_STYLES[eventColor(ev)].bar,
+                          )}
+                        >
+                          <span className="truncate font-medium">{eventTitle(ev)}</span>
+                          <span className="truncate tabular-nums">{timeRange(start, end)}</span>
+                        </button>
                       </EventContextMenu>
                       <span
                         aria-hidden="true"
