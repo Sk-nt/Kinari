@@ -8,6 +8,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { ACCENT_BUTTON_CLASS, ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
 import { childFolders, folderPath, topLevelNotes } from '../../domain/notes';
+import { FolderTitleInput } from '../../features/notes/FolderTitleInput';
 import { NoteBoard } from '../../features/notes/NoteBoard';
 import { createNoteAndOpen } from '../../features/notes/noteActions';
 import { useNoteFolders, useNotes } from '../../state/liveData';
@@ -91,6 +92,10 @@ export function NotesPage() {
       )}
       <PageHeader
         title={title}
+        // フォルダを開いたときは、見出しの名前をその場で変えられる
+        heading={
+          folder ? <FolderTitleInput key={`${folder.id}:${folder.name}`} folder={folder} /> : undefined
+        }
         actions={
           // 右上は＋だけの丸いボタン（中央の空の表示では文字つきのまま）
           <button
