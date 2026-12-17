@@ -57,7 +57,7 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
   // 毎週の繰り返しなので、次の月の表示では何回も出る
   await page.getByRole('button', { name: '月', exact: true }).click();
   await page.getByRole('button', { name: '次の月' }).click();
-  await expect(page.getByRole('button', { name: /^定例、/ }).nth(3)).toBeVisible();
+  await expect(page.getByRole('button', { name: /定例\s*、/ }).nth(3)).toBeVisible();
 
   // 押すと編集の小窓。時刻を変えて保存
   await page.getByRole('button', { name: '今日' }).click();
@@ -76,7 +76,7 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
 
   // 消して、元に戻す
   await dialog(page).getByRole('button', { name: '削除' }).click();
-  await expect(page.getByRole('button', { name: /^定例、/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /定例\s*、/ })).toHaveCount(0);
   await page.getByRole('button', { name: '元に戻す' }).click();
   await expect(page.getByRole('button', { name: '定例、10:00〜12:00' })).toBeVisible();
 
@@ -157,7 +157,7 @@ test('日付のルール：5 のつく日を選べ、式の誤りはその場で
   await expect(
     page
       .getByRole('gridcell', { name: new RegExp(`^${String(next.getMonth() + 1)}月15日`) })
-      .getByRole('button', { name: /^集金、/ }),
+      .getByRole('button', { name: /集金\s*、/ }),
   ).toBeVisible();
 });
 
@@ -258,7 +258,7 @@ test('何日かにまたがる予定は、月の表示で 1 本の帯になる',
   await page.getByRole('button', { name: '月', exact: true }).click();
   const bars = page
     .getByRole('grid', { name: '月のカレンダー' })
-    .getByRole('button', { name: /^出張、/ });
+    .getByRole('button', { name: /出張\s*、/ });
   await expect(bars.first()).toBeVisible();
   // 3 日にまたがっても、日ごとの 3 つではなく、週ごとの帯（週をまたぐときだけ 2 本）
   expect(await bars.count()).toBeLessThan(3);
@@ -312,8 +312,8 @@ test('カレンダーの予定は、右クリックで複製・色の変更・�
 
   // 色を変える（サブメニュー）
   await menu.getByRole('menuitem', { name: '色' }).click();
-  const colors = page.getByRole('menu', { name: '予定の色' });
-  await colors.getByRole('menuitem').nth(1).click();
+  // サブメニューの名前は、開いた項目の名前（「色」）になる
+  await page.getByRole('menuitem', { name: 'グレー' }).click();
   await expect(menu).toBeHidden();
 
   // 複製する

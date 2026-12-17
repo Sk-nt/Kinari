@@ -123,7 +123,6 @@ function MenuItems({ event }: { event: CalendarEvent }) {
         </ContextMenu.SubTrigger>
         <ContextMenu.Portal>
           <ContextMenu.SubContent
-            aria-label="予定の色"
             collisionPadding={8}
             className={cx(CONTENT_CLASS, 'max-h-80 overflow-y-auto')}
           >

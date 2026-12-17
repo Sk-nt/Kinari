@@ -31,7 +31,6 @@ export function EventChip({
         onPointerDown={(e) => {
           e.stopPropagation();
         }}
-        aria-label={`${eventTitle(event)}、${eventTimeLabel(event)}`}
         className={cx(
           'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',
           event.allDay || occurrence.startDate !== occurrence.endDate
@@ -51,6 +50,9 @@ export function EventChip({
         )}
         {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}
         <span className="truncate">{eventTitle(event)}</span>
+        {/* 名前は中身の文字から決める（見えている「10:00 定例」と食い違わないよう aria-label は付けない）。
+            時刻の範囲・終日は読み上げにだけ足す */}
+        <span className="sr-only">{`、${eventTimeLabel(event)}`}</span>
       </button>
     </EventContextMenu>
   );
