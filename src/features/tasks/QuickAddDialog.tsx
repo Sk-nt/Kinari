@@ -153,8 +153,6 @@ function QuickAddForm() {
         body,
         recurrence: draft.recurrence,
         color: draft.color,
-        // 優先度を決めずに追加したものは、あとで仕分けるために「未分類」に入れる
-        inbox: draft.priority === null,
       });
       for (const subtask of subtasks) {
         await repositories.tasks.create({

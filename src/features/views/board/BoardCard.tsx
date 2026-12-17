@@ -70,7 +70,7 @@ const CardBody = memo(function CardBody({ task, statuses, tags, now }: CardConte
         task.priority !== null ||
         assigned.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {/* 未分類の印はカードに出さない（2026-12-17 の依頼。未分類は「すべてのタスク」の上の欄で見る） */}
+          {/* 未分類（仕分け）の印は出さない。仕分けの機能はなくした（2026-12-17） */}
           {task.dueDate !== null && (
             <span
               className={cx(

@@ -45,7 +45,7 @@ function AppRoutes() {
           <Route path="login" element={<LoginPage />} />
           <Route element={<AppLayout />}>
             <Route index element={<AllTasksPage />} />
-            {/* Inbox は「すべてのタスク」の未分類の欄にまとめた */}
+            {/* Inbox（仕分け）はなくした。前のアドレスは「すべてのタスク」へ */}
             <Route path="inbox" element={<Navigate to="/" replace />} />
             {/* 「今日」「今週」はカレンダーの 1 日・週に移したので、前のアドレスは「すべてのタスク」へ */}
             <Route path="today" element={<Navigate to="/" replace />} />

@@ -5,7 +5,6 @@ import {
   CalendarPlusIcon as CalendarPlus,
   FileTextIcon as FileText,
   FolderOpenIcon as FolderOpen,
-  TrayIcon as Inbox,
   KeyboardIcon as Keyboard,
   ListDashesIcon as ListTodo,
   PlusIcon as Plus,
@@ -38,7 +37,6 @@ import { useRepositories } from '../../state/repositoriesContext';
 import { createNoteAndOpen } from '../notes/noteActions';
 import { initialPaletteQuery, setPaletteOpen, usePaletteOpen } from '../../state/paletteStore';
 import { openShortcuts } from '../../state/shortcutsStore';
-import { setTriageOpen } from '../../state/triageStore';
 import { openQuickAdd } from '../../state/quickAddStore';
 import { useTaskPanel } from '../../state/taskPanel';
 import { newestByUpdatedAt } from './recent';
@@ -124,17 +122,6 @@ function PaletteBody({ onRun }: { onRun: (run: () => void) => void }) {
         icon: <Keyboard />,
         run: () => {
           openShortcuts();
-        },
-      },
-      {
-        id: 'triage',
-        section: '操作',
-        label: '未分類のタスクを仕分ける',
-        keywords: 'inbox いんぼっくす 仕分け しわけ 未分類 みぶんるい 未仕分け みしわけ',
-        icon: <Inbox />,
-        run: () => {
-          setTriageOpen(true);
-          void navigate('/');
         },
       },
       {

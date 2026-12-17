@@ -93,12 +93,8 @@ test.describe('PC', () => {
     await expectAccessible(page, 'タスクの詳細');
   });
 
-  test('未分類の欄と設定', async ({ page }) => {
+  test('設定', async ({ page }) => {
     await seed(page);
-    await addTask(page, '仕分けるタスク');
-    await page.getByRole('button', { name: '仕分ける', exact: true }).click();
-    await expect(page.getByRole('heading', { level: 3, name: '仕分けるタスク' })).toBeVisible();
-    await expectAccessible(page, '未分類の欄');
 
     await openSettings(page, 'ゴミ箱');
     await expect(page.getByRole('list', { name: 'ゴミ箱' })).toBeVisible();

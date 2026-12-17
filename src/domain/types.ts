@@ -84,7 +84,7 @@ export interface Task {
   recurrence: Recurrence | null;
   /** 繰り返しで作られたときの、元（前回）のタスク */
   recurrenceSourceId: ID | null;
-  /** Inbox にあり、まだ仕分けていない */
+  /** 以前の仕分けの機能の印（2026-12-17 に機能をなくした。データの互換のために残し、画面では使わない） */
   inbox: boolean;
   /** カレンダー・タイムラインの帯の色。null は自動（タスクごとに決まった色） */
   color: ColorToken | null;

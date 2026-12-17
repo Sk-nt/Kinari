@@ -11,7 +11,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { activeProjects, countOpenTasksByProject, nextProjectColor } from '../../domain/projects';
-import { inboxTasks } from '../../domain/triage';
 import type { Project } from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
@@ -39,24 +38,11 @@ const SMART_VIEW_ICONS: Partial<Record<SmartViewId, ReactNode>> = {
   done: <CheckCircle />,
 };
 
-/** すべてのタスク。まだ仕分けていない（優先度を決めずに追加した）件数を添える */
+/** すべてのタスク */
 function AllTasksLink({ onNavigate }: SidebarProps) {
-  const tasks = useTasks();
-  const statuses = useStatuses();
-  const count =
-    tasks.status === 'ready' && statuses.status === 'ready'
-      ? inboxTasks(tasks.data, statuses.data).length
-      : undefined;
   return (
     <li>
-      <SidebarLink
-        to="/"
-        end
-        icon={<ListTodo />}
-        onNavigate={onNavigate}
-        count={count}
-        countLabel="未分類"
-      >
+      <SidebarLink to="/" end icon={<ListTodo />} onNavigate={onNavigate}>
         すべてのタスク
       </SidebarLink>
     </li>
@@ -236,8 +222,8 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
 
 /** 「Tasks」「Notes」「Calendar」「設定」の見出し（パネルでいちばん大きい） */
 const AREA_HEADING_CLASS = 'px-2.5 text-base font-bold text-ink';
-/** その中の区切り（「プロジェクト」「リスト」）の見出し。大きい見出しより小さく、薄く（2026-12-17 の依頼） */
-const SECTION_HEADING_CLASS = 'px-2.5 text-xs font-semibold text-ink-muted';
+/** その中の区切り（「プロジェクト」「リスト」）の見出し。大きい見出しより小さく、文字は黒（2026-12-17 の依頼） */
+const SECTION_HEADING_CLASS = 'px-2.5 text-xs font-semibold text-ink';
 
 /** タスクの一覧（すべて・完了・期限切れ・プロジェクト） */
 function TaskLinks({ onNavigate }: SidebarProps) {

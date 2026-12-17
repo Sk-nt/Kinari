@@ -42,7 +42,6 @@ describe('dayAgenda', () => {
       task('starts', { startDate: '2026-12-11', startTime: '13:30', dueDate: '2026-12-14' }),
       task('other', { dueDate: '2026-12-12' }),
       task('trashed', { dueDate: '2026-12-11', deletedAt: '2026-12-02T00:00:00.000Z' }),
-      task('inbox', { dueDate: '2026-12-11', inbox: true }),
     ];
     expect(dayAgenda(tasks, '2026-12-11').map((item) => [item.task.id, item.time])).toEqual([
       ['early', '09:00'],
