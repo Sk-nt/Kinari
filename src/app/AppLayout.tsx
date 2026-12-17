@@ -16,6 +16,7 @@ import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut
 import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
+import { SyncWelcome } from '../features/settings/SyncWelcome';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
 import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
 import { LayoutSwitcher } from '../features/views/ViewControls';
@@ -81,8 +82,11 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
   const navigate = useNavigate();
   const onCollection = showsTaskCollection(location.pathname);
   const onNotes = location.pathname.startsWith('/notes');
-  // 表示形式のタブは、タスクの画面とタスクのない画面（設定など）だけに出す
-  const noTabs = onNotes || location.pathname.startsWith('/calendar');
+  // 表示形式のタブは、タスクの画面だけに出す（ノート・カレンダー・設定では出さない。設定は 2026-12-17 の依頼）
+  const noTabs =
+    onNotes ||
+    location.pathname.startsWith('/calendar') ||
+    location.pathname.startsWith('/settings');
   return (
     <header className="z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
@@ -268,6 +272,7 @@ export function AppLayout() {
         </Suspense>
       )}
       <Toaster hidden={taskOpen} />
+      <SyncWelcome />
     </div>
   );
 }

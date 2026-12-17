@@ -10,6 +10,8 @@ import type { SyncUser } from './firebase';
 /** この端末がどのアカウントのクラウドとつながっているか（つないだあとの変更だけを送る） */
 const LINKED_KEY = 'ledger:sync-linked';
 const OUTBOX_KEY = 'ledger:sync-outbox';
+/** 最初の画面で「ログインせずに使う」を選んだ（もうその画面を出さない） */
+const WELCOME_SKIPPED_KEY = 'ledger:sync-welcome-skipped';
 
 export type SyncStatus = 'unavailable' | 'loading' | 'signedOut' | SyncPhase;
 
@@ -20,6 +22,11 @@ export interface SyncState {
   problem: string | null;
   /** 端末とクラウドの両方にデータがあり、どちらを残すかを聞いている */
   asking: boolean;
+  /**
+   * 最初の「ログインする／ログインせずに使う」の画面を出している。
+   * 起動したときに、ログインしておらず、この端末でログインしたことも、ログインせずに使うと選んだこともないときだけ
+   */
+  welcome: boolean;
 }
 
 export const syncStore = createStore<SyncState>()(() => ({
@@ -27,6 +34,7 @@ export const syncStore = createStore<SyncState>()(() => ({
   user: null,
   problem: null,
   asking: false,
+  welcome: false,
 }));
 
 const outbox = createOutbox(localStorage, OUTBOX_KEY);
@@ -99,6 +107,14 @@ async function connect(db: KinariDB, config: FirebaseConfig, user: SyncUser): Pr
   }
   engine = next;
   next.start();
+  // つながったら、最初の画面は閉じる（どちらを残すかを聞いている間は、その画面で聞く）
+  syncStore.setState({ welcome: false });
+}
+
+/** 最初の画面で「ログインせずに使う」を選んだ。次からは出さない（あとで設定の「同期」からログインできる） */
+export function skipSyncWelcome(): void {
+  localStorage.setItem(WELCOME_SKIPPED_KEY, '1');
+  syncStore.setState({ welcome: false, problem: null });
 }
 
 /** 起動時に 1 度呼ぶ。設定がなければ何もしない（同期の機能を出さない） */
@@ -110,10 +126,21 @@ export async function startSync(db: KinariDB): Promise<void> {
   }
   const firebase = await import('./firebase');
   auth = firebase.getFirebase(config).auth;
+  let first = true;
   firebase.watchUser(auth, (user) => {
     engine?.stop();
     engine = null;
     syncStore.setState({ user, status: user ? 'connecting' : 'signedOut', problem: null });
+    // ログインの記録が残っていれば（前にログインした端末なら）、最初の画面は出さない
+    if (first) {
+      first = false;
+      syncStore.setState({
+        welcome:
+          user === null &&
+          localStorage.getItem(LINKED_KEY) === null &&
+          localStorage.getItem(WELCOME_SKIPPED_KEY) === null,
+      });
+    }
     if (user) {
       connect(db, config, user).catch((error: unknown) => {
         setPhase('error', error);

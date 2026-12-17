@@ -63,6 +63,9 @@ jobs:
 
       - name: E2E テスト（Playwright）
         run: npm run test:e2e
+        env:
+          # 同期の接続先が入ったビルドか（最初の「ログインする／しない」の画面のテストに使う）
+          SYNC_CONFIGURED: ${{ vars.VITE_FIREBASE_API_KEY != '' }}
 
       - name: E2E のレポートを保存
         if: failure()
