@@ -467,3 +467,103 @@ test('カレンダーは前回の表示（日・週・月・スケジュール�
   await page.goto('./#/calendar/events');
   await expect(page).toHaveURL(/#\/calendar$/);
 });
+
+/** 今日と同じ月のうちの、今日から数日離れた日（月をまたがないように前後を選ぶ） */
+function otherDayOffset(): number {
+  return new Date().getDate() < 20 ? 3 : -3;
+}
+
+function monthCell(page: Page, offset: number) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  return page.getByRole('grid', { name: '月のカレンダー' }).getByRole('gridcell', {
+    name: new RegExp(`^${String(date.getMonth() + 1)}月${String(date.getDate())}日`),
+  });
+}
+
+/** マスの左下の空いた所 */
+async function emptySpot(cell: ReturnType<typeof monthCell>) {
+  const box = await cell.boundingBox();
+  return { x: 4, y: (box?.height ?? 90) - 4 };
+}
+
+test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ予定ができる', async ({ page }) => {
+  const other = otherDayOffset();
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('朝会');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('終了日').fill(iso(0));
+  await dialog(page).getByRole('button', { name: '日付を追加' }).click();
+  await dialog(page).getByRole('button', { name: '日付を追加' }).click();
+  await dialog(page).getByLabel('ほかの日 1', { exact: true }).fill(iso(other));
+  await dialog(page).getByLabel('ほかの日 2', { exact: true }).fill(iso(other * 2));
+  await expectAccessible(page, 'ほかの日にも作成');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  await setView(page, '月');
+  for (const offset of [0, other, other * 2]) {
+    await expect(monthCell(page, offset).getByRole('button', { name: /朝会\s*、/ })).toBeVisible();
+  }
+});
+
+test('月の表示で予定をドラッグすると移動し、右クリックのコピーで別の日に貼り付けられる', async ({
+  page,
+}) => {
+  const other = otherDayOffset();
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('面談');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('終了日').fill(iso(0));
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await setView(page, '月');
+
+  // ドラッグで移動
+  const chip = (offset: number) => monthCell(page, offset).getByRole('button', { name: /面談\s*、/ });
+  await chip(0).dragTo(monthCell(page, other), {
+    targetPosition: await emptySpot(monthCell(page, other)),
+  });
+  await expect(chip(other)).toBeVisible();
+  await expect(chip(0)).toHaveCount(0);
+
+  // 右クリックの「コピー」から、今日のマスの右クリックで貼り付け
+  await chip(other).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'コピー', exact: true }).click();
+  await monthCell(page, 0).click({ button: 'right', position: await emptySpot(monthCell(page, 0)) });
+  const menu = page.getByRole('menu', { name: 'カレンダーの日の操作' });
+  await expect(menu).toBeVisible();
+  await expectAccessible(page, '日の右クリックメニュー');
+  await menu.getByRole('menuitem', { name: '「面談」を貼り付け' }).click();
+  await expect(chip(0)).toBeVisible();
+  await expect(chip(other)).toBeVisible();
+});
+
+test('週の表示で予定を Ctrl を押しながらドラッグすると、別の時刻へ複写する', async ({ page }) => {
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('勉強会');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('終了日').fill(iso(0));
+  await dialog(page).getByLabel('開始時刻').fill('10:00');
+  await dialog(page).getByLabel('終了時刻').fill('11:00');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+  await setView(page, '日');
+
+  const block = page.getByRole('button', { name: /^勉強会、/ });
+  await expect(block).toHaveCount(1);
+  const box = await block.boundingBox();
+  if (!box) throw new Error('予定が見つかりません');
+  await page.keyboard.down('Control');
+  await page.mouse.move(box.x + box.width / 2, box.y + 10);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + 130, { steps: 8 });
+  await page.mouse.up();
+  await page.keyboard.up('Control');
+
+  await expect(block).toHaveCount(2);
+  await expect(page.getByRole('button', { name: '勉強会、10:00〜11:00' })).toBeVisible();
+});

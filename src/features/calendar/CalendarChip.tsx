@@ -8,6 +8,7 @@ import { openEvent } from '../../state/eventDialog';
 import { eventColor } from '../../domain/calendarLists';
 import { TaskContextMenu } from '../tasks/TaskContextMenu';
 import { EventContextMenu } from './EventContextMenu';
+import { EVENT_DRAG_TYPE, type EventDragData } from './eventCopy';
 
 /** 月表示のマスや終日の欄に出す、予定 1 つ（押すと編集の小窓） */
 export function EventChip({
@@ -30,6 +31,13 @@ export function EventChip({
         }}
         onPointerDown={(e) => {
           e.stopPropagation();
+        }}
+        // ドラッグで別の日へ移動（Ctrl・⌘ を押しながらなら複写）。落とす側は useEventDrop
+        draggable
+        onDragStart={(e) => {
+          const data: EventDragData = { id: event.id, from: occurrence.startDate };
+          e.dataTransfer.setData(EVENT_DRAG_TYPE, JSON.stringify(data));
+          e.dataTransfer.effectAllowed = 'copyMove';
         }}
         className={cx(
           'flex w-full min-w-0 items-center gap-1 truncate rounded px-1.5 py-0.5 text-left text-xs',

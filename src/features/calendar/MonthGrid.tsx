@@ -9,6 +9,8 @@ import { useCalendarSettings } from '../../state/liveData';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
 import { EventChip, TaskChip } from './CalendarChip';
 import { DayListDialog } from './DayListDialog';
+import { DayContextMenu } from './DayContextMenu';
+import { dayAtPointer, useEventDrop } from './useEventDrop';
 import { multiDaySpans, singleDaySpans, type CalendarItem } from './spanItems';
 
 /** 帯 1 段の高さ（予定・タスクの 1 行と同じ） */
@@ -66,6 +68,7 @@ export function MonthGrid({
   onOpenTask: (id: string) => void;
 }) {
   const [listDay, setListDay] = useState<DateOnly | null>(null);
+  const { onDragOver, drop } = useEventDrop();
   const weeks = calendarWeeks(anchor, 'month');
   const first = weeks[0]?.[0] ?? anchor;
   const last = weeks.at(-1)?.[6] ?? anchor;
@@ -102,9 +105,17 @@ export function MonthGrid({
           // 取らないと、祝日のマスだけ帯の段が下にずれ、隣のマスから伸びた帯が祝日の名前に重なって隠れる
           const weekHasHoliday = week.some((d) => holidayName(d, settings) !== null);
           return (
-            <div
+            // 右クリックで、コピーした予定を貼り付け。予定をドラッグして落とすと移動（Ctrl・⌘ で複写）
+            <DayContextMenu
               key={week[0]}
+              dateAt={(event) => dayAtPointer(event, week)}
+            >
+            <div
               role="row"
+              onDragOver={onDragOver}
+              onDrop={(event) => {
+                drop(event, dayAtPointer(event, week));
+              }}
               className="grid min-h-24 grid-cols-7 border-b border-line last:border-b-0"
             >
               {week.map((date, column) => {
@@ -176,6 +187,7 @@ export function MonthGrid({
                 );
               })}
             </div>
+            </DayContextMenu>
           );
         })}
       </div>

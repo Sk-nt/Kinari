@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import {
   CaretRightIcon as ChevronRight,
   CheckIcon as Check,
+  ClipboardCopyIcon as ClipboardCopy,
   CopyIcon as Copy,
   PencilSimpleIcon as Pencil,
   TrashIcon as Trash2,
@@ -17,6 +18,7 @@ import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
 import { showToast, showUndoToast } from '../../state/toastStore';
 import { reportActionError } from '../tasks/taskActions';
+import { eventClipboard } from './eventCopy';
 
 const CONTENT_CLASS = 'z-[60] min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line';
 const ITEM_CLASS =
@@ -109,6 +111,18 @@ function MenuItems({ event }: { event: CalendarEvent }) {
         <Copy aria-hidden="true" className="size-4" />
         複製
       </ContextMenu.Item>
+      <ContextMenu.Item
+        onSelect={() => {
+          eventClipboard.getState().copy(event);
+          showToast({
+            message: `予定「${title}」をコピーしました。カレンダーの日を右クリックして貼り付けます`,
+          });
+        }}
+        className={ITEM_CLASS}
+      >
+        <ClipboardCopy aria-hidden="true" className="size-4" />
+        コピー
+      </ContextMenu.Item>
       <ContextMenu.Sub>
         <ContextMenu.SubTrigger className={ITEM_CLASS}>
           <span
@@ -141,7 +155,7 @@ function MenuItems({ event }: { event: CalendarEvent }) {
 }
 
 /**
- * カレンダーの予定の右クリックメニュー（開く・複製・色・削除。2026-12-17）。
+ * カレンダーの予定の右クリックメニュー（開く・複製・コピー・色・削除。2026-12-17）。
  * キーボードでは、予定を選んで Shift＋F10 かメニューキーで開く。タッチ操作の画面では使わない
  */
 export function EventContextMenu({
@@ -154,7 +168,14 @@ export function EventContextMenu({
   const coarse = useMediaQuery('(pointer: coarse)');
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger asChild disabled={coarse}>
+      <ContextMenu.Trigger
+        asChild
+        disabled={coarse}
+        // 日のマスの右クリックメニュー（貼り付け）は開かず、予定のメニューだけを開く
+        onContextMenu={(e) => {
+          e.stopPropagation();
+        }}
+      >
         {children}
       </ContextMenu.Trigger>
       <ContextMenu.Portal>

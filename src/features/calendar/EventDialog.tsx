@@ -1,6 +1,8 @@
 import * as Dialog from '@radix-ui/react-dialog';
 import { useId, useState, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button';
+import { PlusIcon as Plus, XIcon as X } from '../../components/icons';
+import { daysBetween, shiftDate } from './eventCopy';
 import { isDomainError } from '../../domain/errors';
 import { eventTitle } from '../../domain/events';
 import {
@@ -9,7 +11,12 @@ import {
   presetRecurrence,
   type RecurrencePreset,
 } from '../../domain/recurrence';
-import { COLOR_TOKENS, type CalendarEvent, type ColorToken } from '../../domain/types';
+import {
+  COLOR_TOKENS,
+  type CalendarEvent,
+  type ColorToken,
+  type DateOnly,
+} from '../../domain/types';
 import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { eventDialogStore, useEventDialog, type EventDraft } from '../../state/eventDialog';
@@ -148,6 +155,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
   const autoColor = editing ? autoColorOf(editing.id) : null;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // 新しく作るとき、同じ予定をほかの日にも作る（2026-12-17 の依頼。日ごとに別々の予定になる）
+  const [extraDates, setExtraDates] = useState<{ key: number; date: DateOnly }[]>([]);
+  const canAddDates = !editing && values.repeat === '';
   const ids = useId();
   const set = (patch: Partial<FormValues>) => {
     setValues((current) => ({ ...current, ...patch }));
@@ -180,7 +190,25 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
     try {
       // 保存できたことは、カレンダーに出ることで分かるので通知は出さない
       if (editing) await repositories.events.update(editing.id, input);
-      else await repositories.events.create(input);
+      else {
+        await repositories.events.create(input);
+        if (canAddDates) {
+          // ほかの日の分は、日数（何日かにまたがる長さ）を保って開始日だけを変える
+          const length = daysBetween(input.startDate, input.endDate);
+          const dates = [...new Set(extraDates.map((item) => item.date))].filter(
+            (date) => date !== '' && date !== input.startDate,
+          );
+          await Promise.all(
+            dates.map((date) =>
+              repositories.events.create({
+                ...input,
+                startDate: date,
+                endDate: shiftDate(date, length),
+              }),
+            ),
+          );
+        }
+      }
       close();
     } catch (caught: unknown) {
       setError(
@@ -296,6 +324,58 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
             />
           )}
         </div>
+
+        {canAddDates && (
+          <fieldset className="space-y-1.5">
+            <legend className={labelClass}>ほかの日にも作成</legend>
+            {extraDates.map((item, index) => (
+              <div key={item.key} className="flex items-center gap-2">
+                <input
+                  type="date"
+                  aria-label={`ほかの日 ${String(index + 1)}`}
+                  required
+                  value={item.date}
+                  onChange={(event) => {
+                    const date = event.target.value;
+                    setExtraDates((current) =>
+                      current.map((other) => (other.key === item.key ? { ...other, date } : other)),
+                    );
+                  }}
+                  className={fieldClass}
+                />
+                <Button
+                  variant="ghost"
+                  aria-label={`ほかの日 ${String(index + 1)} を外す`}
+                  title="外す"
+                  onClick={() => {
+                    setExtraDates((current) => current.filter((other) => other.key !== item.key));
+                  }}
+                  className="shrink-0 px-2"
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </Button>
+              </div>
+            ))}
+            <Button
+              variant="ghost"
+              onClick={() => {
+                setExtraDates((current) => {
+                  // 次の日付は、いま選んでいるいちばん後ろの日の翌日
+                  const last = [values.startDate, ...current.map((item) => item.date)]
+                    .filter((date) => date !== '')
+                    .sort()
+                    .at(-1);
+                  const key = (current.at(-1)?.key ?? 0) + 1;
+                  return [...current, { key, date: last === undefined ? '' : shiftDate(last, 1) }];
+                });
+              }}
+              className="px-2"
+            >
+              <Plus aria-hidden="true" className="size-4" />
+              日付を追加
+            </Button>
+          </fieldset>
+        )}
 
         <div className="space-y-1.5">
           <label htmlFor={`${ids}-repeat`} className={labelClass}>

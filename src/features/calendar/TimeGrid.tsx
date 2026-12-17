@@ -23,6 +23,10 @@ import { useRepositories } from '../../state/repositoriesContext';
 import { reportActionError } from '../tasks/taskActions';
 import { EventChip, TaskChip } from './CalendarChip';
 import { multiDaySpans, singleDaySpans } from './spanItems';
+import { DayContextMenu } from './DayContextMenu';
+import { showUndoToast } from '../../state/toastStore';
+import { copyInput, isRepeating } from './eventCopy';
+import { dayAtPointer, useEventDrop, wantsCopy } from './useEventDrop';
 import { EventContextMenu } from './EventContextMenu';
 
 /** 1 時間の高さ（px） */
@@ -84,6 +88,7 @@ export function TimeGrid({
   const columnsRef = useRef<HTMLDivElement>(null);
   const mouseRef = useRef(false);
   const [drag, setDrag] = useState<Drag | null>(null);
+  const { onDragOver, drop } = useEventDrop();
 
   useEffect(() => {
     const scroller = scrollRef.current;
@@ -135,7 +140,9 @@ export function TimeGrid({
         DAY_MINUTES - drag.duration,
         Math.max(0, snapMinutes(minutes - drag.grab)),
       );
-      setDrag({ ...drag, moved, start, day: drag.event.recurrence ? drag.day : day });
+      // 繰り返しの予定は、移動では日を変えない（時刻だけ）。Ctrl・⌘ を押しながらの複写なら別の日へも置ける
+      const fixedDay = isRepeating(drag.event) && !wantsCopy(event);
+      setDrag({ ...drag, moved, start, day: fixedDay ? drag.day : day });
     } else {
       setDrag({
         ...drag,
@@ -144,7 +151,7 @@ export function TimeGrid({
     }
   }
 
-  function handleUp() {
+  function handleUp(event: PointerEvent<HTMLDivElement>) {
     if (drag === null) return;
     setDrag(null);
     const date = days[drag.day] ?? first;
@@ -166,10 +173,29 @@ export function TimeGrid({
       openEvent(drag.event.id);
       return;
     }
+    // Ctrl（⌘）を押しながら離したら、動かさずに、置いた日・時刻へ複写する（2026-12-17）
+    if (drag.kind === 'move' && wantsCopy(event)) {
+      const title = eventTitle(drag.event);
+      repositories.events
+        .create({
+          ...copyInput(drag.event, date),
+          startTime: fromMinutes(drag.start),
+          endTime: fromMinutes(drag.start + drag.duration),
+        })
+        .then((created) => {
+          showUndoToast(`予定「${title}」を複写しました`, () =>
+            repositories.events.remove(created.id),
+          );
+        })
+        .catch((error: unknown) => {
+          reportActionError(error, '予定を複写できませんでした。もう一度お試しください');
+        });
+      return;
+    }
     const patch =
       drag.kind === 'move'
         ? {
-            ...(drag.event.recurrence ? {} : { startDate: date, endDate: date }),
+            ...(isRepeating(drag.event) ? {} : { startDate: date, endDate: date }),
             startTime: fromMinutes(drag.start),
             endTime: fromMinutes(drag.start + drag.duration),
           }
@@ -268,7 +294,12 @@ export function TimeGrid({
           終日
         </div>
         {/* 何日かにまたがる予定・タスクは 1 本の帯に、その日だけのものは 1 日ぶんの帯にして、空いた上の段から詰める */}
+        <DayContextMenu dateAt={(event) => dayAtPointer(event, days)}>
         <div
+          onDragOver={onDragOver}
+          onDrop={(event) => {
+            drop(event, dayAtPointer(event, days));
+          }}
           className="grid max-h-32 flex-1 overflow-y-auto"
           style={{
             gridTemplateColumns: `repeat(${String(days.length)}, minmax(0, 1fr))`,
@@ -314,6 +345,7 @@ export function TimeGrid({
             </div>
           ))}
         </div>
+        </DayContextMenu>
       </div>
 
       {/* 時刻の目盛り */}
@@ -332,6 +364,8 @@ export function TimeGrid({
             </span>
           ))}
         </div>
+        {/* 右クリックで、コピーした予定をその日に貼り付ける（時刻はコピーした予定のまま） */}
+        <DayContextMenu dateAt={(event) => days[pointAt(event.clientX, event.clientY).day] ?? null}>
         <div
           ref={columnsRef}
           onPointerDown={handleBackgroundDown}
@@ -494,6 +528,7 @@ export function TimeGrid({
             );
           })}
         </div>
+        </DayContextMenu>
       </div>
     </div>
   );

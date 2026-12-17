@@ -159,7 +159,14 @@ export function TaskContextMenu({ task, children }: { task: Task; children: Reac
   const title = task.title === '' ? '無題' : task.title;
   return (
     <ContextMenu.Root>
-      <ContextMenu.Trigger asChild disabled={coarse}>
+      <ContextMenu.Trigger
+        asChild
+        disabled={coarse}
+        // カレンダーの日のマスの右クリックメニューは開かず、タスクのメニューだけを開く
+        onContextMenu={(e) => {
+          e.stopPropagation();
+        }}
+      >
         {children}
       </ContextMenu.Trigger>
       <ContextMenu.Portal>

@@ -15,6 +15,8 @@ import {
   CalendarX as LuCalendarX,
   ChartGantt as LuChartGantt,
   Check as LuCheck,
+  ClipboardCopy as LuClipboardCopy,
+  ClipboardPaste as LuClipboardPaste,
   Copy as LuCopy,
   ChevronDown as LuChevronDown,
   ChevronLeft as LuChevronLeft,
@@ -134,6 +136,8 @@ export const CaretLeftIcon = /*#__PURE__*/ icon(LuChevronLeft, 'CaretLeftIcon');
 export const CaretRightIcon = /*#__PURE__*/ icon(LuChevronRight, 'CaretRightIcon');
 export const CheckCircleIcon = /*#__PURE__*/ icon(LuCircleCheck, 'CheckCircleIcon');
 export const CheckIcon = /*#__PURE__*/ icon(LuCheck, 'CheckIcon');
+export const ClipboardCopyIcon = /*#__PURE__*/ icon(LuClipboardCopy, 'ClipboardCopyIcon');
+export const ClipboardPasteIcon = /*#__PURE__*/ icon(LuClipboardPaste, 'ClipboardPasteIcon');
 export const CopyIcon = /*#__PURE__*/ icon(LuCopy, 'CopyIcon');
 /** タスク（左のアイコンの列） */
 export const CheckSquareIcon = /*#__PURE__*/ icon(LuCircleCheckBig, 'CheckSquareIcon');
