@@ -64,21 +64,12 @@ const CardBody = memo(function CardBody({ task, statuses, tags, now }: CardConte
         />
         <span className="min-w-0">{displayTitle(task)}</span>
       </p>
-      {((task.inbox && !done) ||
-        task.dueDate !== null ||
+      {(task.dueDate !== null ||
         task.recurrence !== null ||
         task.priority !== null ||
         assigned.length > 0) && (
         <div className="flex flex-wrap items-center gap-1.5">
-          {task.inbox && !done && (
-            // カードの名前（読み上げ・テスト）はタイトルのままにしたいので、印は見た目だけにする
-            <span
-              aria-hidden="true"
-              className="rounded bg-ai-soft px-1.5 py-0.5 text-[11px] text-ai"
-            >
-              未分類
-            </span>
-          )}
+          {/* 未分類の印はカードに出さない（2026-12-17 の依頼。未分類は「すべてのタスク」の上の欄で見る） */}
           {task.dueDate !== null && (
             <span
               className={cx(
