@@ -131,11 +131,9 @@ function ProjectLinks({ onNavigate }: SidebarProps) {
 
   return (
     <section aria-labelledby="sidebar-projects-heading">
-      <div className="mb-1.5 flex items-center justify-between pr-1 pl-2.5">
-        <h3
-          id="sidebar-projects-heading"
-          className="text-xs font-medium tracking-wider text-ink-muted"
-        >
+      {/* 見出しはカレンダーの「リスト」と同じ大きさ・太さ（2026-12-17 の依頼） */}
+      <div className="mb-1.5 flex items-center justify-between pr-1">
+        <h3 id="sidebar-projects-heading" className={SECTION_HEADING_CLASS}>
           プロジェクト
         </h3>
         <button

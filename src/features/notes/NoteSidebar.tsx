@@ -138,7 +138,8 @@ export function NoteLinks({
   }
 
   return (
-    <section aria-labelledby="sidebar-notes-heading" className="space-y-2">
+    // 見出しと「すべてのノート」の間は、Tasks の「すべてのタスク」と同じ（space-y-4）
+    <section aria-labelledby="sidebar-notes-heading" className="space-y-4">
       <div className="flex items-center justify-between pr-1">
         <h2 id="sidebar-notes-heading" className={headingClassName}>
           Notes
@@ -169,6 +170,7 @@ export function NoteLinks({
         </div>
       </div>
 
+      <div className="space-y-2">
       <ul className="space-y-0.5">
         <li>
           <SidebarLink
@@ -189,6 +191,7 @@ export function NoteLinks({
       ) : (
         renderFolders(null, 0)
       )}
+      </div>
 
       <FolderActionDialogs
         action={action}

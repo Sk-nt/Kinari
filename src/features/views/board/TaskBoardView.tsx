@@ -109,7 +109,7 @@ function BoardColumnView({
       aria-label={`${status.name}（${String(tasks.length)}件）`}
       // PC では画面の下まで（ボードの残りの高さ）、それより狭い画面では画面の 7 割までの高さにして、
       // カードが多いときは列の中でスクロールする
-      className="relative flex max-h-[70dvh] min-w-0 flex-col rounded-xl bg-paper-sunken/70 p-2 lg:max-h-none lg:min-h-0"
+      className="relative flex max-h-[70dvh] min-w-0 flex-col rounded-xl border border-line bg-paper-raised p-2 lg:max-h-none lg:min-h-0"
     >
       <header className="flex items-center gap-2 px-1.5 pt-1 pb-2.5">
         <ColorBadge color={status.color}>{status.name}</ColorBadge>
