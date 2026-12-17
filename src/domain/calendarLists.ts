@@ -1,5 +1,5 @@
-import {
 import { autoColorOf } from './taskColor';
+import {
   COLOR_TOKENS,
   type CalendarEvent,
   type CalendarList,
