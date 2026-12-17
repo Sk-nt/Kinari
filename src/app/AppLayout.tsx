@@ -16,7 +16,7 @@ import { useShortcutsShortcut } from '../features/shortcuts/useShortcutsShortcut
 import { TaskRenameDialog } from '../features/tasks/TaskRenameDialog';
 import { LogoMark } from '../features/sidebar/LogoMark';
 import { Sidebar } from '../features/sidebar/Sidebar';
-import { SyncWelcome } from '../features/settings/SyncWelcome';
+import { WelcomeRedirect } from './WelcomeRedirect';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
 import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
 import { LayoutSwitcher } from '../features/views/ViewControls';
@@ -202,7 +202,7 @@ export function AppLayout() {
   const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
   const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
   // 設定の画面では、右のクイックカレンダーを出さない
-  const quickCalendar = wide && !editingNote && location.pathname !== '/settings';
+  const quickCalendar = wide && !editingNote && !location.pathname.startsWith('/settings');
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   return (
     // 画面全体はスクロールさせず、中身の領域だけをスクロールする（タスクの画面は、さらに一覧の中だけ）
@@ -272,7 +272,7 @@ export function AppLayout() {
         </Suspense>
       )}
       <Toaster hidden={taskOpen} />
-      <SyncWelcome />
+      <WelcomeRedirect />
     </div>
   );
 }

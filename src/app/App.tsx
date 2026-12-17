@@ -4,6 +4,7 @@ import { Button } from '../components/ui/Button';
 import { ErrorState, LoadingState } from '../components/ui/States';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { AppLayout } from './AppLayout';
+import { LoginPage } from './pages/LoginPage';
 import { getAppServices } from './bootstrap';
 import { AllTasksPage } from './pages/AllTasksPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -37,6 +38,8 @@ function AppRoutes() {
     <RepositoriesProvider repositories={repositories}>
       <HashRouter>
         <Routes>
+          {/* ログインの画面は、アプリの枠（サイドバーなど）の外に置く別のページ */}
+          <Route path="login" element={<LoginPage />} />
           <Route element={<AppLayout />}>
             <Route index element={<AllTasksPage />} />
             {/* Inbox は「すべてのタスク」の未分類の欄にまとめた */}
@@ -83,6 +86,14 @@ function AppRoutes() {
             />
             <Route
               path="settings"
+              element={
+                <Suspense fallback={<LoadingState />}>
+                  <SettingsPage />
+                </Suspense>
+              }
+            />
+            <Route
+              path="settings/:section"
               element={
                 <Suspense fallback={<LoadingState />}>
                   <SettingsPage />
