@@ -70,7 +70,7 @@ test.describe('PC', () => {
   test('ダイアログとポップオーバー', async ({ page }) => {
     await seed(page);
 
-    await page.getByRole('button', { name: /^詳細なフィルター(（\d+）)?$/ }).click();
+    await page.getByRole('button', { name: /^詳細なフィルター\s*(（\s*\d+\s*）)?$/ }).click();
     await page.getByRole('button', { name: '条件を追加' }).click();
     await expectAccessible(page, '詳細なフィルター');
     await page.keyboard.press('Escape');

@@ -23,7 +23,7 @@ async function filterByStatus(page: Page, status: string) {
   await page.keyboard.press('Escape');
 }
 
-const DETAIL = /^詳細なフィルター(（\d+）)?$/;
+const DETAIL = /^詳細なフィルター\s*(（\s*\d+\s*）)?$/;
 
 test.beforeEach(async ({ page }) => {
   await page.goto('./');
@@ -62,7 +62,7 @@ test('詳細なフィルターでタイトルの文字で絞り込め、欄は�
   await page.getByRole('button', { name: 'フィルターの設定を閉じる' }).click();
   await expect(value).toHaveCount(0);
   await expect(cards(page)).toHaveCount(1);
-  await expect(page.getByRole('button', { name: '詳細なフィルター（1）' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^詳細なフィルター\s*（\s*1\s*）$/ })).toBeVisible();
 
   await page.getByRole('button', { name: DETAIL }).click();
   await value.fill('存在しない言葉');

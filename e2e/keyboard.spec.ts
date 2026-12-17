@@ -50,7 +50,7 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
 test('詳細なフィルターのポップオーバーは Esc で閉じ、ボタンにフォーカスが戻る', async ({
   page,
 }) => {
-  const trigger = page.getByRole('button', { name: /^詳細なフィルター(（\d+）)?$/ });
+  const trigger = page.getByRole('button', { name: /^詳細なフィルター\s*(（\s*\d+\s*）)?$/ });
   await trigger.focus();
   await page.keyboard.press('Enter');
   const addCondition = page.getByRole('button', { name: '条件を追加' });

@@ -168,22 +168,21 @@ export function FilterMenu({
 
   return (
     <Popover.Root>
-      {/* アイコンだけのボタン。条件の数を右上に小さく出す */}
+      {/* アイコンだけのボタン。条件の数を横に小さく出す。名前は中身の文字から決める
+          （aria-label にすると、見えている数字と名前が食い違うと判定される） */}
       <Popover.Trigger asChild>
         <Button
           variant={filters.length > 0 ? 'primary' : 'secondary'}
-          aria-label={
-            filters.length > 0
-              ? `詳細なフィルター（${String(filters.length)}）`
-              : '詳細なフィルター'
-          }
           title="詳細なフィルター"
           className="px-2.5"
         >
           <ListFilter aria-hidden="true" className="size-4" />
+          <span className="sr-only">詳細なフィルター</span>
           {filters.length > 0 && (
-            <span aria-hidden="true" className="text-xs tabular-nums">
+            <span className="text-xs tabular-nums">
+              <span className="sr-only">（</span>
               {filters.length}
+              <span className="sr-only">）</span>
             </span>
           )}
         </Button>
