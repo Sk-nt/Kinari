@@ -345,11 +345,9 @@ test('月の表示で日の空いた所を押すと、その日の一覧が出�
 
   await page.getByRole('button', { name: '月', exact: true }).click();
   const today = new Date();
-  const cell = page
-    .getByRole('grid', { name: '月のカレンダー' })
-    .getByRole('gridcell', {
-      name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日`),
-    });
+  const cell = page.getByRole('grid', { name: '月のカレンダー' }).getByRole('gridcell', {
+    name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日`),
+  });
   const box = await cell.boundingBox();
   // 予定のない、マスの左下の空いた所を押す
   await cell.click({ position: { x: 4, y: (box?.height ?? 90) - 4 } });
