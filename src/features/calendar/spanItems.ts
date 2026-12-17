@@ -85,7 +85,12 @@ export function singleDaySpans(
       ...(timed ? tasks.filter((task) => taskTime(task)?.date === date) : []),
     ];
     for (const task of dayTasks) {
-      spans.push({ key: `task:${task.id}:${date}`, item: { kind: 'task', task }, start: date, end: date });
+      spans.push({
+        key: `task:${task.id}:${date}`,
+        item: { kind: 'task', task },
+        start: date,
+        end: date,
+      });
     }
   }
   return spans;
