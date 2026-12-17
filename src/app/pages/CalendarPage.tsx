@@ -56,7 +56,13 @@ const VIEW_ITEM_CLASS =
  * 表示の切り替え（2026-12-17 の依頼で、日・週・月の 3 つのボタンを 1 つにまとめた）。
  * 押すと日・週・月、その下にスケジュール（予定のリスト）を出す
  */
-function ViewMenu({ view, onChange }: { view: CalendarView; onChange: (view: CalendarView) => void }) {
+function ViewMenu({
+  view,
+  onChange,
+}: {
+  view: CalendarView;
+  onChange: (view: CalendarView) => void;
+}) {
   const [open, setOpen] = useState(false);
   const item = (value: CalendarView) => (
     <button
@@ -180,31 +186,34 @@ export function CalendarPage() {
           <p className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">スケジュール</p>
         ) : (
           <>
-        <div className="flex items-center">
-          <Button
-            variant="ghost"
-            aria-label={`前の${step}`}
-            onClick={() => {
-              setAnchor(shiftAnchor(anchor, mode, -1));
-            }}
-            className="px-2"
-          >
-            <ChevronLeft aria-hidden="true" className="size-4" />
-          </Button>
-          <Button
-            variant="ghost"
-            aria-label={`次の${step}`}
-            onClick={() => {
-              setAnchor(shiftAnchor(anchor, mode, 1));
-            }}
-            className="px-2"
-          >
-            <ChevronRight aria-hidden="true" className="size-4" />
-          </Button>
-        </div>
-        <p aria-live="polite" className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">
-          {periodTitle(mode, anchor)}
-        </p>
+            <div className="flex items-center">
+              <Button
+                variant="ghost"
+                aria-label={`前の${step}`}
+                onClick={() => {
+                  setAnchor(shiftAnchor(anchor, mode, -1));
+                }}
+                className="px-2"
+              >
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </Button>
+              <Button
+                variant="ghost"
+                aria-label={`次の${step}`}
+                onClick={() => {
+                  setAnchor(shiftAnchor(anchor, mode, 1));
+                }}
+                className="px-2"
+              >
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </Button>
+            </div>
+            <p
+              aria-live="polite"
+              className="min-w-0 flex-1 truncate text-lg font-semibold text-ink"
+            >
+              {periodTitle(mode, anchor)}
+            </p>
           </>
         )}
         <ViewMenu view={view} onChange={setMode} />

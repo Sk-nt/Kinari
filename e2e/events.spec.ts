@@ -42,7 +42,9 @@ async function setView(page: Page, label: '日' | '週' | '月' | 'スケジュ�
     .getByRole('dialog', { name: 'カレンダーの表示' })
     .getByRole('button', { name: label, exact: true })
     .click();
-  await expect(page.getByRole('button', { name: new RegExp(`^表示：\\s*${label}$`) })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: new RegExp(`^表示：\\s*${label}$`) }),
+  ).toBeVisible();
 }
 
 test('予定を作って週・月で見て、変えて、消して元に戻せる', async ({ page }) => {
