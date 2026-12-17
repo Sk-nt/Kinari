@@ -23,6 +23,7 @@ import { useRepositories } from '../../state/repositoriesContext';
 import { reportActionError } from '../tasks/taskActions';
 import { EventChip, TaskChip } from './CalendarChip';
 import { multiDaySpans, singleDayOccurrences, singleDayTasks } from './spanItems';
+import { EventContextMenu } from './EventContextMenu';
 
 /** 1 時間の高さ（px） */
 const HOUR_PX = 48;
@@ -412,6 +413,7 @@ export function TimeGrid({
                       className={cx('absolute z-10', dragging && 'opacity-40')}
                       style={place(`e:${ev.id}`, start, end)}
                     >
+                      <EventContextMenu event={ev}>
                       <button
                         type="button"
                         aria-label={`${eventTitle(ev)}、${timeRange(start, end)}`}
@@ -429,6 +431,7 @@ export function TimeGrid({
                         <span className="truncate font-medium">{eventTitle(ev)}</span>
                         <span className="truncate tabular-nums">{timeRange(start, end)}</span>
                       </button>
+                      </EventContextMenu>
                       <span
                         aria-hidden="true"
                         onPointerDown={(e) => {

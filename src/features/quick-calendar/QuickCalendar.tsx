@@ -34,6 +34,7 @@ import {
 import { useHiddenListIds } from '../../state/hiddenLists';
 import { eventColor, shownEvents, shownTasks } from '../../domain/calendarLists';
 import { useTaskPanel } from '../../state/taskPanel';
+import { EventContextMenu } from '../calendar/EventContextMenu';
 
 /**
  * 右のクイックカレンダー。上に 1 週間の日付（前後の週へ移れる）、下に選んだ日の予定を時刻順に出す。
@@ -207,6 +208,7 @@ export function QuickCalendar() {
                 const { event } = row.occurrence;
                 return (
                   <li key={`e:${event.id}:${row.occurrence.startDate}`}>
+                    <EventContextMenu event={event}>
                     <button
                       type="button"
                       onClick={() => {
@@ -229,6 +231,7 @@ export function QuickCalendar() {
                         <span className="sr-only">（予定）</span>
                       </span>
                     </button>
+                    </EventContextMenu>
                   </li>
                 );
               }

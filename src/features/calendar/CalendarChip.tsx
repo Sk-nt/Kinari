@@ -6,6 +6,8 @@ import { COLOR_STYLES } from '../../lib/colors';
 import { cx } from '../../lib/cx';
 import { openEvent } from '../../state/eventDialog';
 import { eventColor } from '../../domain/calendarLists';
+import { TaskContextMenu } from '../tasks/TaskContextMenu';
+import { EventContextMenu } from './EventContextMenu';
 
 /** 月表示のマスや終日の欄に出す、予定 1 つ（押すと編集の小窓） */
 export function EventChip({
@@ -19,6 +21,7 @@ export function EventChip({
   const { event } = occurrence;
   const color = eventColor(event);
   return (
+    <EventContextMenu event={event}>
     <button
       type="button"
       onClick={(e) => {
@@ -49,6 +52,7 @@ export function EventChip({
       {!event.allDay && <span className="shrink-0 tabular-nums">{event.startTime}</span>}
       <span className="truncate">{eventTitle(event)}</span>
     </button>
+    </EventContextMenu>
   );
 }
 
@@ -63,6 +67,7 @@ export function TaskChip({
   className?: string;
 }) {
   return (
+    <TaskContextMenu task={task}>
     <button
       type="button"
       onClick={(e) => {
@@ -89,5 +94,6 @@ export function TaskChip({
       {task.dueTime !== null && <span className="shrink-0 tabular-nums">{task.dueTime}</span>}
       <span className="truncate">{task.title}</span>
     </button>
+    </TaskContextMenu>
   );
 }

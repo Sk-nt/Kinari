@@ -17,6 +17,7 @@ import { useToday } from '../../state/clock';
 import { openEvent, openNewEvent } from '../../state/eventDialog';
 import { useCalendarSettings, useEvents } from '../../state/liveData';
 import { PageContainer } from './PageContainer';
+import { EventContextMenu } from '../../features/calendar/EventContextMenu';
 
 /** さかのぼって出す期間の上限（毎日の繰り返しが何年分も並ばないように） */
 const PAST_YEARS = 2;
@@ -39,6 +40,7 @@ function EventRow({ occurrence }: { occurrence: EventOccurrence }) {
   const time = eventTimeLabel(event);
   return (
     <li>
+      <EventContextMenu event={event}>
       <button
         type="button"
         onClick={() => {
@@ -63,6 +65,7 @@ function EventRow({ occurrence }: { occurrence: EventOccurrence }) {
           </span>
         )}
       </button>
+      </EventContextMenu>
     </li>
   );
 }

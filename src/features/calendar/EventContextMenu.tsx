@@ -1,0 +1,171 @@
+import * as ContextMenu from '@radix-ui/react-context-menu';
+import type { ReactElement } from 'react';
+import {
+  CaretRightIcon as ChevronRight,
+  CheckIcon as Check,
+  CopyIcon as Copy,
+  PencilSimpleIcon as Pencil,
+  TrashIcon as Trash2,
+} from '../../components/icons';
+import { autoColorOf } from '../../domain/taskColor';
+import { eventTitle } from '../../domain/events';
+import { COLOR_TOKENS, type CalendarEvent, type ColorToken } from '../../domain/types';
+import { COLOR_STYLES } from '../../lib/colors';
+import { cx } from '../../lib/cx';
+import { openEvent } from '../../state/eventDialog';
+import { useMediaQuery } from '../../state/media';
+import { useRepositories } from '../../state/repositoriesContext';
+import { showToast, showUndoToast } from '../../state/toastStore';
+import { reportActionError } from '../tasks/taskActions';
+
+const CONTENT_CLASS = 'z-[60] min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line';
+const ITEM_CLASS =
+  'flex min-h-8 cursor-pointer items-center gap-2 rounded px-2 text-sm text-ink outline-none select-none data-[highlighted]:bg-paper-sunken';
+
+/** メニューの中身。開いたときだけ作る */
+function MenuItems({ event }: { event: CalendarEvent }) {
+  const repositories = useRepositories();
+  const title = eventTitle(event);
+  const autoColor = autoColorOf(event.id);
+
+  function setColor(color: ColorToken | null) {
+    repositories.events.update(event.id, { color }).catch((error: unknown) => {
+      reportActionError(error, '色を変えられませんでした。もう一度お試しください');
+    });
+  }
+
+  function duplicate() {
+    repositories.events
+      .create({
+        title: `${event.title}（コピー）`,
+        allDay: event.allDay,
+        startDate: event.startDate,
+        startTime: event.startTime,
+        endDate: event.endDate,
+        endTime: event.endTime,
+        color: event.color,
+        listId: event.listId ?? null,
+        location: event.location,
+        memo: event.memo,
+        recurrence: event.recurrence,
+        recurrenceUntil: event.recurrenceUntil,
+        dateRule: event.dateRule ?? null,
+      })
+      .then(() => {
+        showToast({ message: `予定「${title}」を複製しました` });
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, '予定を複製できませんでした。もう一度お試しください');
+      });
+  }
+
+  function remove() {
+    repositories.events
+      .remove(event.id)
+      .then(() => {
+        showUndoToast(`予定「${title}」を削除しました`, () =>
+          repositories.events.restore([event]),
+        );
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, '予定を削除できませんでした。もう一度お試しください');
+      });
+  }
+
+  const colorItem = (value: ColorToken | null, label: string) => {
+    const color = value ?? autoColor;
+    return (
+      <ContextMenu.Item
+        key={value ?? 'auto'}
+        onSelect={() => {
+          setColor(value);
+        }}
+        className={ITEM_CLASS}
+      >
+        <span
+          aria-hidden="true"
+          className={cx('size-3.5 shrink-0 rounded-full ring-1 ring-ink/20', COLOR_STYLES[color].bar)}
+        />
+        <span className="flex-1">{label}</span>
+        {event.color === value && <Check aria-hidden="true" className="size-4" />}
+        {event.color === value && <span className="sr-only">（選択中）</span>}
+      </ContextMenu.Item>
+    );
+  };
+
+  return (
+    <>
+      <ContextMenu.Item
+        onSelect={() => {
+          openEvent(event.id);
+        }}
+        className={ITEM_CLASS}
+      >
+        <Pencil aria-hidden="true" className="size-4" />
+        開いて編集
+      </ContextMenu.Item>
+      <ContextMenu.Item onSelect={duplicate} className={ITEM_CLASS}>
+        <Copy aria-hidden="true" className="size-4" />
+        複製
+      </ContextMenu.Item>
+      <ContextMenu.Sub>
+        <ContextMenu.SubTrigger className={ITEM_CLASS}>
+          <span
+            aria-hidden="true"
+            className={cx(
+              'size-4 shrink-0 rounded-full ring-1 ring-ink/20',
+              COLOR_STYLES[event.color ?? autoColor].bar,
+            )}
+          />
+          <span className="flex-1">色</span>
+          <ChevronRight aria-hidden="true" className="size-4" />
+        </ContextMenu.SubTrigger>
+        <ContextMenu.Portal>
+          <ContextMenu.SubContent
+            aria-label="予定の色"
+            collisionPadding={8}
+            className={cx(CONTENT_CLASS, 'max-h-80 overflow-y-auto')}
+          >
+            {colorItem(null, '自動')}
+            {COLOR_TOKENS.map((token) => colorItem(token, COLOR_STYLES[token].label))}
+          </ContextMenu.SubContent>
+        </ContextMenu.Portal>
+      </ContextMenu.Sub>
+      <ContextMenu.Separator className="my-1 h-px bg-line" />
+      <ContextMenu.Item onSelect={remove} className={cx(ITEM_CLASS, 'text-red-700')}>
+        <Trash2 aria-hidden="true" className="size-4" />
+        {event.recurrence !== null || event.dateRule != null ? '削除（すべての回）' : '削除'}
+      </ContextMenu.Item>
+    </>
+  );
+}
+
+/**
+ * カレンダーの予定の右クリックメニュー（開く・複製・色・削除。2026-12-17）。
+ * キーボードでは、予定を選んで Shift＋F10 かメニューキーで開く。タッチ操作の画面では使わない
+ */
+export function EventContextMenu({
+  event,
+  children,
+}: {
+  event: CalendarEvent;
+  children: ReactElement;
+}) {
+  const coarse = useMediaQuery('(pointer: coarse)');
+  return (
+    <ContextMenu.Root>
+      <ContextMenu.Trigger asChild disabled={coarse}>
+        {children}
+      </ContextMenu.Trigger>
+      <ContextMenu.Portal>
+        <ContextMenu.Content
+          aria-label={`予定「${eventTitle(event)}」の操作`}
+          collisionPadding={8}
+          className={CONTENT_CLASS}
+        >
+          <MenuItems event={event} />
+        </ContextMenu.Content>
+      </ContextMenu.Portal>
+    </ContextMenu.Root>
+  );
+}

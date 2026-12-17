@@ -291,3 +291,39 @@ test('すべての予定は日付ごとのリストで、はじめは今日の�
   await list.getByRole('button', { name: /今日の予定/ }).click();
   await expect(dialog(page)).toBeVisible();
 });
+
+test('カレンダーの予定は、右クリックで複製・色の変更・削除ができる', async ({ page }) => {
+  await openCalendar(page);
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('面談');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('開始時刻').fill('13:00');
+  await dialog(page).getByLabel('終了時刻').fill('14:00');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  const block = page.getByRole('button', { name: '面談、13:00〜14:00' });
+  await block.click({ button: 'right' });
+  const menu = page.getByRole('menu', { name: '予定「面談」の操作' });
+  await expect(menu).toBeVisible();
+  await expectAccessible(page, '予定の右クリックのメニュー');
+
+  // 色を変える（サブメニュー）
+  await menu.getByRole('menuitem', { name: '色' }).click();
+  const colors = page.getByRole('menu', { name: '予定の色' });
+  await colors.getByRole('menuitem').nth(1).click();
+  await expect(menu).toBeHidden();
+
+  // 複製する
+  await block.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '複製' }).click();
+  await expect(page.getByText('予定「面談」を複製しました')).toBeVisible();
+  await expect(page.getByRole('button', { name: '面談（コピー）、13:00〜14:00' })).toBeVisible();
+
+  // 削除して、元に戻す
+  await block.click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '削除' }).click();
+  await expect(block).toHaveCount(0);
+  await page.getByRole('button', { name: '元に戻す' }).click();
+  await expect(block).toBeVisible();
+});
