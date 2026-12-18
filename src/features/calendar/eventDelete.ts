@@ -43,8 +43,7 @@ export function requestRemoveEvent(
   onRemoved?: () => void,
 ): Promise<void> {
   const groupId = event.groupId ?? null;
-  const group =
-    groupId === null ? [event] : allEvents.filter((other) => other.groupId === groupId);
+  const group = groupId === null ? [event] : allEvents.filter((other) => other.groupId === groupId);
   if (group.length > 1) {
     eventDeleteStore.setState({ pending: { event, group, onRemoved } });
     return Promise.resolve();

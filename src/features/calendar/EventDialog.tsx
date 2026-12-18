@@ -358,7 +358,13 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
                 />
               </div>
             )}
-            <p aria-live="polite" className={cx('text-xs text-ink-muted', !pickerOpen && extraDates.length === 0 && 'sr-only')}>
+            <p
+              aria-live="polite"
+              className={cx(
+                'text-xs text-ink-muted',
+                !pickerOpen && extraDates.length === 0 && 'sr-only',
+              )}
+            >
               {extraDates.filter((d) => d !== values.startDate).length === 0
                 ? '選んだ日はありません'
                 : `ほかに ${String(extraDates.filter((d) => d !== values.startDate).length)} 日：${extraDates

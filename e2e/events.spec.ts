@@ -522,7 +522,8 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
   await expect(dialog(page)).toBeHidden();
 
   await setView(page, '月');
-  const chip = (offset: number) => monthCell(page, offset).getByRole('button', { name: /朝会\s*、/ });
+  const chip = (offset: number) =>
+    monthCell(page, offset).getByRole('button', { name: /朝会\s*、/ });
   for (const offset of [0, other, other * 2]) {
     await expect(chip(offset)).toBeVisible();
   }
