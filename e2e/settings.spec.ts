@@ -150,20 +150,40 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
 });
 
 test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
-  // ブラウザには通知を許可しておき、通知を出す所だけを、記録する偽物に差し替える
-  await page.context().grantPermissions(['notifications']);
+  // 通知の許可と、通知を出す所を、記録する偽物に差し替える。
+  // テスト用のブラウザ（ヘッドレス）は通知の許可を正しく返さないことがあるので、許可も偽物にする。
+  // Service Worker はテストでは止めているので、通知は new Notification の側を記録する
   await page.addInitScript(() => {
     const shown: { title: string; body: string }[] = [];
     (window as unknown as { shownNotifications: typeof shown }).shownNotifications = shown;
-    const fakeRegistration = {
-      showNotification(title: string, options?: NotificationOptions) {
+    let permission: NotificationPermission = 'default';
+    class FakeNotification {
+      static get permission(): NotificationPermission {
+        return permission;
+      }
+      static requestPermission(): Promise<NotificationPermission> {
+        permission = 'granted';
+        return Promise.resolve(permission);
+      }
+      onclick: (() => void) | null = null;
+      constructor(title: string, options?: NotificationOptions) {
         shown.push({ title, body: options?.body ?? '' });
-        return Promise.resolve();
-      },
-    };
-    Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
-      value: () => Promise.resolve(fakeRegistration),
+      }
+      close() {
+        // 記録だけの偽物なので、閉じるときは何もしない
+      }
+    }
+    Object.defineProperty(window, 'Notification', {
+      configurable: true,
+      writable: true,
+      value: FakeNotification,
     });
+    if ('serviceWorker' in navigator) {
+      Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+        configurable: true,
+        value: () => Promise.resolve(undefined),
+      });
+    }
   });
   await page.goto('./#/settings/notifications');
   const onOff = page.getByRole('checkbox', { name: '通知を使う' });
@@ -172,6 +192,17 @@ test('設定の「通知」でオンにでき、試しの通知が出る', async
 
   // オンになるのは許可を確かめたあとなので、押してから待って確かめる
   await onOff.click();
+  // 落ちたときに原因が分かるよう、許可と保存した設定を先に確かめる
+  await expect
+    .poll(() =>
+      page.evaluate(() => ({
+        replaced: Notification.name,
+        permission: Notification.permission,
+        stored: localStorage.getItem('ledger:reminders'),
+        status: document.querySelector('[role="status"]')?.textContent ?? null,
+      })),
+    )
+    .toMatchObject({ permission: 'granted', stored: expect.stringContaining('"enabled":true') });
   await expect(onOff).toBeChecked();
   const lead = page.getByRole('combobox', { name: '時刻のある予定・期限は' });
   await expect(lead).toBeEnabled();
