@@ -1,5 +1,5 @@
 import * as ContextMenu from '@radix-ui/react-context-menu';
-import { useState } from 'react';
+import { useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
 import {
   ArrowSquareOutIcon as Open,
@@ -17,7 +17,18 @@ import { createNoteAndOpen } from './noteActions';
 import { FolderNameDialog } from './FolderNameDialog';
 import { MENU_CONTENT_CLASS, MENU_ITEM_CLASS } from './folderActions';
 import { useMediaQuery } from '../../state/media';
-import { showToast } from '../../state/toastStore';
+import { showToast, showUndoToast } from '../../state/toastStore';
+import { reportActionError } from '../tasks/taskActions';
+
+/**
+ * ページのコピー・切り取り（アプリの中だけ。2026-12-18）。貼り付けると、開いているノートのページとして
+ * 複製を作る（コピー）か、そのノートへ移す（切り取り）。ほかのノートのページも移せる
+ */
+let pageClipboard: { mode: 'copy' | 'cut'; ids: string[] } | null = null;
+
+function copyTitle(title: string): string {
+  return title.trim() === '' ? '' : `${title}（コピー）`;
+}
 
 function pageTitle(note: Note, isRoot: boolean): string {
   if (note.title.trim() !== '') return note.title;
@@ -27,7 +38,9 @@ function pageTitle(note: Note, isRoot: boolean): string {
 /**
  * ノートの設定パネルの「ページ」。親のノートと、その中のページを並べ、
  * 押すとそのページを開く（タイトルと本文の始めを小さく見せる）。ページの中ではページを作らず、親に足す。
- * 右クリックで、開く・名前を変更・削除（2026-12-18 の依頼）
+ * 右クリックで、開く・名前を変更・削除（2026-12-18 の依頼）。
+ * ページ（サブノート）は、ノートの一覧と同じく、マウスのクリックで選び（Ctrl・⌘＋クリックで足し外し、
+ * Shift＋クリックで範囲）、ダブルクリックで開く。選んでいるときは、Ctrl＋A・C・X・V、Delete、F2、Esc が使える
  */
 export function NotePages({
   root,
@@ -46,10 +59,158 @@ export function NotePages({
   const [renaming, setRenaming] = useState<Note | null>(null);
   const [deleting, setDeleting] = useState<Note | null>(null);
   const deletingRoot = deleting !== null && deleting.id === root.id;
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const anchorRef = useRef<string | null>(null);
+  const pageIds = pages.map((page) => page.id);
+  // 消えたページは選択から外す
+  const selectedPages = pages.filter((page) => selected.has(page.id));
+
+  function handlePageClick(event: MouseEvent<HTMLAnchorElement>, id: string) {
+    // 指のタップとキーボードの Enter は、これまでどおり開く
+    const native = event.nativeEvent as globalThis.MouseEvent & { pointerType?: string };
+    const byMouse = event.detail > 0 && (native.pointerType ?? 'mouse') === 'mouse';
+    if (!byMouse) return;
+    event.preventDefault();
+    if (event.ctrlKey || event.metaKey) {
+      const next = new Set(selected);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      anchorRef.current = id;
+      setSelected(next);
+    } else if (event.shiftKey && anchorRef.current !== null) {
+      const from = pageIds.indexOf(anchorRef.current);
+      const to = pageIds.indexOf(id);
+      if (from < 0 || to < 0) {
+        setSelected(new Set([id]));
+        return;
+      }
+      setSelected(
+        new Set([...selected, ...pageIds.slice(Math.min(from, to), Math.max(from, to) + 1)]),
+      );
+    } else {
+      anchorRef.current = id;
+      setSelected(new Set([id]));
+    }
+  }
+
+  /** 選んだページ（なければフォーカスのあるページ）をゴミ箱に入れ、「元に戻す」を出す */
+  function removePages(targets: readonly Note[]) {
+    if (targets.length === 0) return;
+    Promise.all(targets.map((page) => repositories.notes.remove(page.id)))
+      .then((results) => {
+        const removed = {
+          notes: results.flatMap((result) => result.notes),
+          files: results.flatMap((result) => result.files),
+          localFiles: results.flatMap((result) => result.localFiles),
+        };
+        setSelected(new Set());
+        const name =
+          targets.length === 1 && targets[0]
+            ? `ページ「${pageTitle(targets[0], false)}」`
+            : `${String(targets.length)} 件のページ`;
+        showUndoToast(`${name}をゴミ箱に移しました`, () => repositories.notes.restore(removed));
+        // 開いているページを消したら、親のノートへ戻る
+        if (targets.some((page) => page.id === current.id)) void navigate(`/notes/${root.id}`);
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, 'ページを削除できませんでした。もう一度お試しください');
+      });
+  }
+
+  function pastePages() {
+    const clip = pageClipboard;
+    if (clip === null) return;
+    const sources = clip.ids
+      .map((id) => notes.find((note) => note.id === id))
+      .filter((note): note is Note => note !== undefined && note.parentId != null);
+    if (sources.length === 0) return;
+    const count = `${String(sources.length)} 件のページ`;
+    if (clip.mode === 'cut') {
+      pageClipboard = null;
+      const moving = sources.filter((page) => page.parentId !== root.id);
+      Promise.all(moving.map((page) => repositories.notes.update(page.id, { parentId: root.id })))
+        .then(() => {
+          setSelected(new Set(moving.map((page) => page.id)));
+          showToast({ message: `${count}を「${pageTitle(root, true)}」へ移しました` });
+        })
+        .catch((error: unknown) => {
+          reportActionError(error, 'ページを移せませんでした。もう一度お試しください');
+        });
+      return;
+    }
+    Promise.all(
+      sources.map((page) =>
+        repositories.notes.create({
+          title: copyTitle(page.title),
+          body: page.body,
+          parentId: root.id,
+          taskIds: [...page.taskIds],
+        }),
+      ),
+    )
+      .then((created) => {
+        setSelected(new Set(created.map((page) => page.id)));
+        showToast({ message: `${count}を「${pageTitle(root, true)}」に複製しました` });
+      })
+      .catch((error: unknown) => {
+        reportActionError(error, 'ページを貼り付けられませんでした。もう一度お試しください');
+      });
+  }
+
+  /** ページの一覧の中でのショートカット（ノートの一覧と同じキー） */
+  function handleKeyDown(event: KeyboardEvent<HTMLElement>) {
+    if (event.defaultPrevented || event.altKey || event.nativeEvent.isComposing) return;
+    const mod = event.ctrlKey || event.metaKey;
+    const key = event.key.toLowerCase();
+    const focusedId =
+      event.target instanceof Element
+        ? event.target.closest('[data-page-id]')?.getAttribute('data-page-id')
+        : undefined;
+    const focusedPage = pages.find((page) => page.id === focusedId);
+    // 選んでいなければ、フォーカスのあるページを対象にする
+    const targets = selectedPages.length > 0 ? selectedPages : focusedPage ? [focusedPage] : [];
+    if (mod && key === 'a') {
+      if (pages.length === 0) return;
+      event.preventDefault();
+      setSelected(new Set(pageIds));
+    } else if (mod && (key === 'c' || key === 'x')) {
+      if (targets.length === 0 || (window.getSelection()?.toString() ?? '') !== '') return;
+      event.preventDefault();
+      pageClipboard = { mode: key === 'c' ? 'copy' : 'cut', ids: targets.map((page) => page.id) };
+      const count = `${String(targets.length)} 件のページ`;
+      showToast({
+        message:
+          key === 'c'
+            ? `${count}をコピーしました。貼り付けたいノートのページの一覧で Ctrl＋V を押してください`
+            : `${count}を切り取りました。移したいノートのページの一覧で Ctrl＋V を押してください`,
+      });
+    } else if (mod && key === 'v') {
+      if (pageClipboard === null) return;
+      event.preventDefault();
+      pastePages();
+    } else if (!mod && (event.key === 'Delete' || event.key === 'Backspace')) {
+      if (targets.length === 0) return;
+      event.preventDefault();
+      removePages(targets);
+    } else if (!mod && event.key === 'F2') {
+      const [only] = targets;
+      if (targets.length !== 1 || only === undefined) return;
+      event.preventDefault();
+      setRenaming(only);
+    } else if (event.key === 'Escape' && selected.size > 0) {
+      // 狭い画面でパネルが閉じないよう、ここで止める
+      event.preventDefault();
+      setSelected(new Set());
+    }
+  }
 
   return (
     // 右パネルの中で残りの高さを使い、一覧だけをスクロールする
-    <section aria-labelledby="note-pages-heading" className="flex min-h-0 flex-1 flex-col gap-2">
+    <section
+      aria-labelledby="note-pages-heading"
+      onKeyDown={handleKeyDown}
+      className="flex min-h-0 flex-1 flex-col gap-2"
+    >
       <div className="flex shrink-0 items-center justify-between">
         <h2 id="note-pages-heading" className="text-sm font-medium text-ink">
           ページ
@@ -75,6 +236,7 @@ export function NotePages({
           {items.map((item) => {
             const isRoot = item.id === root.id;
             const isCurrent = item.id === current.id;
+            const isSelected = !isRoot && selected.has(item.id);
             const preview = excerpt(item.body, 60);
             return (
               <li key={item.id}>
@@ -83,15 +245,38 @@ export function NotePages({
                     <Link
                       to={`/notes/${item.id}`}
                       aria-current={isCurrent ? 'page' : undefined}
+                      data-page-id={isRoot ? undefined : item.id}
+                      // 親のノートは押すと開く。ページはクリックで選び、ダブルクリックで開く
+                      onClick={
+                        isRoot
+                          ? undefined
+                          : (event) => {
+                              handlePageClick(event, item.id);
+                            }
+                      }
+                      onDoubleClick={
+                        isRoot
+                          ? undefined
+                          : (event) => {
+                              if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+                              void navigate(`/notes/${item.id}`);
+                            }
+                      }
                       className={cx(
-                        'block rounded-md px-2.5 py-1.5 text-sm',
-                        isCurrent
-                          ? 'bg-paper-sunken font-medium text-ink ring-1 ring-line'
-                          : 'text-ink hover:bg-paper-sunken',
+                        'block rounded-md px-2.5 py-1.5 text-sm select-none',
+                        isSelected
+                          ? 'bg-ai-soft text-ink ring-2 ring-ai'
+                          : isCurrent
+                            ? 'bg-paper-sunken font-medium text-ink ring-1 ring-line'
+                            : 'text-ink hover:bg-paper-sunken',
+                        isCurrent && 'font-medium',
                         !isRoot && 'ml-3',
                       )}
                     >
-                      <span className="block truncate">{pageTitle(item, isRoot)}</span>
+                      <span className="block truncate">
+                        {pageTitle(item, isRoot)}
+                        {isSelected && <span className="sr-only">（選択中）</span>}
+                      </span>
                       {preview !== '' && (
                         <span className="mt-0.5 line-clamp-2 block text-xs font-normal text-ink-muted">
                           {preview}

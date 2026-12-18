@@ -140,6 +140,28 @@ export const SHORTCUT_GROUPS: ShortcutGroup[] = [
     ],
   },
   {
+    title: 'ノートのページ（右のパネル）',
+    entries: [
+      { keys: [[MOUSE_CLICK]], description: 'ページを選ぶ' },
+      { keys: [[MOUSE_DOUBLE_CLICK]], description: 'ページを開く' },
+      { keys: [[MOD_KEY, MOUSE_CLICK]], description: 'ページを 1 件ずつ選ぶ・外す' },
+      { keys: [['Shift', MOUSE_CLICK]], description: '前に選んだページからの範囲を選ぶ' },
+      { keys: [[MOD_KEY, 'A']], description: 'すべてのページを選ぶ' },
+      { keys: [[MOD_KEY, 'C']], description: '選んだページをコピーする' },
+      { keys: [[MOD_KEY, 'X']], description: '選んだページを切り取る' },
+      {
+        keys: [[MOD_KEY, 'V']],
+        description: '開いているノートへ貼り付ける（コピーは複製、切り取りは移動）',
+      },
+      {
+        keys: [['Delete'], ['Backspace']],
+        description: '選んだページをゴミ箱に移す（「元に戻す」で戻せる）',
+      },
+      { keys: [['F2']], description: '選んだページの名前を変える' },
+      { keys: [['Esc']], description: 'ページの選択を外す' },
+    ],
+  },
+  {
     title: 'ノートの本文',
     entries: [
       { keys: [[MOD_KEY, 'B']], description: '太字' },
