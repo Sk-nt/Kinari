@@ -135,9 +135,7 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
           {/* ノートを開いているときは、ここにタイトルが入る */}
           <div ref={onSlot} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
         </div>
-        <div
-          className="flex shrink-0 items-center justify-end gap-1"
-        >
+        <div className="flex shrink-0 items-center justify-end gap-1">
           <button
             type="button"
             aria-label="検索"

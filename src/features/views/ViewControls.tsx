@@ -26,27 +26,27 @@ export function LayoutSwitcher({
       aria-label="表示形式"
       className="inline-flex shrink-0 gap-0.5 rounded-lg bg-paper-sunken p-0.5 ring-1 ring-line"
     >
-        {LAYOUTS.map(({ value: layout, label }) => {
-          const selected = value === layout;
-          return (
-            <button
-              key={layout}
-              type="button"
-              aria-pressed={selected}
-              onClick={() => {
-                onChange(layout);
-              }}
-              className={cx(
-                'inline-flex min-h-8 shrink-0 items-center rounded-md px-3 text-sm transition-colors',
-                selected
-                  ? 'bg-paper-raised font-medium text-ink shadow-sm ring-1 ring-line'
-                  : 'text-ink-muted hover:bg-paper-raised/60 hover:text-ink',
-              )}
-            >
-              {label}
-            </button>
-          );
-        })}
+      {LAYOUTS.map(({ value: layout, label }) => {
+        const selected = value === layout;
+        return (
+          <button
+            key={layout}
+            type="button"
+            aria-pressed={selected}
+            onClick={() => {
+              onChange(layout);
+            }}
+            className={cx(
+              'inline-flex min-h-8 shrink-0 items-center rounded-md px-3 text-sm transition-colors',
+              selected
+                ? 'bg-paper-raised font-medium text-ink shadow-sm ring-1 ring-line'
+                : 'text-ink-muted hover:bg-paper-raised/60 hover:text-ink',
+            )}
+          >
+            {label}
+          </button>
+        );
+      })}
     </div>
   );
 }
