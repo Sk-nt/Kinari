@@ -171,7 +171,9 @@ test('詳細は見るだけの表示で開き、入っている項目だけを�
   await addTask(page, '申し込み');
   const p = await openTask(page, '申し込み');
   await p.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
-  await p.getByRole('textbox', { name: 'メモ（Markdown）' }).fill('受付は https://example.com/form から');
+  await p
+    .getByRole('textbox', { name: 'メモ（Markdown）' })
+    .fill('受付は https://example.com/form から');
   await closeTask(page);
 
   await card(page, '申し込み').dblclick();

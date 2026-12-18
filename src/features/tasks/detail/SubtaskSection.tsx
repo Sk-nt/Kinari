@@ -95,9 +95,7 @@ export function SubtaskSection({
           <h2 id={headingId} className="text-sm font-medium text-ink">
             サブタスク
           </h2>
-          <ProgressBadge
-            progress={children.length > 0 ? { done, total: children.length } : null}
-          />
+          <ProgressBadge progress={children.length > 0 ? { done, total: children.length } : null} />
         </div>
       )}
       {children.length > 0 && (
@@ -161,33 +159,33 @@ export function SubtaskSection({
         </ul>
       )}
       {!readOnly && (
-      <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
-        <Plus aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
-        <input
-          value={title}
-          aria-label="サブタスクを追加"
-          placeholder="サブタスクを追加（Enter）"
-          autoComplete="off"
-          onChange={(event) => {
-            setTitle(event.target.value);
-          }}
-          // Enter を押さずに欄の外へ出ても（パネルを閉じても）、入力したものは追加する
-          onBlur={add}
-          className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-ink-muted hover:border-line focus:border-line focus:bg-paper-raised"
-        />
-        {title.trim() !== '' && (
-          <button
-            type="submit"
-            // 押す前に欄から出て二重に追加しないよう、フォーカスを移さない
-            onMouseDown={(event) => {
-              event.preventDefault();
+        <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
+          <Plus aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+          <input
+            value={title}
+            aria-label="サブタスクを追加"
+            placeholder="サブタスクを追加（Enter）"
+            autoComplete="off"
+            onChange={(event) => {
+              setTitle(event.target.value);
             }}
-            className="min-h-8 shrink-0 rounded-md bg-ai-fill px-3 text-xs font-medium text-on-ai-fill hover:bg-ai-fill-hover"
-          >
-            追加
-          </button>
-        )}
-      </form>
+            // Enter を押さずに欄の外へ出ても（パネルを閉じても）、入力したものは追加する
+            onBlur={add}
+            className="min-h-8 min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 text-sm text-ink placeholder:text-ink-muted hover:border-line focus:border-line focus:bg-paper-raised"
+          />
+          {title.trim() !== '' && (
+            <button
+              type="submit"
+              // 押す前に欄から出て二重に追加しないよう、フォーカスを移さない
+              onMouseDown={(event) => {
+                event.preventDefault();
+              }}
+              className="min-h-8 shrink-0 rounded-md bg-ai-fill px-3 text-xs font-medium text-on-ai-fill hover:bg-ai-fill-hover"
+            >
+              追加
+            </button>
+          )}
+        </form>
       )}
     </section>
   );

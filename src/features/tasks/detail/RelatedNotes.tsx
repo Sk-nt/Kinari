@@ -38,16 +38,16 @@ export function RelatedNotes({ task, readOnly = false }: { task: Task; readOnly?
           関連ノート
         </h2>
         {!readOnly && (
-        <button
-          type="button"
-          onClick={() => {
-            createNoteAndOpen(repositories, navigate, { taskIds: [task.id] });
-          }}
-          className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
-        >
-          <Plus aria-hidden="true" className="size-4" />
-          ノートを作る
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              createNoteAndOpen(repositories, navigate, { taskIds: [task.id] });
+            }}
+            className="inline-flex min-h-7 items-center gap-1 rounded-md px-2 text-xs text-ink-muted hover:bg-paper-sunken hover:text-ink"
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            ノートを作る
+          </button>
         )}
       </div>
       {related.length > 0 && (
