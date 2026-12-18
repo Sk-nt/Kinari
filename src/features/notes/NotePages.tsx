@@ -68,7 +68,10 @@ export function NotePages({
       {pages.length === 0 ? (
         <p className="text-xs text-ink-muted">ページはまだありません。</p>
       ) : (
-        <ul aria-label="ページの一覧" className="-mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1 py-0.5">
+        <ul
+          aria-label="ページの一覧"
+          className="-mx-1 min-h-0 flex-1 space-y-1 overflow-y-auto px-1 py-0.5"
+        >
           {items.map((item) => {
             const isRoot = item.id === root.id;
             const isCurrent = item.id === current.id;
@@ -77,24 +80,24 @@ export function NotePages({
               <li key={item.id}>
                 <ContextMenu.Root>
                   <ContextMenu.Trigger asChild disabled={coarse}>
-                <Link
-                  to={`/notes/${item.id}`}
-                  aria-current={isCurrent ? 'page' : undefined}
-                  className={cx(
-                    'block rounded-md px-2.5 py-1.5 text-sm',
-                    isCurrent
-                      ? 'bg-paper-sunken font-medium text-ink ring-1 ring-line'
-                      : 'text-ink hover:bg-paper-sunken',
-                    !isRoot && 'ml-3',
-                  )}
-                >
-                  <span className="block truncate">{pageTitle(item, isRoot)}</span>
-                  {preview !== '' && (
-                    <span className="mt-0.5 line-clamp-2 block text-xs font-normal text-ink-muted">
-                      {preview}
-                    </span>
-                  )}
-                </Link>
+                    <Link
+                      to={`/notes/${item.id}`}
+                      aria-current={isCurrent ? 'page' : undefined}
+                      className={cx(
+                        'block rounded-md px-2.5 py-1.5 text-sm',
+                        isCurrent
+                          ? 'bg-paper-sunken font-medium text-ink ring-1 ring-line'
+                          : 'text-ink hover:bg-paper-sunken',
+                        !isRoot && 'ml-3',
+                      )}
+                    >
+                      <span className="block truncate">{pageTitle(item, isRoot)}</span>
+                      {preview !== '' && (
+                        <span className="mt-0.5 line-clamp-2 block text-xs font-normal text-ink-muted">
+                          {preview}
+                        </span>
+                      )}
+                    </Link>
                   </ContextMenu.Trigger>
                   <ContextMenu.Portal>
                     <ContextMenu.Content

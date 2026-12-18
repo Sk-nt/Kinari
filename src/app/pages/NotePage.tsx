@@ -241,11 +241,16 @@ function NoteEditor({
         />
         {/* 前後のページへ移るボタン（本文の下の中央。2026-12-18 の依頼）。ページがあるノートだけ */}
         {sequence.length > 1 && (
-          <nav aria-label="ページの移動" className="flex shrink-0 items-center justify-center gap-3">
+          <nav
+            aria-label="ページの移動"
+            className="flex shrink-0 items-center justify-center gap-3"
+          >
             <button
               type="button"
               disabled={prevPage === undefined}
-              aria-label={prevPage === undefined ? '前のページ' : `前のページ「${noteTitle(prevPage)}」`}
+              aria-label={
+                prevPage === undefined ? '前のページ' : `前のページ「${noteTitle(prevPage)}」`
+              }
               title={prevPage === undefined ? undefined : noteTitle(prevPage)}
               onClick={() => {
                 if (prevPage) void navigate(`/notes/${prevPage.id}`);
@@ -260,7 +265,9 @@ function NoteEditor({
             <button
               type="button"
               disabled={nextPage === undefined}
-              aria-label={nextPage === undefined ? '次のページ' : `次のページ「${noteTitle(nextPage)}」`}
+              aria-label={
+                nextPage === undefined ? '次のページ' : `次のページ「${noteTitle(nextPage)}」`
+              }
               title={nextPage === undefined ? undefined : noteTitle(nextPage)}
               onClick={() => {
                 if (nextPage) void navigate(`/notes/${nextPage.id}`);
@@ -290,86 +297,85 @@ function NoteEditor({
         >
           {/* 上の設定。ふだんはスクロールしないが、画面が低くて入りきらないときだけこの中でスクロールする */}
           <div className="max-h-[60%] shrink-0 space-y-6 overflow-y-auto">
-          {!wideScreen && (
-            <div className="flex justify-end">
+            {!wideScreen && (
+              <div className="flex justify-end">
+                <Button
+                  variant="ghost"
+                  aria-label="ノートの設定を閉じる"
+                  className="px-2"
+                  onClick={() => {
+                    setPanelChoice(false);
+                  }}
+                >
+                  <X aria-hidden="true" className="size-4" />
+                </Button>
+              </div>
+            )}
+            {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ */}
+            {!parent && (
               <Button
-                variant="ghost"
-                aria-label="ノートの設定を閉じる"
-                className="px-2"
+                aria-pressed={note.pinned === true}
                 onClick={() => {
-                  setPanelChoice(false);
+                  toggleNotePinned(repositories, note);
                 }}
+                className={cx(note.pinned === true && 'border-ai bg-ai-soft text-ink')}
               >
-                <X aria-hidden="true" className="size-4" />
+                <Pin aria-hidden="true" className="size-4" />
+                一覧の先頭にピン留め
               </Button>
-            </div>
-          )}
-          {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ */}
-          {!parent && (
-            <Button
-              aria-pressed={note.pinned === true}
-              onClick={() => {
-                toggleNotePinned(repositories, note);
-              }}
-              className={cx(note.pinned === true && 'border-ai bg-ai-soft text-ink')}
-            >
-              <Pin aria-hidden="true" className="size-4" />
-              一覧の先頭にピン留め
-            </Button>
-          )}
+            )}
 
-          <section aria-labelledby="note-place-heading" className="space-y-2">
-            <h2 id="note-place-heading" className="text-sm font-medium text-ink">
-              フォルダ
-            </h2>
-            <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
-              <ol className="flex flex-wrap items-center gap-1">
-                <li className="flex items-center gap-1">
-                  <Link to="/notes" className="hover:text-ink hover:underline">
-                    すべてのノート
-                  </Link>
-                </li>
-                {path.map((folder) => (
-                  <li key={folder.id} className="flex items-center gap-1">
-                    <span aria-hidden="true">/</span>
-                    <Link
-                      to={`/notes/folders/${folder.id}`}
-                      className="hover:text-ink hover:underline"
-                    >
-                      {folder.name}
+            <section aria-labelledby="note-place-heading" className="space-y-2">
+              <h2 id="note-place-heading" className="text-sm font-medium text-ink">
+                フォルダ
+              </h2>
+              <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
+                <ol className="flex flex-wrap items-center gap-1">
+                  <li className="flex items-center gap-1">
+                    <Link to="/notes" className="hover:text-ink hover:underline">
+                      すべてのノート
                     </Link>
                   </li>
-                ))}
-              </ol>
-            </nav>
-            {parent ? (
-              // ページの場所は親のノートで決まる（フォルダは親のノートで変える）
-              <p className="text-xs text-ink-muted">
-                <Link to={`/notes/${parent.id}`} className="text-ink hover:underline">
-                  {noteTitle(parent)}
-                </Link>
-                のページ
-              </p>
-            ) : (
-              <FolderPicker
-                folders={folders}
-                value={note.folderId}
-                onChange={(folderId) => {
-                  save({ folderId });
-                }}
-              />
-            )}
-          </section>
+                  {path.map((folder) => (
+                    <li key={folder.id} className="flex items-center gap-1">
+                      <span aria-hidden="true">/</span>
+                      <Link
+                        to={`/notes/folders/${folder.id}`}
+                        className="hover:text-ink hover:underline"
+                      >
+                        {folder.name}
+                      </Link>
+                    </li>
+                  ))}
+                </ol>
+              </nav>
+              {parent ? (
+                // ページの場所は親のノートで決まる（フォルダは親のノートで変える）
+                <p className="text-xs text-ink-muted">
+                  <Link to={`/notes/${parent.id}`} className="text-ink hover:underline">
+                    {noteTitle(parent)}
+                  </Link>
+                  のページ
+                </p>
+              ) : (
+                <FolderPicker
+                  folders={folders}
+                  value={note.folderId}
+                  onChange={(folderId) => {
+                    save({ folderId });
+                  }}
+                />
+              )}
+            </section>
 
-          <LinkedTasks
-            note={note}
-            tasks={tasks}
-            statuses={statuses}
-            onChange={(taskIds) => {
-              save({ taskIds });
-            }}
-          />
-
+            <LinkedTasks
+              note={note}
+              tasks={tasks}
+              statuses={statuses}
+              onChange={(taskIds) => {
+                save({ taskIds });
+              }}
+            />
           </div>
 
           <NotePages root={root} current={note} notes={notes} />
