@@ -10,6 +10,7 @@ import { StatusSettings } from '../../features/settings/StatusSettings';
 import { SyncSettings } from '../../features/settings/SyncSettings';
 import { TagSettings } from '../../features/settings/TagSettings';
 import { ThemeSettings } from '../../features/settings/ThemeSettings';
+import { NotificationSettings } from '../../features/settings/NotificationSettings';
 import { TrashSettings } from '../../features/settings/TrashSettings';
 import { PageContainer } from './PageContainer';
 
@@ -23,6 +24,7 @@ const BODIES: Record<SettingsSectionId, () => ReactNode> = {
   formulas: () => <FormulaGuide />,
   backup: () => <BackupSettings />,
   trash: () => <TrashSettings />,
+  notifications: () => <NotificationSettings />,
 };
 
 /**

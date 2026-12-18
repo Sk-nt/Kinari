@@ -2,6 +2,7 @@
 export const SETTINGS_SECTIONS = [
   { id: 'account', title: 'アカウント' },
   { id: 'theme', title: '表示テーマ' },
+  { id: 'notifications', title: '通知' },
   { id: 'statuses', title: 'ステータス' },
   { id: 'tags', title: 'タグ' },
   { id: 'projects', title: 'プロジェクト' },

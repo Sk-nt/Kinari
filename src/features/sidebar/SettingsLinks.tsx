@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router';
 import {
+  BellIcon as Bell,
   CalendarCheckIcon as CalendarCheck,
   CardsIcon as Columns,
   DownloadSimpleIcon as Download,
@@ -17,6 +18,7 @@ import { SidebarLink, type SidebarProps } from './SidebarLink';
 const ICONS: Record<SettingsSectionId, ReactNode> = {
   account: <UserRound />,
   theme: <Sun />,
+  notifications: <Bell />,
   statuses: <Columns />,
   tags: <TagIcon />,
   projects: <Folder />,

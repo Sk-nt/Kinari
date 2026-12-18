@@ -24,6 +24,7 @@ import { LayoutSwitcher } from '../features/views/ViewControls';
 import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
 import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
+import { useReminderNotifications } from '../features/notifications/useReminderNotifications';
 import { useMediaQuery } from '../state/media';
 import { useTaskPanel } from '../state/taskPanel';
 import { useShortcutsOpen } from '../state/shortcutsStore';
@@ -211,6 +212,8 @@ export function AppLayout() {
   const shortcutsOpen = useShortcutsOpen();
   useShortcutsShortcut();
   useApplyTheme();
+  // 開いている間、予定・タスクの期限を端末の通知で知らせる（設定の「通知」でオンにしたときだけ）
+  useReminderNotifications();
   // 幅が足りないときはクイックカレンダーを描かない（隠すだけだと、見えないまま計算し続ける）
   const wide = useMediaQuery(QUICK_CALENDAR_QUERY);
   const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);

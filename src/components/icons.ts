@@ -7,6 +7,7 @@ import {
   ArrowLeft as LuArrowLeft,
   ArrowRight as LuArrowRight,
   ArrowUp as LuArrowUp,
+  Bell as LuBell,
   BookOpen as LuBookOpen,
   Calendar as LuCalendar,
   CalendarCheck as LuCalendarCheck,
@@ -178,6 +179,7 @@ export const FunctionIcon = /*#__PURE__*/ icon(LuSquareFunction, 'FunctionIcon')
 export const TagIcon = /*#__PURE__*/ icon(LuTag, 'TagIcon');
 export const UserRoundIcon = /*#__PURE__*/ icon(LuUserRound, 'UserRoundIcon');
 export const PinIcon = /*#__PURE__*/ icon(LuPin, 'PinIcon');
+export const BellIcon = /*#__PURE__*/ icon(LuBell, 'BellIcon');
 export const PinOffIcon = /*#__PURE__*/ icon(LuPinOff, 'PinOffIcon');
 export const PencilSimpleIcon = /*#__PURE__*/ icon(LuPencil, 'PencilSimpleIcon');
 export const PlusIcon = /*#__PURE__*/ icon(LuPlus, 'PlusIcon');

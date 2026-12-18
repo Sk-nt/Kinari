@@ -148,3 +148,51 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
       .or(sync.getByText('このビルドでは同期を使えません')),
   ).toBeVisible();
 });
+
+test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
+  // 端末の通知は、記録だけする偽物に差し替える（Service Worker からは出さない）
+  await page.addInitScript(() => {
+    const shown: { title: string; body: string }[] = [];
+    (window as unknown as { shownNotifications: typeof shown }).shownNotifications = shown;
+    class FakeNotification {
+      static permission: NotificationPermission = 'default';
+      static requestPermission(): Promise<NotificationPermission> {
+        FakeNotification.permission = 'granted';
+        return Promise.resolve('granted');
+      }
+      onclick: (() => void) | null = null;
+      constructor(title: string, options?: NotificationOptions) {
+        shown.push({ title, body: options?.body ?? '' });
+      }
+      close() {}
+    }
+    Object.defineProperty(window, 'Notification', { value: FakeNotification });
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+      value: () => Promise.resolve(undefined),
+    });
+  });
+  await page.goto('./#/settings/notifications');
+  const onOff = page.getByRole('checkbox', { name: '通知を使う' });
+  await expect(onOff).not.toBeChecked();
+  await expect(page.getByRole('combobox', { name: '時刻のある予定・期限は' })).toBeDisabled();
+
+  await onOff.check();
+  await expect(onOff).toBeChecked();
+  const lead = page.getByRole('combobox', { name: '時刻のある予定・期限は' });
+  await expect(lead).toBeEnabled();
+  await lead.selectOption({ label: '30 分前' });
+  await page.getByRole('checkbox', { name: /タスクの期限を知らせる/ }).uncheck();
+
+  await page.getByRole('button', { name: '試しに通知する' }).click();
+  await expect(page.getByText('試しの通知を出しました')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { shownNotifications: { title: string }[] }).shownNotifications,
+    ),
+  ).toEqual([{ title: 'Ledger の通知', body: 'このように予定とタスクをお知らせします' }]);
+
+  // この端末に覚えている
+  await page.reload();
+  await expect(page.getByRole('combobox', { name: '時刻のある予定・期限は' })).toHaveValue('30');
+  await expect(page.getByRole('checkbox', { name: /タスクの期限を知らせる/ })).not.toBeChecked();
+});

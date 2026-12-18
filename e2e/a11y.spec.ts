@@ -101,6 +101,9 @@ test.describe('PC', () => {
     await expectAccessible(page, '設定');
     await openSettings(page, '日付の式');
     await expectAccessible(page, '設定の日付の式');
+    await openSettings(page, '通知');
+    await expect(page.getByRole('checkbox', { name: '通知を使う' })).toBeVisible();
+    await expectAccessible(page, '設定の通知');
     await openSettings(page, 'ステータス');
 
     await page.getByRole('button', { name: '「完了」を削除' }).click();

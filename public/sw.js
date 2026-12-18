@@ -95,3 +95,21 @@ self.addEventListener('fetch', (event) => {
     })(),
   );
 });
+
+// 通知を押したら、開いている Ledger を前に出してその画面へ。なければ新しく開く（2026-12-18）
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.url ?? './', scopeUrl).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const open = windows.find((client) => client.url.startsWith(scopeUrl.href));
+      if (open) {
+        await open.focus();
+        await open.navigate(url);
+        return;
+      }
+      await self.clients.openWindow(url);
+    })(),
+  );
+});
