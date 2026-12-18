@@ -523,7 +523,9 @@ test('ノートをピン留めすると一覧の先頭に出て、タイトル�
   const titleInput = page.getByRole('textbox', { name: 'ノートのタイトル' });
   const titleBox = await titleInput.boundingBox();
   const pinBox = await pin.boundingBox();
-  expect(Math.abs((pinBox?.x ?? 0) - ((titleBox?.x ?? 0) + (titleBox?.width ?? 0)))).toBeLessThan(12);
+  expect(Math.abs((pinBox?.x ?? 0) - ((titleBox?.x ?? 0) + (titleBox?.width ?? 0)))).toBeLessThan(
+    12,
+  );
   await titleInput.fill('古いメモ（とても長い名前にしたもの）');
   await expect
     .poll(async () => (await pin.boundingBox())?.x ?? 0)

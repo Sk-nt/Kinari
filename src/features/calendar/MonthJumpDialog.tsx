@@ -113,7 +113,9 @@ export function MonthJumpDialog({
                     className={cx(
                       'min-h-10 w-full rounded-md text-sm hover:bg-paper-sunken',
                       // 表示している月は塗り、今月は青い枠で分かるようにする
-                      shown ? 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover' : 'text-ink',
+                      shown
+                        ? 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover'
+                        : 'text-ink',
                       current && !shown && 'ring-1 ring-ai',
                     )}
                   >

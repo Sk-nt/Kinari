@@ -205,7 +205,9 @@ test('編集ではサブタスクの欄がタグのすぐ下にあり、見る�
   const settings = p.getByRole('region', { name: 'タスクの設定' });
   await expect(settings.getByRole('textbox', { name: 'サブタスクを追加' })).toBeVisible();
   const tagBox = await settings.getByRole('textbox', { name: 'タグを追加' }).boundingBox();
-  const subtaskBox = await settings.getByRole('textbox', { name: 'サブタスクを追加' }).boundingBox();
+  const subtaskBox = await settings
+    .getByRole('textbox', { name: 'サブタスクを追加' })
+    .boundingBox();
   const memoBox = await p.getByRole('textbox', { name: 'メモ（Markdown）' }).boundingBox();
   expect(subtaskBox?.y ?? 0).toBeGreaterThan(tagBox?.y ?? 0);
   expect(subtaskBox?.y ?? 0).toBeLessThan(memoBox?.y ?? 0);

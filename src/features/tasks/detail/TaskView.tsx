@@ -108,9 +108,7 @@ export function TaskView({
         <Button variant="ghost" className="justify-self-start text-red-700" onClick={onRemove}>
           削除
         </Button>
-        <dl
-          className="grid grid-cols-[auto_auto] gap-x-2 text-xs text-ink-muted"
-        >
+        <dl className="grid grid-cols-[auto_auto] gap-x-2 text-xs text-ink-muted">
           <dt>作成</dt>
           <dd>{formatTimestamp(task.createdAt)}</dd>
           <dt>更新</dt>
