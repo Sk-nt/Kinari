@@ -25,6 +25,13 @@ function iso(days: number): string {
 }
 
 const dialog = (page: Page) => page.getByRole('dialog', { name: /予定を(作成|編集)/ });
+/** 既にある予定は、見るだけの表示で開く（小窓の名前は予定の名前） */
+const viewDialog = (page: Page, title: string) => page.getByRole('dialog', { name: title });
+/** 見るだけの表示の右上の鉛筆で、編集に切り替える */
+async function editEvent(page: Page) {
+  await page.getByRole('dialog').getByRole('button', { name: '予定を編集' }).click();
+  await expect(dialog(page)).toHaveAccessibleName('予定を編集');
+}
 
 async function openCalendar(page: Page) {
   await page.goto('./');
@@ -71,17 +78,22 @@ test('予定を作って週・月で見て、変えて、消して元に戻せ�
   await page.getByRole('button', { name: '次の月' }).click();
   await expect(page.getByRole('button', { name: /定例\s*、/ }).nth(3)).toBeVisible();
 
-  // 押すと編集の小窓。時刻を変えて保存
+  // 押すと見るだけの小窓。右上の鉛筆で編集に切り替え、時刻を変えて保存すると見るだけの表示に戻る
   await page.getByRole('button', { name: '今日' }).click();
   await setView(page, '週');
   await block.click();
-  await expect(dialog(page)).toHaveAccessibleName('予定を編集');
+  await expect(viewDialog(page, '定例')).toContainText('10:00〜11:30');
+  await expect(viewDialog(page, '定例').getByRole('textbox')).toHaveCount(0);
+  await editEvent(page);
   await dialog(page).getByLabel('終了時刻').fill('12:00');
   await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(viewDialog(page, '定例')).toContainText('10:00〜12:00');
+  await page.keyboard.press('Escape');
   await expect(page.getByRole('button', { name: '定例、10:00〜12:00' })).toBeVisible();
 
   // 終わりが始まりより前なら保存できない
   await page.getByRole('button', { name: '定例、10:00〜12:00' }).click();
+  await editEvent(page);
   await dialog(page).getByLabel('終了時刻').fill('09:00');
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page).getByRole('alert')).toContainText('終了時刻');
@@ -372,7 +384,7 @@ test('スケジュールは日付ごとのリストで、はじめは今日の�
 
   // 押すと予定の小窓が開く
   await list.getByRole('button', { name: /今日の予定/ }).click();
-  await expect(dialog(page)).toBeVisible();
+  await expect(page.getByRole('dialog').getByRole('button', { name: '予定を編集' })).toBeVisible();
 });
 
 test('カレンダーの予定は、右クリックで複製・色の変更・削除ができる', async ({ page }) => {
@@ -439,8 +451,7 @@ test('月の表示で日の空いた所を押すと、その日の一覧が出�
   await expectAccessible(page, 'その日の一覧');
   await list.getByRole('button', { name: /歯医者/ }).click();
   await expect(list).toBeHidden();
-  await expect(dialog(page)).toHaveAccessibleName('予定を編集');
-  await expect(dialog(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('歯医者');
+  await expect(viewDialog(page, '歯医者')).toContainText('15:00〜16:00');
 });
 
 test('カレンダーは前回の表示（日・週・月・スケジュール）で開く', async ({ page }) => {
@@ -542,10 +553,10 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
 
   // 予定の小窓の「削除」からでも選べる。「すべて」で残りの 2 件を消す
   await chip(0).click();
-  await dialog(page).getByRole('button', { name: '削除' }).click();
+  await viewDialog(page, '朝会').getByRole('button', { name: '削除' }).click();
   await confirm.getByRole('button', { name: '2 件すべて削除' }).click();
   await expect(confirm).toBeHidden();
-  await expect(dialog(page)).toBeHidden();
+  await expect(viewDialog(page, '朝会')).toBeHidden();
   await expect(chip(0)).toHaveCount(0);
   await expect(chip(other)).toHaveCount(0);
 });
@@ -640,4 +651,39 @@ test('月の表示で何もない日を押すと、一覧の窓の ＋ で予定
   await expect(list).toBeHidden();
   await expect(dialog(page)).toHaveAccessibleName('予定を作成');
   await expect(dialog(page).getByLabel('開始日')).toHaveValue(iso(0));
+});
+
+test('予定は見るだけの表示で開き、入っている項目だけを出して、URL は押せるリンクになる', async ({
+  page,
+}) => {
+  await openCalendar(page);
+  await setView(page, '週');
+  await page.getByRole('main').getByRole('button', { name: '予定を作成' }).click();
+  await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('説明会');
+  await dialog(page).getByLabel('開始日').fill(iso(0));
+  await dialog(page).getByLabel('開始時刻').fill('13:00');
+  await dialog(page).getByLabel('終了時刻').fill('14:00');
+  await dialog(page).getByLabel('メモ').fill('資料は https://example.com/slides を見る');
+  await dialog(page).getByRole('button', { name: '保存' }).click();
+  await expect(dialog(page)).toBeHidden();
+
+  await page.getByRole('button', { name: '説明会、13:00〜14:00' }).click();
+  const view = viewDialog(page, '説明会');
+  await expect(view).toContainText('13:00〜14:00');
+  // 入れていない「場所」「繰り返し」は出さない
+  await expect(view.getByText('場所', { exact: true })).toHaveCount(0);
+  await expect(view.getByText('繰り返し', { exact: true })).toHaveCount(0);
+  const link = view.getByRole('link', { name: 'https://example.com/slides' });
+  await expect(link).toHaveAttribute('href', 'https://example.com/slides');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link).toHaveAttribute('rel', /noopener/);
+  await expectAccessible(page, '予定の詳細');
+
+  // 鉛筆で編集に切り替え、キャンセルすると見るだけの表示に戻る
+  await editEvent(page);
+  await expect(dialog(page).getByRole('textbox', { name: 'タイトル' })).toHaveValue('説明会');
+  await dialog(page).getByRole('button', { name: 'キャンセル' }).click();
+  await expect(view.getByRole('button', { name: '予定を編集' })).toBeVisible();
+  await view.getByRole('button', { name: '閉じる', exact: true }).click();
+  await expect(view).toBeHidden();
 });

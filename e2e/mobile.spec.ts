@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, column } from './taskBoard';
+import { card, column, expectTaskShown } from './taskBoard';
 
 /** スマホの画面幅で、主な流れが使えるかを確かめる */
 
@@ -28,6 +28,8 @@ test('＋ボタンで追加し、タップで開く詳細の小窓で編集で�
   // 指では 1 回のタップで開く
   await target.tap();
   const panel = page.getByRole('dialog');
+  await expectTaskShown(page, 'スマホで追加');
+  await panel.getByRole('button', { name: 'タスクを編集' }).tap();
   await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     'スマホで追加',
   );
@@ -38,6 +40,7 @@ test('＋ボタンで追加し、タップで開く詳細の小窓で編集で�
   // 狭い画面でも、項目は詳細の 1 列の中にそのまま並ぶ
   await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '進行中' });
   await panel.getByRole('button', { name: '保存', exact: true }).tap();
+  await panel.getByRole('button', { name: '閉じる', exact: true }).tap();
   await expect(panel).toBeHidden();
   await expect(column(page, '進行中')).toContainText('スマホで追加');
 });

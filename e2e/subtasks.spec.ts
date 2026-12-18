@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
-import { card, cardMenu, cards, openTask } from './taskBoard';
+import { card, cardMenu, cards, expectTaskShown, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -53,14 +53,15 @@ test('詳細パネルでサブタスクを追加し、完了にすると進み�
   await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     '旅行の準備',
   );
+  // 移動した先は、見るだけの表示で開く
   await ticket.dblclick();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '切符を買う',
-  );
+  await expectTaskShown(page, '切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '旅行の準備',
-  );
+  await expectTaskShown(page, '旅行の準備');
+  // 見るだけの表示でも、サブタスクの完了だけは切り替えられる（追加の欄は出さない）
+  await panel(page).getByRole('checkbox', { name: '「切符を買う」を完了にする' }).click();
+  await expect(panel(page)).toContainText('2/2');
+  await expect(panel(page).getByRole('textbox', { name: 'サブタスクを追加' })).toHaveCount(0);
 });
 
 test('ボードでは親のカードの中に並び、折りたたみはリロード後も残る', async ({ page }) => {
@@ -121,10 +122,9 @@ test('Enter を押さずに欄の外へ出ても、入力したサブタスク�
 test('詳細パネルのサブタスクは、矢印で移動でき、右クリックで削除できる', async ({ page }) => {
   const section = panel(page).getByRole('list', { name: 'サブタスク' });
   await section.getByRole('button', { name: '「切符を買う」へ移動' }).click();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '切符を買う',
-  );
+  await expectTaskShown(page, '切符を買う');
   await panel(page).getByRole('button', { name: '親タスク：旅行の準備' }).click();
+  await expectTaskShown(page, '旅行の準備');
 
   await section.getByText('宿を取る', { exact: true }).click({ button: 'right' });
   const menu = page.getByRole('menu', { name: '「宿を取る」の操作' });
@@ -146,9 +146,7 @@ test('詳細パネルのサブタスクは、矢印で移動でき、右クリ�
   await expect(section.getByText('宿を取る', { exact: true })).toHaveCount(0);
   await expect(panel(page)).toContainText('0/1');
   // 親は残っている
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '旅行の準備',
-  );
+  await expect(panel(page)).toHaveAccessibleName('旅行の準備');
 
   // パネルを開いている間、通知は読み上げの対象外になるので、閉じてから「元に戻す」を押す
   await page.keyboard.press('Escape');

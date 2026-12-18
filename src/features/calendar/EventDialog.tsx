@@ -4,6 +4,7 @@ import { Button } from '../../components/ui/Button';
 import { daysBetween, shiftDate } from './eventCopy';
 import { MultiDatePicker } from './MultiDatePicker';
 import { requestRemoveEvent } from './eventDelete';
+import { EventView } from './EventView';
 import { createId } from '../../lib/id';
 import { CaretDownIcon as CaretDown, PlusIcon as Plus } from '../../components/icons';
 import { isDomainError } from '../../domain/errors';
@@ -99,7 +100,9 @@ function valuesOf(event: CalendarEvent): FormValues {
 }
 
 /**
- * 予定を作る・変える小窓。繰り返しの予定は、全部の回をまとめて変える・消す
+ * 予定を作る・見る・変える小窓。繰り返しの予定は、全部の回をまとめて変える・消す。
+ * 既にある予定は、まず見るだけの表示で開き、右上の鉛筆で編集に切り替える（2026-12-18 の依頼）。
+ * 編集の「保存」「キャンセル」は、見るだけの表示に戻る
  */
 export function EventDialog() {
   const { target, serial } = useEventDialog();
@@ -135,11 +138,8 @@ export function EventDialog() {
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-40 bg-scrim" />
         <Dialog.Content aria-describedby={undefined} className={EDIT_DIALOG_CLASS}>
-          <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>
-            {editing ? '予定を編集' : '予定を作成'}
-          </Dialog.Title>
           {initial !== null && (
-            <EventForm key={serial} initial={initial} editing={editing ?? null} />
+            <EventDialogBody key={serial} initial={initial} editing={editing ?? null} />
           )}
         </Dialog.Content>
       </Dialog.Portal>
@@ -147,7 +147,71 @@ export function EventDialog() {
   );
 }
 
-function EventForm({ initial, editing }: { initial: FormValues; editing: CalendarEvent | null }) {
+function EventDialogBody({
+  initial,
+  editing,
+}: {
+  initial: FormValues;
+  editing: CalendarEvent | null;
+}) {
+  const repositories = useRepositories();
+  const events = useEvents();
+  // 既にある予定は見るだけの表示から（作るときは、すぐ入力できるように編集から）
+  const [mode, setMode] = useState<'view' | 'edit'>(editing ? 'view' : 'edit');
+  const close = () => {
+    eventDialogStore.getState().close();
+  };
+
+  if (editing && mode === 'view') {
+    return (
+      <EventView
+        event={editing}
+        onEdit={() => {
+          setMode('edit');
+        }}
+        onRemove={() => {
+          // 一緒に作った予定があれば、「この予定だけ／すべて」を選ぶ小窓を出す（消したらこの小窓も閉じる）
+          void requestRemoveEvent(
+            repositories.events,
+            editing,
+            events.status === 'ready' ? events.data : [editing],
+            close,
+          );
+        }}
+      />
+    );
+  }
+  return (
+    <>
+      <Dialog.Title className={EDIT_DIALOG_TITLE_CLASS}>
+        {editing ? '予定を編集' : '予定を作成'}
+      </Dialog.Title>
+      <EventForm
+        // 編集に切り替えるたび、いまの予定の中身から始める
+        initial={editing ? valuesOf(editing) : initial}
+        editing={editing}
+        onDone={
+          editing
+            ? () => {
+                setMode('view');
+              }
+            : close
+        }
+      />
+    </>
+  );
+}
+
+function EventForm({
+  initial,
+  editing,
+  onDone,
+}: {
+  initial: FormValues;
+  editing: CalendarEvent | null;
+  /** 保存・キャンセルのあと（編集なら見るだけの表示へ、作るときは閉じる） */
+  onDone: () => void;
+}) {
   const repositories = useRepositories();
   const events = useEvents();
   const [values, setValues] = useState(initial);
@@ -215,7 +279,7 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
           );
         }
       }
-      close();
+      onDone();
     } catch (caught: unknown) {
       setError(
         isDomainError(caught) ? caught.message : '保存できませんでした。もう一度お試しください',
@@ -554,9 +618,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
           </Button>
         )}
         <span className="flex-1" />
-        <Dialog.Close asChild>
-          <Button variant="ghost">キャンセル</Button>
-        </Dialog.Close>
+        <Button variant="ghost" onClick={onDone}>
+          キャンセル
+        </Button>
         <Button type="submit" variant="primary" disabled={saving}>
           保存
         </Button>

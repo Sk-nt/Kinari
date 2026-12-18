@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { card } from './taskBoard';
+import { card, editTask, expectTaskShown } from './taskBoard';
 
 /** マウスを使わずに、キーボードだけで主な操作ができるかを確かめる */
 
@@ -23,6 +23,8 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await target.focus();
   await page.keyboard.press('Enter');
   const panel = page.getByRole('dialog');
+  await expectTaskShown(page, 'キーボードのタスク');
+  await editTask(page);
   const title = panel.getByRole('textbox', { name: 'タイトル', exact: true });
   await expect(title).toHaveValue('キーボードのタスク');
   await panel.getByLabel('優先度', { exact: true }).focus();
@@ -34,16 +36,19 @@ test('キーボードだけで追加・詳細の編集・完了ができる', as
   await expect(panel).toBeHidden();
   await expect(target).toBeFocused();
 
-  // 完了：もう一度 Enter で開き、ステータスを完了にする
+  // 完了：もう一度 Enter で開き、鉛筆で編集に切り替えて、ステータスを完了にする
   await page.keyboard.press('Enter');
+  await editTask(page);
   await panel.getByLabel('ステータス', { exact: true }).focus();
   await panel.getByLabel('ステータス', { exact: true }).selectOption({ label: '完了' });
   await expect(
     panel.getByLabel('ステータス', { exact: true }).locator('option:checked'),
   ).toHaveText('完了');
-  // Ctrl＋Enter で保存して閉じると、完了にしたタスクは「すべてのタスク」から消えている
-  // （Esc は変更を捨てて閉じる）
+  // Ctrl＋Enter で保存すると見るだけの表示に戻り、Esc で閉じると、
+  // 完了にしたタスクは「すべてのタスク」から消えている（編集中の Esc は変更を捨てて閉じる）
   await page.keyboard.press('Control+Enter');
+  await expect(panel.getByRole('button', { name: 'タスクを編集' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(target).toHaveCount(0);
 });

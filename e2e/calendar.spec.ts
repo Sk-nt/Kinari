@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { editTask, expectTaskShown } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -50,7 +51,8 @@ async function addOnDay(page: Page, date: Date, title: string) {
 async function dueDateOf(page: Page, title: string): Promise<string> {
   await bar(page, title).click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(title);
+  await expectTaskShown(page, title);
+  await editTask(page);
   const value = await panel.getByLabel('期日', { exact: true }).inputValue();
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();

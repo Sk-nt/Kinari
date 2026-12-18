@@ -32,9 +32,7 @@ test('広い画面では右にクイックカレンダーが出て、今日の�
   const item = calendar.getByRole('button', { name: '09:30 朝会' });
   await expect(item).toBeVisible();
   await item.click();
-  await expect(
-    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
-  ).toHaveValue('朝会');
+  await expect(page.getByRole('dialog')).toHaveAccessibleName('朝会');
   await page.keyboard.press('Escape');
 
   await calendar.getByRole('button', { name: '次の週' }).click();
@@ -69,7 +67,6 @@ test('予定もタスクと一緒に出て、押すと予定の小窓が開く',
   const item = quickCalendar(page).getByRole('button', { name: /^08:15 歯医者\s*（予定）$/ });
   await expect(item).toBeVisible();
   await item.click();
-  await expect(
-    page.getByRole('dialog', { name: '予定を編集' }).getByRole('textbox', { name: 'タイトル' }),
-  ).toHaveValue('歯医者');
+  // 見るだけの表示で開く（小窓の名前は予定の名前）
+  await expect(page.getByRole('dialog', { name: '歯医者' })).toBeVisible();
 });

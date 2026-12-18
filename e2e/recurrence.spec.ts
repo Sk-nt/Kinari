@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
-import { card, cardMenu, openTask } from './taskBoard';
+import { card, cardMenu, closeTask, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -54,8 +54,7 @@ test('毎週の繰り返しを完了にすると、次回分ができ、取り�
   await expect(
     panel(page).getByRole('button', { name: `${WEEKDAYS[today.getDay()] ?? ''}曜日` }),
   ).toBeDisabled();
-  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
-  await expect(panel(page)).toBeHidden();
+  await closeTask(page);
   await expect(list(page).getByText(/繰り返し：毎週/)).toBeVisible();
 
   await cardMenu(page, '週次の振り返り', '完了にする');

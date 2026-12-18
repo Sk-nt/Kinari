@@ -7,8 +7,11 @@ import { useRepositories } from '../../../state/repositoriesContext';
 import { createNoteAndOpen } from '../../notes/noteActions';
 import { reportActionError } from '../taskActions';
 
-/** 詳細パネルの「関連ノート」：このタスクを紐づけたノートと、紐づけ・新規作成 */
-export function RelatedNotes({ task }: { task: Task }) {
+/**
+ * 詳細パネルの「関連ノート」：このタスクを紐づけたノートと、紐づけ・新規作成。
+ * readOnly（見るだけの表示。2026-12-18）では、紐づけたノートがあるときだけ一覧を出す
+ */
+export function RelatedNotes({ task, readOnly = false }: { task: Task; readOnly?: boolean }) {
   const notes = useNotes();
   const repositories = useRepositories();
   const navigate = useNavigate();
@@ -26,12 +29,15 @@ export function RelatedNotes({ task }: { task: Task }) {
       });
   }
 
+  if (readOnly && related.length === 0) return null;
+
   return (
     <section aria-labelledby="task-related-notes" className="space-y-2">
       <div className="flex items-center justify-between gap-2">
         <h2 id="task-related-notes" className="text-sm font-medium text-ink">
           関連ノート
         </h2>
+        {!readOnly && (
         <button
           type="button"
           onClick={() => {
@@ -42,6 +48,7 @@ export function RelatedNotes({ task }: { task: Task }) {
           <Plus aria-hidden="true" className="size-4" />
           ノートを作る
         </button>
+        )}
       </div>
       {related.length > 0 && (
         <ul aria-label="関連ノート" className="space-y-0.5">
@@ -58,7 +65,7 @@ export function RelatedNotes({ task }: { task: Task }) {
           ))}
         </ul>
       )}
-      {others.length > 0 && (
+      {!readOnly && others.length > 0 && (
         <select
           value=""
           aria-label="ノートを紐づける"

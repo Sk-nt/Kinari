@@ -55,6 +55,7 @@ import {
   Paperclip as LuPaperclip,
   PartyPopper as LuPartyPopper,
   Pencil as LuPencil,
+  PencilLine as LuPencilLine,
   Pin as LuPin,
   PinOff as LuPinOff,
   Plus as LuPlus,
@@ -182,6 +183,7 @@ export const PinIcon = /*#__PURE__*/ icon(LuPin, 'PinIcon');
 export const BellIcon = /*#__PURE__*/ icon(LuBell, 'BellIcon');
 export const PinOffIcon = /*#__PURE__*/ icon(LuPinOff, 'PinOffIcon');
 export const PencilSimpleIcon = /*#__PURE__*/ icon(LuPencil, 'PencilSimpleIcon');
+export const PencilLineIcon = /*#__PURE__*/ icon(LuPencilLine, 'PencilLineIcon');
 export const PlusIcon = /*#__PURE__*/ icon(LuPlus, 'PlusIcon');
 export const QuotesIcon = /*#__PURE__*/ icon(LuTextQuote, 'QuotesIcon');
 export const RepeatIcon = /*#__PURE__*/ icon(LuRepeat, 'RepeatIcon');

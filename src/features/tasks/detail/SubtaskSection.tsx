@@ -19,15 +19,20 @@ function displayTitle(task: Task): string {
   return task.title === '' ? '無題' : task.title;
 }
 
-/** 詳細パネルの「サブタスク」：親へのリンク、子の一覧と進み具合、追加欄 */
+/**
+ * 詳細パネルの「サブタスク」：親へのリンク、子の一覧と進み具合、追加欄。
+ * readOnly（見るだけの表示。2026-12-18）では追加欄を出さず、完了のチェックと移動だけができる
+ */
 export function SubtaskSection({
   task,
   allTasks,
   statuses,
+  readOnly = false,
 }: {
   task: Task;
   allTasks: readonly Task[];
   statuses: readonly StatusDef[];
+  readOnly?: boolean;
 }) {
   const repositories = useRepositories();
   const { openTask } = useTaskPanel();
@@ -85,12 +90,16 @@ export function SubtaskSection({
           <span className="truncate">{`親タスク：${displayTitle(parent)}`}</span>
         </button>
       )}
-      <div className="flex items-center gap-2">
-        <h2 id={headingId} className="text-sm font-medium text-ink">
-          サブタスク
-        </h2>
-        <ProgressBadge progress={children.length > 0 ? { done, total: children.length } : null} />
-      </div>
+      {!(readOnly && children.length === 0) && (
+        <div className="flex items-center gap-2">
+          <h2 id={headingId} className="text-sm font-medium text-ink">
+            サブタスク
+          </h2>
+          <ProgressBadge
+            progress={children.length > 0 ? { done, total: children.length } : null}
+          />
+        </div>
+      )}
       {children.length > 0 && (
         <ul aria-labelledby={headingId} className="divide-y divide-line/60 border-y border-line/60">
           {children.map((child) => {
@@ -151,6 +160,7 @@ export function SubtaskSection({
           })}
         </ul>
       )}
+      {!readOnly && (
       <form onSubmit={handleSubmit} className="flex items-center gap-1.5">
         <Plus aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
         <input
@@ -178,6 +188,7 @@ export function SubtaskSection({
           </button>
         )}
       </form>
+      )}
     </section>
   );
 }

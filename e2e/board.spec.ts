@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { editTask, expectTaskShown } from './taskBoard';
 
 test.use({ viewport: { width: 1400, height: 900 } });
 
@@ -150,18 +151,14 @@ test('カードをダブルクリックすると詳細が開き、閉じると�
   await page.waitForTimeout(300);
   await expect(panel).toBeHidden();
   await card(page, '詳しく見る').dblclick();
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '詳しく見る',
-  );
+  await expectTaskShown(page, '詳しく見る');
   await page.keyboard.press('Escape');
   await expect(panel).toBeHidden();
   await expect(card(page, '詳しく見る')).toBeFocused();
 
   // キーボードでは Enter で開く
   await page.keyboard.press('Enter');
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '詳しく見る',
-  );
+  await expectTaskShown(page, '詳しく見る');
 });
 
 test('つかんで動かしたときは詳細パネルを開かない', async ({ page }) => {
@@ -220,6 +217,7 @@ test('サブタスクは別のカードにならず、親のカードの中で�
 }) => {
   await addTask(page, '引っ越し');
   await card(page, '引っ越し').dblclick();
+  await editTask(page);
   const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
   await input.fill('見積もりを取る');
   await input.press('Enter');
@@ -250,6 +248,7 @@ test('ボードのサブタスクを右クリックすると、そのサブタ�
 }) => {
   await addTask(page, '大掃除');
   await card(page, '大掃除').dblclick();
+  await editTask(page);
   const input = page.getByRole('dialog').getByRole('textbox', { name: 'サブタスクを追加' });
   await input.fill('窓を拭く');
   await input.press('Enter');

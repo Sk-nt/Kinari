@@ -1,7 +1,22 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { card, column, openTask } from './taskBoard';
+import { card, closeTask, column, expectTaskShown, openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
+
+const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
+
+async function expectAccessible(page: Page, screen: string) {
+  const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+  const problems = results.violations.map(
+    (violation) =>
+      `${violation.id} ${violation.help} → ${violation.nodes
+        .slice(0, 3)
+        .map((node) => node.target.join(' '))
+        .join(' | ')}`,
+  );
+  expect(problems, `${screen}でアクセシビリティの問題が見つかりました`).toEqual([]);
+}
 
 async function addTask(page: Page, title: string) {
   await page.getByRole('heading', { level: 1 }).click();
@@ -34,7 +49,8 @@ test('カードをダブルクリックすると詳細が小窓で開き、URL �
   await expect(panel(page)).toBeHidden();
   await openPanel(page, '企画書を書く');
   await expect(page).toHaveURL(/[?&]task=/);
-  // 項目・メモ・サブタスクなどを 1 列にすべて並べる（開け閉めするパネルはない）
+  // 鉛筆で編集に切り替えると、
+項目・メモ・サブタスクなどを 1 列にすべて並べる（開け閉めするパネルはない）
   await expect(
     panel(page)
       .getByRole('region', { name: 'タスクの設定' })
@@ -43,10 +59,9 @@ test('カードをダブルクリックすると詳細が小窓で開き、URL �
   await expect(panel(page).getByRole('textbox', { name: 'メモ（Markdown）' })).toBeVisible();
   await expect(panel(page).getByRole('textbox', { name: 'サブタスクを追加' })).toBeAttached();
 
+  // リロードすると、見るだけの表示で開き直す
   await page.reload();
-  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
-    '企画書を書く',
-  );
+  await expectTaskShown(page, '企画書を書く');
 
   await page.keyboard.press('Escape');
   await expect(panel(page)).toBeHidden();
@@ -66,8 +81,7 @@ test('詳細でタイトル・ステータス・優先度・期日を変える�
 
   // 保存するまでボードは変わらない
   await expect(column(page, '進行中').locator('[data-task-card]')).toHaveCount(0);
-  await p.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(p).toBeHidden();
+  await closeTask(page);
 
   const moved = column(page, '進行中').locator('[data-task-card]');
   await expect(moved).toContainText('旅行の荷造り');
@@ -88,8 +102,7 @@ test('タグを作って付け外しでき、別のタスクでは候補とし�
   await tagInput.fill('仕事');
   await tagInput.press('Enter');
   await expect(panel(page).getByRole('button', { name: 'タグ「仕事」を外す' })).toBeVisible();
-  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
-  await expect(panel(page)).toBeHidden();
+  await closeTask(page);
 
   await openPanel(page, 'タスクB');
   await panel(page).getByRole('textbox', { name: 'タグを追加' }).fill('仕');
@@ -116,8 +129,7 @@ test('メモを Markdown で書くとプレビューで表示され、保存す�
   await expect(p.locator('.markdown script')).toHaveCount(0);
 
   // 保存して開き直しても残っている
-  await p.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(p).toBeHidden();
+  await closeTask(page);
   await openPanel(page, '会議の準備');
   await expect(panel(page).getByRole('heading', { name: '議題' })).toBeVisible();
 });
@@ -145,12 +157,41 @@ test('帯の色は最初は自動で、詳細で選び直せる', async ({ page 
   await expect(colors.getByRole('radio', { name: '自動' })).toBeChecked();
   await colors.getByRole('radio', { name: 'ブルー' }).click();
   await expect(colors.getByRole('radio', { name: 'ブルー' })).toBeChecked();
-  await panel(page).getByRole('button', { name: '保存', exact: true }).click();
-  await expect(panel(page)).toBeHidden();
+  await closeTask(page);
 
   await page.reload();
   await openPanel(page, '色のタスク');
   await expect(
     panel(page).getByRole('radiogroup', { name: '色' }).getByRole('radio', { name: 'ブルー' }),
   ).toBeChecked();
+});
+
+test('詳細は見るだけの表示で開き、入っている項目だけを出して、メモの URL は押せるリンクになる', async ({
+  page,
+}) => {
+  await addTask(page, '申し込み');
+  const p = await openTask(page, '申し込み');
+  await p.getByLabel('優先度', { exact: true }).selectOption({ label: '高' });
+  await p.getByRole('textbox', { name: 'メモ（Markdown）' }).fill('受付は https://example.com/form から');
+  await closeTask(page);
+
+  await card(page, '申し込み').dblclick();
+  await expectTaskShown(page, '申し込み');
+  const details = panel(page).getByRole('region', { name: 'タスクの内容' });
+  await expect(details).toContainText('優先度');
+  await expect(details).toContainText('高');
+  // 入れていない期日・タグは出さない。入力欄もない
+  await expect(details).not.toContainText('期日');
+  await expect(details).not.toContainText('タグ');
+  await expect(panel(page).getByRole('textbox')).toHaveCount(0);
+  const link = panel(page).getByRole('link', { name: 'https://example.com/form' });
+  await expect(link).toHaveAttribute('href', 'https://example.com/form');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expectAccessible(page, 'タスクの詳細（見るだけ）');
+
+  // 鉛筆で編集に切り替え、キャンセルすると見るだけの表示に戻る
+  await panel(page).getByRole('button', { name: 'タスクを編集' }).click();
+  await expect(panel(page).getByRole('textbox', { name: 'タイトル', exact: true })).toBeFocused();
+  await panel(page).getByRole('button', { name: 'キャンセル' }).click();
+  await expectTaskShown(page, '申し込み');
 });

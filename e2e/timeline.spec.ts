@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
+import { editTask, expectTaskShown } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
@@ -52,7 +53,8 @@ async function datesOf(page: Page, title: string) {
     .getByRole('button', { name: new RegExp(`^${title}`) })
     .click();
   const panel = page.getByRole('dialog');
-  await expect(panel.getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(title);
+  await expectTaskShown(page, title);
+  await editTask(page);
   const dates = {
     start: await panel.getByLabel('開始日', { exact: true }).inputValue(),
     due: await panel.getByLabel('期日', { exact: true }).inputValue(),
@@ -147,9 +149,7 @@ test('1 日は時間ごとに縦に並び、時刻のないタスクは「終日
   await expect(region.getByText('終日')).toBeVisible();
   await expect(region.getByText('12:00')).toBeAttached();
   await region.getByRole('button', { name: '見積もり' }).click();
-  await expect(
-    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
-  ).toHaveValue('見積もり');
+  await expectTaskShown(page, '見積もり');
 });
 
 test('日表示では短い時刻付きタスクにもタスク名が表示される', async ({ page }) => {
@@ -157,12 +157,11 @@ test('日表示では短い時刻付きタスクにもタスク名が表示さ�
   const region = timeline(page);
   await region.getByRole('button', { name: '見積もり' }).click();
 
-  const panel = page.getByRole('dialog');
+  const panel = await editTask(page);
   await panel.getByLabel('開始日', { exact: true }).fill(iso(0));
   await panel.getByLabel('開始日の時刻').fill('09:00');
   await panel.getByLabel('期日の時刻').fill('09:30');
-  await panel.getByRole('button', { name: '保存', exact: true }).click();
-  await expect(panel).toBeHidden();
+  await closeTask(page);
 
   const task = region.getByRole('list', { name: '時刻のあるタスク' }).getByRole('button', {
     name: /見積もり/,
@@ -197,9 +196,7 @@ test('日付のないタスクは行に件数が出て、押すと一覧から�
     .getByRole('button', { name: /日付なし\s*1\s*件/ })
     .click();
   await page.getByRole('button', { name: '日付なしの用事' }).click();
-  await expect(
-    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
-  ).toHaveValue('日付なしの用事');
+  await expectTaskShown(page, '日付なしの用事');
 });
 
 test('Alt＋矢印キーで帯を動かすと、日付とプロジェクトが変わる', async ({ page }) => {

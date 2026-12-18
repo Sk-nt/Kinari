@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { card, closeTask, openTask } from './taskBoard';
+import { card, closeTask, expectTaskShown, openTask } from './taskBoard';
 import { menu } from './menu';
 
 test.use({ viewport: { width: 1280, height: 800 } });
@@ -93,8 +93,6 @@ test('右クリックで詳細を開ける', async ({ page }) => {
     .getByRole('menu', { name: '「右クリックのタスク」の操作' })
     .getByRole('menuitem', { name: '詳細を開く' })
     .click();
-  await expect(
-    page.getByRole('dialog').getByRole('textbox', { name: 'タイトル', exact: true }),
-  ).toHaveValue('右クリックのタスク');
+  await expectTaskShown(page, '右クリックのタスク');
   await page.keyboard.press('Escape');
 });

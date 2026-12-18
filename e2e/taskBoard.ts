@@ -32,18 +32,38 @@ export function detail(page: Page) {
   return page.getByRole('dialog');
 }
 
-/** カードをダブルクリックして詳細を開く */
+/** 詳細が見るだけの表示で開いていることを確かめる（小窓の名前はタスクの名前） */
+export async function expectTaskShown(page: Page, title: string) {
+  await expect(detail(page)).toHaveAccessibleName(title);
+  await expect(detail(page).getByRole('button', { name: 'タスクを編集' })).toBeVisible();
+}
+
+/** 見るだけの表示の右上の鉛筆を押して、編集に切り替える */
+export async function editTask(page: Page) {
+  await detail(page).getByRole('button', { name: 'タスクを編集' }).click();
+  await expect(detail(page).getByRole('textbox', { name: 'タイトル', exact: true })).toBeVisible();
+  return detail(page);
+}
+
+/** カードをダブルクリックして詳細を開き、編集に切り替える */
 export async function openTask(page: Page, title: string) {
   await card(page, title).dblclick();
+  await expectTaskShown(page, title);
+  await editTask(page);
   await expect(detail(page).getByRole('textbox', { name: 'タイトル', exact: true })).toHaveValue(
     title,
   );
   return detail(page);
 }
 
-/** 詳細の小窓で「保存」を押して閉じる（小窓の中の変更は保存するまで反映されない） */
+/**
+ * 詳細の小窓で「保存」を押し（見るだけの表示に戻る）、右上の × で閉じる
+ * （小窓の中の変更は保存するまで反映されない）
+ */
 export async function closeTask(page: Page) {
   await detail(page).getByRole('button', { name: '保存', exact: true }).click();
+  await expect(detail(page).getByRole('button', { name: 'タスクを編集' })).toBeVisible();
+  await detail(page).getByRole('button', { name: '閉じる', exact: true }).click();
   await expect(detail(page)).toBeHidden();
 }
 

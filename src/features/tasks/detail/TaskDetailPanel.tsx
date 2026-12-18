@@ -19,13 +19,13 @@ import { MarkdownField } from './MarkdownField';
 import { RelatedNotes } from './RelatedNotes';
 import { SubtaskSection } from './SubtaskSection';
 import { TaskProperties } from './TaskProperties';
+import { TaskView } from './TaskView';
 
 /**
- * タスクの詳細（小窓。予定の小窓と同じ形、2026-12-17 の依頼）。見出し「タスクを編集」の下に、
- * タイトル・項目・メモを下書きとして編集し、下に固定した「保存」でまとめて保存する（「キャンセル」で捨てる）。
- * サブタスクと関連ノートは別のものなので、その場で保存する
+ * タスクの詳細（小窓。予定の小窓と同じ形、2026-12-17 の依頼）。まず見るだけの表示で開き、
+ * 右上の鉛筆で編集に切り替える（2026-12-18 の依頼）。編集の「保存」「キャンセル」は、見るだけの表示に戻る
  */
-function TaskDetail({
+function TaskDetailBody({
   task,
   allTasks,
   statuses,
@@ -38,6 +38,64 @@ function TaskDetail({
   statuses: readonly StatusDef[];
   tags: readonly Tag[];
   onClose: () => void;
+  onDirtyChange: (dirty: boolean) => void;
+}) {
+  const repositories = useRepositories();
+  const [mode, setMode] = useState<'view' | 'edit'>('view');
+  if (mode === 'view') {
+    return (
+      <TaskView
+        task={task}
+        allTasks={allTasks}
+        statuses={statuses}
+        tags={tags}
+        onEdit={() => {
+          setMode('edit');
+        }}
+        onRemove={() => {
+          onClose();
+          void deleteTaskWithUndo(repositories, task);
+        }}
+      />
+    );
+  }
+  return (
+    <TaskDetail
+      task={task}
+      allTasks={allTasks}
+      statuses={statuses}
+      tags={tags}
+      onClose={onClose}
+      onDone={() => {
+        onDirtyChange(false);
+        setMode('view');
+      }}
+      onDirtyChange={onDirtyChange}
+    />
+  );
+}
+
+/**
+ * タスクの編集。見出し「タスクを編集」の下に、タイトル・項目・メモを下書きとして編集し、
+ * 下に固定した「保存」でまとめて保存する（「キャンセル」で捨てる）。
+ * サブタスクと関連ノートは別のものなので、その場で保存する
+ */
+function TaskDetail({
+  task,
+  allTasks,
+  statuses,
+  tags,
+  onClose,
+  onDone,
+  onDirtyChange,
+}: {
+  task: Task;
+  allTasks: readonly Task[];
+  statuses: readonly StatusDef[];
+  tags: readonly Tag[];
+  onClose: () => void;
+  /** 保存・キャンセルのあと（見るだけの表示へ戻る） */
+  onDone: () => void;
   onDirtyChange: (dirty: boolean) => void;
 }) {
   const repositories = useRepositories();
@@ -64,8 +122,7 @@ function TaskDetail({
     }
     const full: TaskPatch = titleChanged ? { ...patch, title: nextTitle } : patch;
     if (Object.keys(full).length > 0) saveTaskPatch(repositories, task.id, full);
-    onDirtyChange(false);
-    onClose();
+    onDone();
   }
 
   return (
@@ -86,6 +143,8 @@ function TaskDetail({
           value={title}
           aria-label="タイトル"
           placeholder="無題"
+          // 鉛筆で編集に切り替えたら、すぐ入力できるように
+          autoFocus
           onChange={(event) => {
             setTitle(event.target.value);
             setError(null);
@@ -129,9 +188,9 @@ function TaskDetail({
           削除
         </Button>
         <span className="flex-1" />
-        <Dialog.Close asChild>
-          <Button variant="ghost">キャンセル</Button>
-        </Dialog.Close>
+        <Button variant="ghost" onClick={onDone}>
+          キャンセル
+        </Button>
         <Button variant="primary" onClick={save}>
           保存
         </Button>
@@ -196,9 +255,9 @@ function TaskDetailContent({
     );
   }
 
-  // タスクが切り替わったら下書きを作り直す
+  // タスクが切り替わったら、見るだけの表示から作り直す
   return (
-    <TaskDetail
+    <TaskDetailBody
       key={task.id}
       task={task}
       allTasks={tasks.data}
@@ -232,7 +291,7 @@ export function TaskDetailPanel() {
           ref={contentRef}
           aria-describedby={undefined}
           // 開いたらタイトルの欄の末尾にカーソルを置く（Radix の既定は欄の文字を全部選ぶため、
-          // ダブルクリックで開いたときに文字が選ばれて見える）
+          // ダブルクリックで開いたときに文字が選ばれて見える）。見るだけの表示では小窓そのものへ
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             const content = contentRef.current;
