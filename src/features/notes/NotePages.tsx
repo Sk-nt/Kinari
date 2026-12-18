@@ -120,9 +120,8 @@ export function NotePages({
   function pastePages() {
     const clip = pageClipboard;
     if (clip === null) return;
-    const sources = clip.ids
-      .map((id) => notes.find((note) => note.id === id))
-      .filter((note): note is Note => note?.parentId != null);
+    // コピー・切り取りしたページのうち、まだあるもの（ページでないものは除く）
+    const sources = notes.filter((note) => note.parentId != null && clip.ids.includes(note.id));
     if (sources.length === 0) return;
     const count = `${String(sources.length)} 件のページ`;
     if (clip.mode === 'cut') {
