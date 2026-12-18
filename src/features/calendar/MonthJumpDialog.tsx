@@ -116,7 +116,7 @@ export function MonthJumpDialog({
               }}
             />
           ) : (
-            <ul aria-label={`${String(year)}年の月`} className="grid grid-cols-4 gap-2">
+            <ul aria-label={`${String(year)}年の月`} className="grid h-34 grid-cols-4 gap-2">
               {MONTHS.map((month) => {
                 const shown = year === shownYear && month === shownMonth;
                 const current = year === thisYear && month === thisMonth;
@@ -174,7 +174,8 @@ function YearList({
     <ul
       id={id}
       aria-label="年"
-      className="max-h-60 overflow-y-auto rounded-md py-1 ring-1 ring-line"
+      // 月のボタンと同じ高さにして、年の一覧を出しても小窓の大きさを変えない（2026-12-18 の依頼）
+      className="h-34 overflow-y-auto rounded-md py-1 ring-1 ring-line"
     >
       {years.map((value) => (
         <li key={value}>

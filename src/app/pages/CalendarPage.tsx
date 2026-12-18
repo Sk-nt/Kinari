@@ -176,10 +176,20 @@ export function CalendarPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h1 className="sr-only">カレンダー</h1>
         {/* 「2026年12月」‹ 今日 › の順に並べ、月の表示だけ右に年と月を選ぶボタン（2026-12-18 の依頼） */}
-        {/* 期間の文字の幅を決めておき、右の ‹ 今日 › が文字の長さで動かないようにする（2026-12-18 の依頼） */}
+        {/* 期間の文字の幅を表示ごとに決めておき、すぐ右の ‹ 今日 › が文字の長さで動かないようにする
+            （2026-12-18 の依頼。幅は、その表示でいちばん長い文字が入るぎりぎり） */}
         <p
           aria-live="polite"
-          className="w-full shrink-0 truncate text-lg font-semibold text-ink tabular-nums sm:w-96"
+          className={cx(
+            'w-full shrink-0 truncate text-lg font-semibold text-ink tabular-nums',
+            view === 'schedule'
+              ? 'sm:w-auto'
+              : mode === 'month'
+                ? 'sm:w-32'
+                : mode === 'day'
+                  ? 'sm:w-48'
+                  : 'sm:w-80',
+          )}
         >
           {view === 'schedule' ? 'スケジュール' : periodTitle(mode, anchor)}
         </p>
