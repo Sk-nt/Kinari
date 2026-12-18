@@ -369,7 +369,7 @@ export function NoteBoard({
           removing.length === 1 && removing[0]
             ? `ノート「${noteTitle(removing[0])}」`
             : `${String(removing.length)} 件のノート`;
-        showUndoToast(`${name}を削除しました`, async () => {
+        showUndoToast(`${name}をゴミ箱に移しました`, async () => {
           await repositories.notes.restore(removed);
           selectIds(removing.map((note) => note.id));
         });
@@ -967,14 +967,14 @@ export function NoteBoard({
         open={deletingSelection}
         onOpenChange={setDeletingSelection}
         title={`選んだ ${String(selectedNotes.length)} 件のノートを削除`}
-        description="ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        description="ノートと、その中のページ・写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。"
         confirmLabel="削除する"
         danger
         onConfirm={async () => {
           const removing = selectedNotes;
           await Promise.all(removing.map((note) => repositories.notes.remove(note.id)));
           selectIds([]);
-          showToast({ message: `${String(removing.length)} 件のノートを削除しました` });
+          showToast({ message: `${String(removing.length)} 件のノートをゴミ箱に移しました` });
         }}
       />
       <FolderActionDialogs
@@ -1005,13 +1005,13 @@ export function NoteBoard({
           if (!isOpen) setDeletingNote(null);
         }}
         title={`ノート「${deletingNote ? noteTitle(deletingNote) : ''}」を削除`}
-        description="ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。"
+        description="ノートと、その中のページ・写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。"
         confirmLabel="削除する"
         danger
         onConfirm={async () => {
           if (deletingNote === null) return;
           await repositories.notes.remove(deletingNote.id);
-          showToast({ message: `ノート「${noteTitle(deletingNote)}」を削除しました` });
+          showToast({ message: `ノート「${noteTitle(deletingNote)}」をゴミ箱に移しました` });
         }}
       />
     </DndContext>

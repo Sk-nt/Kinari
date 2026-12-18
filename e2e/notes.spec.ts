@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { menu } from './menu';
+import { menu, openSettings } from './menu';
 import { openTask } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' });
@@ -372,7 +372,7 @@ test('ノートを複数選んで、まとめてフォルダへ移したり消�
   await bar.getByRole('button', { name: '削除' }).click();
   const confirm = page.getByRole('alertdialog', { name: '選んだ 2 件のノートを削除' });
   await confirm.getByRole('button', { name: '削除する' }).click();
-  await expect(page.getByText('2 件のノートを削除しました')).toBeVisible();
+  await expect(page.getByText('2 件のノートをゴミ箱に移しました')).toBeVisible();
   await expect(list.getByRole('link')).toHaveCount(1);
   await expect(card('三つ目')).toBeVisible();
 
@@ -616,4 +616,49 @@ test('ページは本文の下の ‹ › で移れ、右のパネルの右ク�
   await expect(titleBox).toHaveValue('議事録');
   await expect(pager.getByText('1 / 2')).toBeVisible();
   await expectAccessible(page, 'ページの移動のあるノート');
+});
+
+test('消したノートはゴミ箱に入り、ページごと元に戻せる', async ({ page }) => {
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'ノート', exact: true })
+    .click();
+  await page.getByRole('button', { name: '新しいノート' }).first().click();
+  const titleBox = page.getByRole('textbox', { name: 'ノートのタイトル' });
+  await expect(titleBox).toBeFocused();
+  await page.keyboard.type('買い物');
+  await page.keyboard.press('Enter');
+  const settings = page.getByRole('complementary', { name: 'ノートの設定' });
+  await settings.getByRole('region', { name: 'ページ' }).getByRole('button', { name: 'ページを追加' }).click();
+  await expect(titleBox).toBeFocused();
+  await page.keyboard.type('食材');
+  await page.keyboard.press('Enter');
+  await settings
+    .getByRole('region', { name: 'ページ' })
+    .getByRole('link', { name: /^買い物/ })
+    .click();
+  await expect(titleBox).toHaveValue('買い物');
+
+  await settings.getByRole('button', { name: 'このノートを削除' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'ノート「買い物」を削除' });
+  await expect(confirm).toContainText('ゴミ箱に移します');
+  await confirm.getByRole('button', { name: '削除する' }).click();
+  await expect(page.getByText('ノート「買い物」をゴミ箱に移しました')).toBeVisible();
+
+  await openSettings(page, 'ゴミ箱');
+  const trash = page.getByRole('list', { name: 'ゴミ箱のノート' });
+  await expect(trash).toContainText('買い物');
+  await expect(trash).toContainText('ページ 1 件を含む');
+  await expect(trash).toContainText('あと 30 日で完全に削除');
+  await expectAccessible(page, 'ノートの入ったゴミ箱');
+  await page.getByRole('button', { name: '「買い物」を元に戻す' }).click();
+  await expect(page.getByText('ゴミ箱は空です')).toBeVisible();
+
+  // 一覧に戻り、ページも戻っている
+  await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
+  await page.getByRole('main').getByRole('link', { name: /^買い物/ }).dblclick();
+  await expect(titleBox).toHaveValue('買い物');
+  await expect(
+    settings.getByRole('region', { name: 'ページ' }).getByRole('link', { name: /^食材/ }),
+  ).toBeVisible();
 });

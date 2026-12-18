@@ -649,19 +649,54 @@ describe('ノートのページと写真・PDF', () => {
     expect(snapshot.localNoteFiles).toHaveLength(1);
   });
 
-  it('ノートを消すと、ページと写真・PDF も消え、元に戻すと全部戻る', async () => {
+  it('ノートを消すとページと一緒にゴミ箱に入り、すぐの「元に戻す」で戻る', async () => {
     const root = await repos.notes.create({ title: '旅行' });
     const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
     const file = await repos.noteFiles.add(page.id, photo, false);
     const removed = await repos.notes.remove(root.id);
     expect(removed.notes.map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
-    expect(removed.files.map((f) => f.id)).toEqual([file.id]);
     expect(await repos.notes.list()).toEqual([]);
-    expect(await repos.noteFiles.get(file.id)).toBeUndefined();
+    expect(await repos.notes.get(root.id)).toBeUndefined();
+    expect((await repos.notes.listDeleted()).map((n) => n.id).sort()).toEqual(
+      [root.id, page.id].sort(),
+    );
+    // 写真・PDF は、完全に削除するまで残る
+    expect((await repos.noteFiles.get(file.id))?.file.id).toBe(file.id);
 
     await repos.notes.restore(removed);
     expect((await repos.notes.list()).map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
-    expect((await repos.noteFiles.get(file.id))?.file.id).toBe(file.id);
+    expect(await repos.notes.listDeleted()).toEqual([]);
+  });
+
+  it('ゴミ箱から戻すと、一緒に入ったページも戻る。完全に削除すると写真・PDF も消える', async () => {
+    const root = await repos.notes.create({ title: '旅行' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
+    const file = await repos.noteFiles.add(page.id, photo, false);
+    await repos.notes.remove(root.id);
+    await repos.notes.restoreDeleted([root.id]);
+    expect((await repos.notes.list()).map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
+
+    await repos.notes.remove(root.id);
+    expect(await repos.notes.purge([root.id])).toBe(2);
+    expect(await repos.notes.listDeleted()).toEqual([]);
+    expect(await repos.noteFiles.get(file.id)).toBeUndefined();
+  });
+
+  it('ページだけを戻すと、ゴミ箱にある親のノートも戻る', async () => {
+    const root = await repos.notes.create({ title: '旅行' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
+    await repos.notes.remove(page.id);
+    await repos.notes.remove(root.id);
+    await repos.notes.restoreDeleted([page.id]);
+    expect((await repos.notes.list()).map((n) => n.id).sort()).toEqual([root.id, page.id].sort());
+  });
+
+  it('30 日より前にゴミ箱に入れたノートは、整理で完全に削除する', async () => {
+    const note = await repos.notes.create({ title: '古いメモ' });
+    await repos.notes.remove(note.id);
+    expect(await repos.notes.purgeDeleted(new Date(clock - 60_000))).toBe(0);
+    expect(await repos.notes.purgeDeleted(new Date(clock + DAY))).toBe(1);
+    expect(await repos.notes.listDeleted()).toEqual([]);
   });
 
   it('ページだけを消すと、親のノートは残る', async () => {

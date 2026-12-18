@@ -146,6 +146,11 @@ export interface Note {
   parentId?: ID | null;
   /** ピン留め（2026-12-17 に追加）。true なら一覧の先頭に出す。ないものは false と同じ */
   pinned?: boolean;
+  /**
+   * ゴミ箱に入れた日時（2026-12-18 に追加）。ないか null なら、ふつうのノート。
+   * ゴミ箱のノートは一覧・検索・関連ノートに出さず、30 日たつと完全に削除する
+   */
+  deletedAt?: Timestamp | null;
 }
 
 /**

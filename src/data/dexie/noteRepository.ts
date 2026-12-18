@@ -15,14 +15,40 @@ function uniqueIds(ids: readonly string[]): string[] {
 
 export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRepository {
   async function list(): Promise<Note[]> {
-    return sortNotes(await db.notes.toArray());
+    return sortNotes((await db.notes.toArray()).filter((note) => note.deletedAt == null));
+  }
+
+  async function listDeleted(): Promise<Note[]> {
+    return (await db.notes.toArray())
+      .filter((note) => note.deletedAt != null)
+      .sort((a, b) => (b.deletedAt ?? '').localeCompare(a.deletedAt ?? ''));
+  }
+
+  /** ノートを、ページ・写真・PDF ごと消す（トランザクションの中で呼ぶ） */
+  async function hardDelete(ids: readonly string[]): Promise<number> {
+    const all = await db.notes.toArray();
+    const targets = new Set<string>();
+    for (const id of ids) {
+      if (!all.some((note) => note.id === id)) continue;
+      targets.add(id);
+      for (const page of all) if (page.parentId === id) targets.add(page.id);
+    }
+    const list = [...targets];
+    const files = await db.noteFiles.where('noteId').anyOf(list).primaryKeys();
+    const localFiles = await db.localNoteFiles.where('noteId').anyOf(list).primaryKeys();
+    await db.noteFiles.bulkDelete(files);
+    await db.localNoteFiles.bulkDelete(localFiles);
+    await db.notes.bulkDelete(list);
+    return list.length;
   }
 
   return {
     list,
+    listDeleted,
 
-    get(id) {
-      return db.notes.get(id);
+    async get(id) {
+      const note = await db.notes.get(id);
+      return note?.deletedAt == null ? note : undefined;
     },
 
     async create(input) {
@@ -62,19 +88,18 @@ export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRe
     },
 
     remove(id) {
-      return db.transaction('rw', db.notes, db.noteFiles, db.localNoteFiles, async () => {
+      return db.transaction('rw', db.notes, async () => {
         const note = await db.notes.get(id);
-        if (!note) return { notes: [], files: [], localFiles: [] };
-        // ふつうのノートなら、その中のページもまとめて消す
-        const pages = await db.notes.filter((other) => other.parentId === id).toArray();
+        if (!note || note.deletedAt != null) return { notes: [], files: [], localFiles: [] };
+        // ふつうのノートなら、その中のページもまとめてゴミ箱に入れる（同じ日時の印で、一緒に戻せる）
+        const pages = await db.notes
+          .filter((other) => other.parentId === id && other.deletedAt == null)
+          .toArray();
         const notes = [note, ...pages];
-        const ids = notes.map((n) => n.id);
-        const files = await db.noteFiles.where('noteId').anyOf(ids).toArray();
-        const localFiles = await db.localNoteFiles.where('noteId').anyOf(ids).toArray();
-        await db.noteFiles.bulkDelete(files.map((file) => file.id));
-        await db.localNoteFiles.bulkDelete(localFiles.map((file) => file.id));
-        await db.notes.bulkDelete(ids);
-        return { notes, files, localFiles };
+        const deletedAt = timestamp(deps);
+        await db.notes.bulkPut(notes.map((n) => ({ ...n, deletedAt })));
+        // 写真・PDF はノートと一緒に残るので、戻すときに入れ直すものはない
+        return { notes, files: [], localFiles: [] };
       });
     },
 
@@ -88,6 +113,52 @@ export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRe
 
     subscribe(listener, onError) {
       return subscribeQuery(list, listener, onError);
+    },
+
+    subscribeDeleted(listener, onError) {
+      return subscribeQuery(listDeleted, listener, onError);
+    },
+
+    restoreDeleted(ids) {
+      return db.transaction('rw', db.notes, async () => {
+        const all = await db.notes.toArray();
+        const byId = new Map(all.map((note) => [note.id, note]));
+        const restoring = new Set<string>();
+        for (const id of ids) {
+          const note = byId.get(id);
+          if (note?.deletedAt == null) continue;
+          restoring.add(note.id);
+          // 一緒にゴミ箱に入ったページ（同じ日時）も戻す
+          for (const page of all) {
+            if (page.parentId === note.id && page.deletedAt === note.deletedAt) {
+              restoring.add(page.id);
+            }
+          }
+          // ページだけを戻すとき、親のノートがゴミ箱にあれば親も戻す（ページは親の中にしか出ない）
+          const parent = note.parentId == null ? undefined : byId.get(note.parentId);
+          if (parent?.deletedAt != null) restoring.add(parent.id);
+        }
+        await db.notes.where('id').anyOf([...restoring]).modify({ deletedAt: null });
+      });
+    },
+
+    purge(ids) {
+      return db.transaction('rw', db.notes, db.noteFiles, db.localNoteFiles, async () => {
+        const deleted = (await db.notes.bulkGet([...ids])).filter(
+          (note) => note?.deletedAt != null,
+        );
+        return hardDelete(deleted.map((note) => note?.id ?? ''));
+      });
+    },
+
+    purgeDeleted(deletedBefore) {
+      return db.transaction('rw', db.notes, db.noteFiles, db.localNoteFiles, async () => {
+        const cutoff = deletedBefore.toISOString();
+        const old = (await db.notes.toArray()).filter(
+          (note) => note.deletedAt != null && note.deletedAt < cutoff,
+        );
+        return hardDelete(old.map((note) => note.id));
+      });
     },
   };
 }

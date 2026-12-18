@@ -113,6 +113,12 @@ export function useNotes(): LiveState<Note[]> {
   return useSharedLiveData(notes, 'all', (l, e) => notes.subscribe(l, e));
 }
 
+/** ゴミ箱のノート（ページも。入れた日時が新しい順。2026-12-18） */
+export function useDeletedNotes(): LiveState<Note[]> {
+  const { notes } = useRepositories();
+  return useSharedLiveData(notes, 'deleted', (l, e) => notes.subscribeDeleted(l, e));
+}
+
 /** カレンダーのリスト（先頭はメイン） */
 export function useCalendarLists(): LiveState<CalendarList[]> {
   const { calendarLists } = useRepositories();

@@ -402,15 +402,15 @@ function NoteEditor({
         title={parent ? `ページ「${noteTitle(note)}」を削除` : `ノート「${noteTitle(note)}」を削除`}
         description={
           parent
-            ? 'ページと、その中の写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
-            : 'ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
+            ? 'ページと、その中の写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。'
+            : 'ノートと、その中のページ・写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。'
         }
         confirmLabel="削除する"
         danger
         onConfirm={async () => {
           await repositories.notes.remove(note.id);
           showToast({
-            message: `${parent ? 'ページ' : 'ノート'}「${noteTitle(note)}」を削除しました`,
+            message: `${parent ? 'ページ' : 'ノート'}「${noteTitle(note)}」をゴミ箱に移しました`,
           });
           // ページなら親のノートへ、ふつうのノートなら入っていたフォルダへ戻る
           if (parent) void navigate(`/notes/${parent.id}`);

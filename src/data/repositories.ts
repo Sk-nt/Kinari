@@ -141,11 +141,23 @@ export interface NoteRepository {
   get(id: ID): Promise<Note | undefined>;
   create(input: NoteInput): Promise<Note>;
   update(id: ID, patch: NotePatch): Promise<Note>;
-  /** ノートと、その中のページ・写真・PDF をまとめて消す。戻すための中身を返す */
+  /**
+   * ノートと、その中のページをゴミ箱に入れる（2026-12-18 から。写真・PDF は残し、完全に削除するときに消す）。
+   * すぐの「元に戻す」のための、入れる前の中身を返す
+   */
   remove(id: ID): Promise<RemovedNotes>;
   /** 消したノートを、そのままの中身（ID・日時も）で戻す（「元に戻す」） */
   restore(removed: RemovedNotes): Promise<void>;
   subscribe(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
+  /** ゴミ箱のノート（ページも。入れた日時が新しい順） */
+  listDeleted(): Promise<Note[]>;
+  subscribeDeleted(listener: Listener<Note[]>, onError?: ErrorListener): Unsubscribe;
+  /** ゴミ箱から戻す。一緒にゴミ箱に入ったページと、ゴミ箱にある親のノートも戻す */
+  restoreDeleted(ids: readonly ID[]): Promise<void>;
+  /** ゴミ箱のノートを、ページ・写真・PDF ごと完全に削除する。消したノートの数を返す */
+  purge(ids: readonly ID[]): Promise<number>;
+  /** この日時より前にゴミ箱に入れたノートを完全に削除する（起動のたび） */
+  purgeDeleted(deletedBefore: Date): Promise<number>;
 }
 
 /** 消したノート（ページを含む）と、その写真・PDF */

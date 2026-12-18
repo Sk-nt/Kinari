@@ -119,7 +119,7 @@ test('ゴミ箱から元に戻せ、完全に削除もできる', async ({ page 
   await expect(page.getByText('タスクはまだありません')).toBeVisible();
 
   await openSettings(page, 'ゴミ箱');
-  const trash = page.getByRole('list', { name: 'ゴミ箱' });
+  const trash = page.getByRole('list', { name: 'ゴミ箱のタスク' });
   await expect(trash).toContainText('消すタスク');
   await expect(trash).toContainText('あと 30 日で完全に削除');
   await page.getByRole('button', { name: '「消すタスク」を元に戻す' }).click();

@@ -18,6 +18,8 @@ async function bootstrap(): Promise<AppServices> {
   // 30 日を過ぎたゴミ箱のタスクを完全に削除する。失敗してもアプリは使えるので、記録だけ残す
   try {
     await repositories.tasks.purgeDeleted(trashPurgeCutoff(new Date()));
+    // ゴミ箱のノートも、30 日たったものを完全に削除する（2026-12-18）
+    await repositories.notes.purgeDeleted(trashPurgeCutoff(new Date()));
   } catch (error: unknown) {
     console.error('ゴミ箱の整理に失敗しました', error);
   }

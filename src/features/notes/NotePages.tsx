@@ -168,8 +168,8 @@ export function NotePages({
         }
         description={
           deletingRoot
-            ? 'ノートと、その中のページ・写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
-            : 'ページと、その中の写真・PDF を削除します。紐づけたタスクは残ります。この操作は元に戻せません。'
+            ? 'ノートと、その中のページ・写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。'
+            : 'ページと、その中の写真・PDF をゴミ箱に移します。30 日間は設定の「ゴミ箱」から元に戻せます。紐づけたタスクは残ります。'
         }
         confirmLabel="削除する"
         danger
@@ -178,7 +178,7 @@ export function NotePages({
           const target = deleting;
           await repositories.notes.remove(target.id);
           showToast({
-            message: `${deletingRoot ? 'ノート' : 'ページ'}「${noteTitle(target)}」を削除しました`,
+            message: `${deletingRoot ? 'ノート' : 'ページ'}「${noteTitle(target)}」をゴミ箱に移しました`,
           });
           // 開いているページ（かノートごと）を消したら、親のノート・フォルダへ戻る
           if (deletingRoot) {

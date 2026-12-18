@@ -97,7 +97,7 @@ test.describe('PC', () => {
     await seed(page);
 
     await openSettings(page, 'ゴミ箱');
-    await expect(page.getByRole('list', { name: 'ゴミ箱' })).toBeVisible();
+    await expect(page.getByRole('list', { name: 'ゴミ箱のタスク' })).toBeVisible();
     await expectAccessible(page, '設定');
     await openSettings(page, '日付の式');
     await expectAccessible(page, '設定の日付の式');
