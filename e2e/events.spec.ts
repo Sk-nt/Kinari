@@ -702,9 +702,22 @@ test('見出しは「年月」‹ 今日 › の順で、月の表示ではカ�
   await expect(jump).toBeVisible();
   await expectAccessible(page, '年と月を選ぶ小窓');
   const nextYear = new Date().getFullYear() + 1;
-  await jump.getByLabel('年', { exact: true }).selectOption(String(nextYear));
+  // 年は押すと縦の一覧が出て、そこから選ぶ
+  await jump.getByRole('button', { name: /年を選ぶ/ }).click();
+  await expect(jump.getByRole('list', { name: '年', exact: true })).toBeVisible();
+  await expectAccessible(page, '年の一覧');
+  await jump.getByRole('button', { name: `${String(nextYear)}年`, exact: true }).click();
+  await expect(jump.getByRole('button', { name: /年を選ぶ/ })).toHaveText(`${String(nextYear)}年`);
   await jump.getByRole('button', { name: '3月', exact: true }).click();
   await expect(jump).toBeHidden();
+  await expect(page.getByText(`${String(nextYear)}年3月`, { exact: true })).toBeVisible();
+
+  // 月の表の上でホイールを回すと、前後の月へ移る
+  await page.getByRole('grid', { name: '月のカレンダー' }).hover();
+  await page.mouse.wheel(0, 200);
+  await expect(page.getByText(`${String(nextYear)}年4月`, { exact: true })).toBeVisible();
+  await page.waitForTimeout(600);
+  await page.mouse.wheel(0, -200);
   await expect(page.getByText(`${String(nextYear)}年3月`, { exact: true })).toBeVisible();
 
   // 週・日の表示には出さない

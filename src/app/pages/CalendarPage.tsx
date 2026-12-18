@@ -176,7 +176,11 @@ export function CalendarPage() {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h1 className="sr-only">カレンダー</h1>
         {/* 「2026年12月」‹ 今日 › の順に並べ、月の表示だけ右に年と月を選ぶボタン（2026-12-18 の依頼） */}
-        <p aria-live="polite" className="min-w-0 truncate text-lg font-semibold text-ink">
+        {/* 期間の文字の幅を決めておき、右の ‹ 今日 › が文字の長さで動かないようにする（2026-12-18 の依頼） */}
+        <p
+          aria-live="polite"
+          className="w-full shrink-0 truncate text-lg font-semibold text-ink tabular-nums sm:w-96"
+        >
           {view === 'schedule' ? 'スケジュール' : periodTitle(mode, anchor)}
         </p>
         <div className="flex items-center gap-1">
@@ -250,6 +254,9 @@ export function CalendarPage() {
           events={visibleEvents}
           tasks={agenda}
           onOpenTask={openTask}
+          onWheelMonth={(delta) => {
+            setAnchor((current) => shiftAnchor(current, 'month', delta));
+          }}
         />
       ) : (
         <TimeGrid

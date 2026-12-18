@@ -1,6 +1,10 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { useId, useState } from 'react';
-import { CalendarBlankIcon as CalendarIcon, XIcon as X } from '../../components/icons';
+import { useEffect, useId, useRef, useState } from 'react';
+import {
+  CalendarBlankIcon as CalendarIcon,
+  CaretDownIcon as CaretDown,
+  XIcon as X,
+} from '../../components/icons';
 import type { DateOnly } from '../../domain/types';
 import { cx } from '../../lib/cx';
 
@@ -33,7 +37,9 @@ export function MonthJumpDialog({
   const thisYear = Number(today.slice(0, 4));
   const thisMonth = Number(today.slice(5, 7));
   const [year, setYear] = useState(shownYear);
-  const yearId = useId();
+  // 年を選ぶ一覧を出しているか（出している間は、月のボタンの代わりに年の一覧を出す）
+  const [pickingYear, setPickingYear] = useState(false);
+  const yearListId = useId();
   const from = Math.min(thisYear - YEAR_RANGE, shownYear);
   const to = Math.max(thisYear + YEAR_RANGE, shownYear);
   const years = Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -43,7 +49,10 @@ export function MonthJumpDialog({
       open={open}
       onOpenChange={(next) => {
         // 開くたびに、いま表示している年から選び始める
-        if (next) setYear(shownYear);
+        if (next) {
+          setYear(shownYear);
+          setPickingYear(false);
+        }
         setOpen(next);
       }}
     >
@@ -78,55 +87,117 @@ export function MonthJumpDialog({
               </button>
             </Dialog.Close>
           </div>
-          <div className="mb-3 flex items-center gap-2">
-            <label htmlFor={yearId} className="text-sm text-ink-muted">
-              年
-            </label>
-            <select
-              id={yearId}
-              value={year}
-              onChange={(event) => {
-                setYear(Number(event.target.value));
+          {/* 年は、押すと縦の一覧を出して選ぶ（タスクの時刻を選ぶときのような形。2026-12-18 の依頼） */}
+          <button
+            type="button"
+            aria-expanded={pickingYear}
+            aria-controls={pickingYear ? yearListId : undefined}
+            aria-label={`${String(year)}年（年を選ぶ）`}
+            onClick={() => {
+              setPickingYear((value) => !value);
+            }}
+            className="mb-3 inline-flex min-h-9 items-center gap-1 rounded-md px-2 text-base font-semibold text-ink hover:bg-paper-sunken"
+          >
+            {`${String(year)}年`}
+            <CaretDown
+              aria-hidden="true"
+              className={cx('size-4 text-ink-muted', pickingYear && 'rotate-180')}
+            />
+          </button>
+          {pickingYear ? (
+            <YearList
+              id={yearListId}
+              years={years}
+              selected={year}
+              thisYear={thisYear}
+              onPick={(value) => {
+                setYear(value);
+                setPickingYear(false);
               }}
-              className="min-h-9 flex-1 rounded-md border border-line bg-paper-raised px-3 text-sm text-ink"
-            >
-              {years.map((value) => (
-                <option key={value} value={value}>
-                  {`${String(value)}年`}
-                </option>
-              ))}
-            </select>
-          </div>
-          <ul aria-label={`${String(year)}年の月`} className="grid grid-cols-4 gap-2">
-            {MONTHS.map((month) => {
-              const shown = year === shownYear && month === shownMonth;
-              const current = year === thisYear && month === thisMonth;
-              return (
-                <li key={month}>
-                  <button
-                    type="button"
-                    aria-current={shown ? 'date' : undefined}
-                    onClick={() => {
-                      onJump(`${String(year)}-${pad(month)}-01`);
-                      setOpen(false);
-                    }}
-                    className={cx(
-                      'min-h-10 w-full rounded-md text-sm hover:bg-paper-sunken',
-                      // 表示している月は塗り、今月は青い枠で分かるようにする
-                      shown
-                        ? 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover'
-                        : 'text-ink',
-                      current && !shown && 'ring-1 ring-ai',
-                    )}
-                  >
-                    {`${String(month)}月`}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+            />
+          ) : (
+            <ul aria-label={`${String(year)}年の月`} className="grid grid-cols-4 gap-2">
+              {MONTHS.map((month) => {
+                const shown = year === shownYear && month === shownMonth;
+                const current = year === thisYear && month === thisMonth;
+                return (
+                  <li key={month}>
+                    <button
+                      type="button"
+                      aria-current={shown ? 'date' : undefined}
+                      onClick={() => {
+                        onJump(`${String(year)}-${pad(month)}-01`);
+                        setOpen(false);
+                      }}
+                      className={cx(
+                        'min-h-10 w-full rounded-md text-sm hover:bg-paper-sunken',
+                        // 表示している月は塗り、今月は青い枠で分かるようにする
+                        shown
+                          ? 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover'
+                          : 'text-ink',
+                        current && !shown && 'ring-1 ring-ai',
+                      )}
+                    >
+                      {`${String(month)}月`}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
+  );
+}
+
+/** 年の縦の一覧。開いたら選んでいる年を真ん中に出し、押すと選ぶ */
+function YearList({
+  id,
+  years,
+  selected,
+  thisYear,
+  onPick,
+}: {
+  id: string;
+  years: readonly number[];
+  selected: number;
+  thisYear: number;
+  onPick: (year: number) => void;
+}) {
+  const selectedRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    selectedRef.current?.scrollIntoView({ block: 'center' });
+    selectedRef.current?.focus();
+  }, []);
+  return (
+    <ul
+      id={id}
+      aria-label="年"
+      className="max-h-60 overflow-y-auto rounded-md py-1 ring-1 ring-line"
+    >
+      {years.map((value) => (
+        <li key={value}>
+          <button
+            type="button"
+            ref={value === selected ? selectedRef : undefined}
+            aria-current={value === selected ? 'true' : undefined}
+            onClick={() => {
+              onPick(value);
+            }}
+            className={cx(
+              'min-h-9 w-full px-3 text-center text-sm tabular-nums hover:bg-paper-sunken',
+              value === selected
+                ? 'bg-ai-fill font-medium text-on-ai-fill hover:bg-ai-fill-hover'
+                : value === thisYear
+                  ? 'font-medium text-ai'
+                  : 'text-ink',
+            )}
+          >
+            {`${String(value)}年`}
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -4,7 +4,7 @@ import { WEEKDAY_LABELS } from '../../domain/recurrence';
 import type { CalendarEvent, DateOnly, Task } from '../../domain/types';
 import { parseDateOnly } from '../../lib/date';
 import { cx } from '../../lib/cx';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCalendarSettings } from '../../state/liveData';
 import { DEFAULT_CALENDAR_SETTINGS, holidayName } from '../../domain/workdays';
 import { EventChip, TaskChip } from './CalendarChip';
@@ -45,6 +45,11 @@ function SpanBar({
   );
 }
 
+/** ホイールの量がこれを超えたら月を 1 つ動かす（トラックパッドの小さな動きでは動かさない） */
+const WHEEL_THRESHOLD = 60;
+/** 月を動かしたあと、次に動かせるまでの時間（1 回のスクロールで何か月も飛ばないように） */
+const WHEEL_COOLDOWN_MS = 450;
+
 /** 1 マスに出す数（それより多ければ「ほか N 件」） */
 const MAX_ITEMS = 3;
 
@@ -60,13 +65,17 @@ export function MonthGrid({
   events,
   tasks,
   onOpenTask,
+  onWheelMonth,
 }: {
   anchor: DateOnly;
   today: DateOnly;
   events: readonly CalendarEvent[];
   tasks: readonly Task[];
   onOpenTask: (id: string) => void;
+  /** ホイールで前（-1）・次（1）の月へ移る（2026-12-18 の依頼） */
+  onWheelMonth?: (delta: -1 | 1) => void;
 }) {
+  const wheel = useRef({ total: 0, until: 0 });
   const [listDay, setListDay] = useState<DateOnly | null>(null);
   const { onDragOver, drop } = useEventDrop();
   const weeks = calendarWeeks(anchor, 'month');
@@ -89,6 +98,25 @@ export function MonthGrid({
       <div
         role="grid"
         aria-label="月のカレンダー"
+        onWheel={(event) => {
+          if (!onWheelMonth || event.deltaY === 0 || event.ctrlKey) return;
+          // 表の中がスクロールできる（マスに入りきらない）ときは、端に着くまで表の中をスクロールする
+          const el = event.currentTarget;
+          const down = event.deltaY > 0;
+          const atEdge = down
+            ? el.scrollTop + el.clientHeight >= el.scrollHeight - 1
+            : el.scrollTop <= 0;
+          if (!atEdge) return;
+          const state = wheel.current;
+          const now = event.timeStamp;
+          if (now < state.until) return;
+          // 向きが変わったら数え直す
+          state.total = Math.sign(state.total) === Math.sign(event.deltaY) ? state.total + event.deltaY : event.deltaY;
+          if (Math.abs(state.total) < WHEEL_THRESHOLD) return;
+          state.total = 0;
+          state.until = now + WHEEL_COOLDOWN_MS;
+          onWheelMonth(down ? 1 : -1);
+        }}
         className="grid min-h-0 flex-1 auto-rows-fr overflow-y-auto"
       >
         {weeks.map((week) => {
