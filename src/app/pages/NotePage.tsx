@@ -352,7 +352,7 @@ function NoteEditor({
               {parent ? (
                 // ページの場所は親のノートで決まる（フォルダは親のノートで変える）
                 <p className="text-xs text-ink-muted">
-                  <Link to={`/notes/${parent.id}`} className="text-ink hover:underline">
+                  <Link to={`/notes/${parent.id}`} className="text-ink underline underline-offset-2 hover:decoration-2">
                     {noteTitle(parent)}
                   </Link>
                   のページ
