@@ -494,12 +494,23 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
   await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('朝会');
   await dialog(page).getByLabel('開始日').fill(iso(0));
   await dialog(page).getByLabel('終了日').fill(iso(0));
-  await dialog(page).getByRole('button', { name: '日付を追加' }).click();
-  await dialog(page).getByRole('button', { name: '日付を追加' }).click();
-  await dialog(page).getByLabel('ほかの日 1', { exact: true }).fill(iso(other));
-  await dialog(page)
-    .getByLabel('ほかの日 2', { exact: true })
-    .fill(iso(other * 2));
+  // カレンダーで日を押してまとめて選ぶ（もう一度押すと外れる）
+  const picker = dialog(page).getByRole('group', { name: 'ほかの日を選ぶカレンダー' });
+  const dayButton = (offset: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return picker.getByRole('button', {
+      name: new RegExp(`^${String(date.getMonth() + 1)}月\\s*${String(date.getDate())}\\s*日`),
+    });
+  };
+  await expect(dayButton(0)).toBeDisabled();
+  await dayButton(other).click();
+  await dayButton(other * 2).click();
+  await dayButton(other * 3).click();
+  await dayButton(other * 3).click();
+  await expect(dayButton(other)).toHaveAttribute('aria-pressed', 'true');
+  await expect(dayButton(other * 3)).toHaveAttribute('aria-pressed', 'false');
+  await expect(dialog(page).getByText(/^ほかに 2 日：/)).toBeVisible();
   await expectAccessible(page, 'ほかの日にも作成');
   await dialog(page).getByRole('button', { name: '保存' }).click();
   await expect(dialog(page)).toBeHidden();
@@ -574,4 +585,30 @@ test('週の表示で予定を Ctrl を押しながらドラッグすると、�
 
   await expect(block).toHaveCount(2);
   await expect(page.getByRole('button', { name: '勉強会、10:00〜11:00' })).toBeVisible();
+});
+
+test('月の表示で何もない日を押すと、一覧の窓の ＋ で予定を作れ、右上の × で閉じられる', async ({
+  page,
+}) => {
+  await openCalendar(page);
+  await setView(page, '月');
+  const cell = monthCell(page, 0);
+  await cell.click({ position: await emptySpot(cell) });
+  const today = new Date();
+  const list = page.getByRole('dialog', {
+    name: new RegExp(`^${String(today.getMonth() + 1)}月${String(today.getDate())}日（.）$`),
+  });
+  await expect(list.getByText('予定もタスクもありません')).toBeVisible();
+  await expectAccessible(page, '何もない日の一覧');
+
+  // × で閉じる
+  await list.getByRole('button', { name: '閉じる' }).click();
+  await expect(list).toBeHidden();
+
+  // ＋ でその日の予定を作る
+  await cell.click({ position: await emptySpot(cell) });
+  await list.getByRole('button', { name: 'この日に予定を作成' }).click();
+  await expect(list).toBeHidden();
+  await expect(dialog(page)).toHaveAccessibleName('予定を作成');
+  await expect(dialog(page).getByLabel('開始日')).toHaveValue(iso(0));
 });
