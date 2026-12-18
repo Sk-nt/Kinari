@@ -164,7 +164,9 @@ test('設定の「通知」でオンにでき、試しの通知が出る', async
       constructor(title: string, options?: NotificationOptions) {
         shown.push({ title, body: options?.body ?? '' });
       }
-      close() {}
+      close() {
+        // 記録だけの偽物なので、閉じるときは何もしない
+      }
     }
     Object.defineProperty(window, 'Notification', { value: FakeNotification });
     Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
