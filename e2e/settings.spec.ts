@@ -151,38 +151,41 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
 
 test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
   // 通知の許可と、通知を出す所を、記録する偽物に差し替える。
-  // テスト用のブラウザ（ヘッドレス）は通知の許可を正しく返さないことがあるので、許可も偽物にする。
-  // Service Worker はテストでは止めているので、通知は new Notification の側を記録する
+  // window.Notification をまるごと置き換えても効かない（ヘッドレスのブラウザの本物が残り、許可は denied）ので、
+  // 本物の Notification の「許可の状態」と「許可を求める」だけを差し替え、通知は Service Worker の側で記録する
   await page.addInitScript(() => {
-    const shown: { title: string; body: string }[] = [];
-    (window as unknown as { shownNotifications: typeof shown }).shownNotifications = shown;
+    const record = window as unknown as {
+      shownNotifications: { title: string; body: string }[];
+      initErrors: string[];
+    };
+    record.shownNotifications = [];
+    record.initErrors = [];
     let permission: NotificationPermission = 'default';
-    class FakeNotification {
-      static get permission(): NotificationPermission {
-        return permission;
-      }
-      static requestPermission(): Promise<NotificationPermission> {
-        permission = 'granted';
-        return Promise.resolve(permission);
-      }
-      onclick: (() => void) | null = null;
-      constructor(title: string, options?: NotificationOptions) {
-        shown.push({ title, body: options?.body ?? '' });
-      }
-      close() {
-        // 記録だけの偽物なので、閉じるときは何もしない
-      }
-    }
-    Object.defineProperty(window, 'Notification', {
-      configurable: true,
-      writable: true,
-      value: FakeNotification,
-    });
-    if ('serviceWorker' in navigator) {
+    try {
+      Object.defineProperty(Notification, 'permission', {
+        configurable: true,
+        get: () => permission,
+      });
+      Object.defineProperty(Notification, 'requestPermission', {
+        configurable: true,
+        writable: true,
+        value: () => {
+          permission = 'granted';
+          return Promise.resolve(permission);
+        },
+      });
       Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
         configurable: true,
-        value: () => Promise.resolve(undefined),
+        value: () =>
+          Promise.resolve({
+            showNotification(title: string, options?: NotificationOptions) {
+              record.shownNotifications.push({ title, body: options?.body ?? '' });
+              return Promise.resolve();
+            },
+          }),
       });
+    } catch (error) {
+      record.initErrors.push(String(error));
     }
   });
   await page.goto('./#/settings/notifications');
@@ -196,13 +199,17 @@ test('設定の「通知」でオンにでき、試しの通知が出る', async
   await expect
     .poll(() =>
       page.evaluate(() => ({
-        replaced: Notification.name,
+        initErrors: (window as unknown as { initErrors: string[] }).initErrors,
         permission: Notification.permission,
         stored: localStorage.getItem('ledger:reminders'),
         status: document.querySelector('[role="status"]')?.textContent ?? null,
       })),
     )
-    .toMatchObject({ permission: 'granted', stored: expect.stringContaining('"enabled":true') });
+    .toMatchObject({
+      initErrors: [],
+      permission: 'granted',
+      stored: expect.stringContaining('"enabled":true'),
+    });
   await expect(onOff).toBeChecked();
   const lead = page.getByRole('combobox', { name: '時刻のある予定・期限は' });
   await expect(lead).toBeEnabled();
