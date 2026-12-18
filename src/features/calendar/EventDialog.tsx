@@ -337,7 +337,9 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
                 ? '選んだ日はありません'
                 : `ほかに ${String(extraDates.filter((d) => d !== values.startDate).length)} 日：${extraDates
                     .filter((d) => d !== values.startDate)
-                    .map((d) => `${String(Number(d.slice(5, 7)))}/${String(Number(d.slice(8, 10)))}`)
+                    .map(
+                      (d) => `${String(Number(d.slice(5, 7)))}/${String(Number(d.slice(8, 10)))}`,
+                    )
                     .join('、')}`}
             </p>
           </fieldset>

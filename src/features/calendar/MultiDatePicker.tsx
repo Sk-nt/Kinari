@@ -33,9 +33,7 @@ export function MultiDatePicker({
   const chosen = new Set(selected);
 
   function toggle(date: DateOnly) {
-    onChange(
-      chosen.has(date) ? selected.filter((d) => d !== date) : [...selected, date].sort(),
-    );
+    onChange(chosen.has(date) ? selected.filter((d) => d !== date) : [...selected, date].sort());
   }
 
   return (
@@ -69,7 +67,10 @@ export function MultiDatePicker({
           <ChevronRight aria-hidden="true" className="size-4" />
         </button>
       </div>
-      <div aria-hidden="true" className="grid grid-cols-7 text-center text-[0.6875rem] text-ink-muted">
+      <div
+        aria-hidden="true"
+        className="grid grid-cols-7 text-center text-[0.6875rem] text-ink-muted"
+      >
         {WEEKDAY_LABELS.map((label) => (
           <span key={label} className="py-0.5">
             {label}
