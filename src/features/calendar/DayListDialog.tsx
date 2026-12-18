@@ -1,5 +1,6 @@
 import * as Dialog from '@radix-ui/react-dialog';
-import { Button } from '../../components/ui/Button';
+import { PlusIcon as Plus, XIcon as X } from '../../components/icons';
+import { ACCENT_ROUND_BUTTON_CLASS } from '../../components/ui/accentButton';
 import { eventColor } from '../../domain/calendarLists';
 import { eventTitle, type EventOccurrence } from '../../domain/events';
 import { dayAgenda, dayEvents, mergeAgenda } from '../../domain/quickCalendar';
@@ -18,6 +19,7 @@ const ROW_CLASS =
 
 /**
  * 月の表示で日のマスの空いた所を押すと開く、その日の予定とタスクの一覧（2026-12-17 の依頼）。
+ * 右上の × で閉じる。＋ の丸いボタン（何もない日は「予定もタスクもありません」の右）でその日に予定を作る
  * 1 行に 1 件、時刻の早い順（終日は後ろ）。押すと、その予定・タスクの編集の小窓へ移る
  */
 export function DayListDialog({
@@ -36,6 +38,27 @@ export function DayListDialog({
   const day = date === null ? null : parseDateOnly(date);
   const rows =
     date === null ? [] : mergeAgenda(dayEvents(occurrences, date), dayAgenda(tasks, date));
+  const createButton = (
+    <button
+      type="button"
+      aria-label="この日に予定を作成"
+      title="この日に予定を作成"
+      onClick={() => {
+        if (date === null) return;
+        onClose();
+        openNewEvent({
+          allDay: true,
+          startDate: date,
+          startTime: '09:00',
+          endDate: date,
+          endTime: '10:00',
+        });
+      }}
+      className={ACCENT_ROUND_BUTTON_CLASS}
+    >
+      <Plus aria-hidden="true" />
+    </button>
+  );
   const heading =
     day === null
       ? ''
@@ -54,10 +77,25 @@ export function DayListDialog({
           aria-describedby={undefined}
           className="fixed top-1/2 left-1/2 z-50 flex max-h-[80dvh] w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 flex-col rounded-2xl bg-paper p-5 shadow-2xl ring-1 ring-line focus:outline-none"
         >
-          <Dialog.Title className="mb-3 text-base font-semibold text-ink">{heading}</Dialog.Title>
+          {/* 見出しの右に、予定の作成（一覧があるとき）と、閉じる × */}
+          <div className="mb-3 flex items-center gap-2">
+            <Dialog.Title className="min-w-0 flex-1 text-base font-semibold text-ink">
+              {heading}
+            </Dialog.Title>
+            {rows.length > 0 && createButton}
+            <Dialog.Close
+              aria-label="閉じる"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-ink-muted ring-1 ring-line hover:bg-paper-sunken hover:text-ink"
+            >
+              <X aria-hidden="true" className="size-4" />
+            </Dialog.Close>
+          </div>
           <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
             {rows.length === 0 ? (
-              <p className="py-2 text-sm text-ink-muted">予定もタスクもありません</p>
+              <div className="flex items-center gap-3 py-1">
+                <p className="text-sm text-ink-muted">予定もタスクもありません</p>
+                {createButton}
+              </div>
             ) : (
               <ul aria-label={`${heading}の予定とタスク`} className="space-y-0.5">
                 {rows.map((row) => {
@@ -126,28 +164,6 @@ export function DayListDialog({
                 })}
               </ul>
             )}
-          </div>
-          <div className="mt-3 flex shrink-0 items-center gap-2 border-t border-line pt-3">
-            <Button
-              variant="ghost"
-              onClick={() => {
-                if (date === null) return;
-                onClose();
-                openNewEvent({
-                  allDay: true,
-                  startDate: date,
-                  startTime: '09:00',
-                  endDate: date,
-                  endTime: '10:00',
-                });
-              }}
-            >
-              この日に予定を作成
-            </Button>
-            <span className="flex-1" />
-            <Dialog.Close asChild>
-              <Button variant="ghost">閉じる</Button>
-            </Dialog.Close>
           </div>
         </Dialog.Content>
       </Dialog.Portal>
