@@ -702,7 +702,7 @@ test('見出しは「年月」‹ 今日 › の順で、月の表示ではカ�
   await expect(jump).toBeVisible();
   await expectAccessible(page, '年と月を選ぶ小窓');
   const nextYear = new Date().getFullYear() + 1;
-  await jump.getByLabel('年').selectOption(String(nextYear));
+  await jump.getByLabel('年', { exact: true }).selectOption(String(nextYear));
   await jump.getByRole('button', { name: '3月', exact: true }).click();
   await expect(jump).toBeHidden();
   await expect(page.getByText(`${String(nextYear)}年3月`, { exact: true })).toBeVisible();
