@@ -175,13 +175,35 @@ function NoteEditor({
         >
           <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>
-        <TitleInput
-          note={note}
-          autoFocus={focusTitle}
-          onSave={(title) => {
-            save({ title });
-          }}
-        />
+        {/* ピン留めは、タイトルのすぐ右（タイトルの長さに合わせて動く。2026-12-18 の依頼）。
+            ピン留めはノートの一覧の並びなので、一覧に出ないページには出さない */}
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <TitleInput
+            note={note}
+            autoFocus={focusTitle}
+            onSave={(title) => {
+              save({ title });
+            }}
+          />
+          {!parent && (
+            <Button
+              variant="ghost"
+              aria-label="一覧の先頭にピン留め"
+              title={note.pinned === true ? 'ピン留めを外す' : '一覧の先頭にピン留め'}
+              aria-pressed={note.pinned === true}
+              onClick={() => {
+                toggleNotePinned(repositories, note);
+              }}
+              className={cx('shrink-0 px-2', note.pinned === true && 'text-ai')}
+            >
+              <Pin
+                aria-hidden="true"
+                className="size-4"
+                fill={note.pinned === true ? 'currentColor' : 'none'}
+              />
+            </Button>
+          )}
+        </div>
         <Button
           variant="ghost"
           aria-label="ノートの設定"
@@ -316,26 +338,6 @@ function NoteEditor({
                 <h2 id="note-place-heading" className="text-sm font-medium text-ink">
                   フォルダ
                 </h2>
-                {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ。
-                    「フォルダ」の見出しの右端に、アイコンだけのボタンで置く（2026-12-18 の依頼） */}
-                {!parent && (
-                  <Button
-                    variant="ghost"
-                    aria-label="一覧の先頭にピン留め"
-                    title={note.pinned === true ? 'ピン留めを外す' : '一覧の先頭にピン留め'}
-                    aria-pressed={note.pinned === true}
-                    onClick={() => {
-                      toggleNotePinned(repositories, note);
-                    }}
-                    className={cx('-my-1 px-2', note.pinned === true && 'text-ai')}
-                  >
-                    <Pin
-                      aria-hidden="true"
-                      className="size-4"
-                      fill={note.pinned === true ? 'currentColor' : 'none'}
-                    />
-                  </Button>
-                )}
               </div>
               <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
                 <ol className="flex flex-wrap items-center gap-1">
@@ -462,19 +464,29 @@ function TitleInput({
     }
   }
 
+  // 欄の幅を文字の長さに合わせる：同じ文字の見えない span と欄を、グリッドの同じマスに重ねる
+  // （span の幅がマスの幅になる。長すぎるときは、あいた幅までで欄の中をスクロールする）
   return (
-    <input
-      ref={ref}
-      value={draft}
-      placeholder="無題のノート"
-      aria-label="ノートのタイトル"
-      onChange={(event) => {
-        setDraft(event.target.value);
-      }}
-      onBlur={commit}
-      onKeyDown={handleKeyDown}
-      className="min-w-0 flex-1 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
-    />
+    <div className="grid min-w-0 grid-cols-[minmax(0,max-content)]">
+      <span
+        aria-hidden="true"
+        className="invisible col-start-1 row-start-1 overflow-hidden border border-transparent px-2 py-1 text-lg font-semibold whitespace-pre"
+      >
+        {draft === '' ? '無題のノート' : draft}
+      </span>
+      <input
+        ref={ref}
+        value={draft}
+        placeholder="無題のノート"
+        aria-label="ノートのタイトル"
+        onChange={(event) => {
+          setDraft(event.target.value);
+        }}
+        onBlur={commit}
+        onKeyDown={handleKeyDown}
+        className="col-start-1 row-start-1 w-full min-w-0 rounded-md border border-transparent bg-transparent px-2 py-1 text-lg font-semibold text-ink placeholder:text-ink-muted/60 hover:border-line focus:border-line focus:bg-paper-raised"
+      />
+    </div>
   );
 }
 

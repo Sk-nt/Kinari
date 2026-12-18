@@ -159,7 +159,15 @@ function TaskDetail({
           className={EDIT_DIALOG_NAME_INPUT_CLASS}
         />
         <section aria-label="タスクの設定">
-          <TaskProperties task={view} statuses={statuses} tags={tags} onChange={change} editing />
+          {/* サブタスクの追加欄はタグの下に置く（2026-12-18 の依頼） */}
+          <TaskProperties
+            task={view}
+            statuses={statuses}
+            tags={tags}
+            onChange={change}
+            editing
+            afterTags={<SubtaskSection task={task} allTasks={allTasks} statuses={statuses} />}
+          />
         </section>
         <MarkdownField
           task={task}
@@ -167,7 +175,6 @@ function TaskDetail({
             change({ body });
           }}
         />
-        <SubtaskSection task={task} allTasks={allTasks} statuses={statuses} />
         <RelatedNotes task={task} />
       </div>
       {error !== null && (

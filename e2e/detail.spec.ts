@@ -196,3 +196,25 @@ test('詳細は見るだけの表示で開き、入っている項目だけを�
   await panel(page).getByRole('button', { name: 'キャンセル' }).click();
   await expectTaskShown(page, '申し込み');
 });
+
+test('編集ではサブタスクの欄がタグのすぐ下にあり、見る画面では作成・更新の日時を下の欄に出す', async ({
+  page,
+}) => {
+  await addTask(page, '並びのタスク');
+  const p = await openTask(page, '並びのタスク');
+  const settings = p.getByRole('region', { name: 'タスクの設定' });
+  await expect(settings.getByRole('textbox', { name: 'サブタスクを追加' })).toBeVisible();
+  const tagBox = await settings.getByRole('textbox', { name: 'タグを追加' }).boundingBox();
+  const subtaskBox = await settings.getByRole('textbox', { name: 'サブタスクを追加' }).boundingBox();
+  const memoBox = await p.getByRole('textbox', { name: 'メモ（Markdown）' }).boundingBox();
+  expect(subtaskBox?.y ?? 0).toBeGreaterThan(tagBox?.y ?? 0);
+  expect(subtaskBox?.y ?? 0).toBeLessThan(memoBox?.y ?? 0);
+
+  await p.getByRole('button', { name: 'キャンセル' }).click();
+  await expectTaskShown(page, '並びのタスク');
+  // 「削除」と同じ下の欄に、作成・更新の日時
+  const remove = await p.getByRole('button', { name: '削除', exact: true }).boundingBox();
+  const created = await p.getByText('作成', { exact: true }).boundingBox();
+  expect(Math.abs((created?.y ?? 0) - (remove?.y ?? 0))).toBeLessThan(40);
+  expect(created?.x ?? 0).toBeGreaterThan((remove?.x ?? 0) + (remove?.width ?? 0));
+});

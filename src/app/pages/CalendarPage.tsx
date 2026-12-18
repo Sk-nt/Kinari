@@ -15,6 +15,7 @@ import { agendaTasks } from '../../domain/agenda';
 import { calendarWeeks, shiftAnchor, type CalendarMode } from '../../domain/calendar';
 import type { DateOnly } from '../../domain/types';
 import { MonthGrid } from '../../features/calendar/MonthGrid';
+import { MonthJumpDialog } from '../../features/calendar/MonthJumpDialog';
 import { TimeGrid } from '../../features/calendar/TimeGrid';
 import { cx } from '../../lib/cx';
 import { parseDateOnly } from '../../lib/date';
@@ -174,48 +175,46 @@ export function CalendarPage() {
     <PageContainer fill>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h1 className="sr-only">カレンダー</h1>
-        <Button
-          onClick={() => {
-            setAnchor(today);
-            setTodaySignal((n) => n + 1);
-          }}
-        >
-          今日
-        </Button>
-        {view === 'schedule' ? (
-          <p className="min-w-0 flex-1 truncate text-lg font-semibold text-ink">スケジュール</p>
-        ) : (
-          <>
-            <div className="flex items-center">
-              <Button
-                variant="ghost"
-                aria-label={`前の${step}`}
-                onClick={() => {
-                  setAnchor(shiftAnchor(anchor, mode, -1));
-                }}
-                className="px-2"
-              >
-                <ChevronLeft aria-hidden="true" className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                aria-label={`次の${step}`}
-                onClick={() => {
-                  setAnchor(shiftAnchor(anchor, mode, 1));
-                }}
-                className="px-2"
-              >
-                <ChevronRight aria-hidden="true" className="size-4" />
-              </Button>
-            </div>
-            <p
-              aria-live="polite"
-              className="min-w-0 flex-1 truncate text-lg font-semibold text-ink"
+        {/* 「2026年12月」‹ 今日 › の順に並べ、月の表示だけ右に年と月を選ぶボタン（2026-12-18 の依頼） */}
+        <p aria-live="polite" className="min-w-0 truncate text-lg font-semibold text-ink">
+          {view === 'schedule' ? 'スケジュール' : periodTitle(mode, anchor)}
+        </p>
+        <div className="flex items-center gap-1">
+          {view !== 'schedule' && (
+            <Button
+              variant="ghost"
+              aria-label={`前の${step}`}
+              onClick={() => {
+                setAnchor(shiftAnchor(anchor, mode, -1));
+              }}
+              className="px-2"
             >
-              {periodTitle(mode, anchor)}
-            </p>
-          </>
-        )}
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </Button>
+          )}
+          <Button
+            onClick={() => {
+              setAnchor(today);
+              setTodaySignal((n) => n + 1);
+            }}
+          >
+            今日
+          </Button>
+          {view !== 'schedule' && (
+            <Button
+              variant="ghost"
+              aria-label={`次の${step}`}
+              onClick={() => {
+                setAnchor(shiftAnchor(anchor, mode, 1));
+              }}
+              className="px-2"
+            >
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Button>
+          )}
+          {view === 'month' && <MonthJumpDialog anchor={anchor} today={today} onJump={setAnchor} />}
+        </div>
+        <span className="flex-1" />
         <ViewMenu view={view} onChange={setMode} />
         <button
           type="button"

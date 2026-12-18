@@ -687,3 +687,27 @@ test('予定は見るだけの表示で開き、入っている項目だけを�
   await view.getByRole('button', { name: '閉じる', exact: true }).click();
   await expect(view).toBeHidden();
 });
+
+test('見出しは「年月」‹ 今日 › の順で、月の表示ではカレンダーのボタンから年と月を選んで移れる', async ({
+  page,
+}) => {
+  await openCalendar(page);
+  await setView(page, '月');
+  const header = page.getByRole('main').getByRole('button', { name: '前の月' }).locator('..');
+  await expect(header.getByRole('button')).toHaveText(['', '今日', '', '']);
+  await expect(header.getByRole('button').nth(3)).toHaveAccessibleName('年と月を選んで移動');
+
+  await page.getByRole('button', { name: '年と月を選んで移動' }).click();
+  const jump = page.getByRole('dialog', { name: '年と月を選ぶ' });
+  await expect(jump).toBeVisible();
+  await expectAccessible(page, '年と月を選ぶ小窓');
+  const nextYear = new Date().getFullYear() + 1;
+  await jump.getByLabel('年').selectOption(String(nextYear));
+  await jump.getByRole('button', { name: '3月', exact: true }).click();
+  await expect(jump).toBeHidden();
+  await expect(page.getByText(`${String(nextYear)}年3月`, { exact: true })).toBeVisible();
+
+  // 週・日の表示には出さない
+  await setView(page, '週');
+  await expect(page.getByRole('button', { name: '年と月を選んで移動' })).toHaveCount(0);
+});

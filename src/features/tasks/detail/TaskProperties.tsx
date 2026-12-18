@@ -25,6 +25,8 @@ interface TaskPropertiesProps {
   onChange?: (patch: TaskPatch) => void;
   /** 既にあるタスクの下書き（詳細の小窓）。作成・更新の日時と「+1」も出す */
   editing?: boolean;
+  /** タグの下に置くもの（タスクの編集ではサブタスク） */
+  afterTags?: ReactNode;
 }
 
 const controlClass =
@@ -107,6 +109,7 @@ export function TaskProperties({
   tags,
   onChange,
   editing = false,
+  afterTags,
 }: TaskPropertiesProps) {
   const repositories = useRepositories();
   const statusId = useId();
@@ -248,6 +251,9 @@ export function TaskProperties({
           />
         </PropertyRow>
       </div>
+
+      {/* タグの下に置くもの（タスクの編集ではサブタスク。2026-12-18 の依頼） */}
+      {afterTags !== undefined && <div className="py-3">{afterTags}</div>}
 
       {!draft && (
         <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 pt-3 text-xs text-ink-muted">

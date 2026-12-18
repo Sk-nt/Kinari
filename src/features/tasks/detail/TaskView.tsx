@@ -1,7 +1,6 @@
 import { format } from 'date-fns';
 import { lazy, Suspense } from 'react';
 import { DetailRow, DetailViewHeader } from '../../../components/ui/DetailView';
-import { EDIT_DIALOG_FOOTER_CLASS } from '../../../components/ui/dialogClasses';
 import { Button } from '../../../components/ui/Button';
 import { MAIN_LIST_ID, taskListId } from '../../../domain/calendarLists';
 import { describeRecurrence } from '../../../domain/recurrence';
@@ -103,8 +102,15 @@ export function TaskView({
           <SubtaskSection task={task} allTasks={allTasks} statuses={statuses} readOnly />
         )}
         <RelatedNotes task={task} readOnly />
-
-        <dl className="grid grid-cols-[6.5rem_1fr] gap-x-2 gap-y-1 text-xs text-ink-muted">
+      </div>
+      {/* 作成・更新の日時は大事さが低いので、下の「削除」と同じ欄の中央に小さく出す（2026-12-18 の依頼） */}
+      <div className="mt-3 grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 border-t border-line pt-3">
+        <Button variant="ghost" className="justify-self-start text-red-700" onClick={onRemove}>
+          削除
+        </Button>
+        <dl
+          className="grid grid-cols-[auto_auto] gap-x-2 text-xs text-ink-muted"
+        >
           <dt>作成</dt>
           <dd>{formatTimestamp(task.createdAt)}</dd>
           <dt>更新</dt>
@@ -116,11 +122,7 @@ export function TaskView({
             </>
           )}
         </dl>
-      </div>
-      <div className={EDIT_DIALOG_FOOTER_CLASS}>
-        <Button variant="ghost" className="text-red-700" onClick={onRemove}>
-          削除
-        </Button>
+        <span />
       </div>
     </div>
   );

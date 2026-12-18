@@ -490,7 +490,7 @@ test('ノートにページを作り、写真と PDF を入れられる', async 
   await expect(list.getByRole('link', { name: /^持ち物/ })).toHaveCount(0);
 });
 
-test('ノートをピン留めすると一覧の先頭に出て、ノートの設定から外せる', async ({ page }) => {
+test('ノートをピン留めすると一覧の先頭に出て、タイトルの右のボタンから外せる', async ({ page }) => {
   const openAllNotes = async () => {
     await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
   };
@@ -516,10 +516,20 @@ test('ノートをピン留めすると一覧の先頭に出て、ノートの�
   await expect(list.getByRole('link', { name: /^古いメモ\s*、ピン留め/ })).toBeVisible();
   await expectAccessible(page, 'ピン留めしたノートの一覧');
 
-  // ノートの設定からも外せる
+  // ノートの画面のタイトルのすぐ右のボタンからも外せる。ボタンはタイトルの長さに合わせて動く
   await list.getByRole('link', { name: /^古いメモ/ }).dblclick();
   const pin = page.getByRole('button', { name: '一覧の先頭にピン留め' });
   await expect(pin).toHaveAttribute('aria-pressed', 'true');
+  const titleInput = page.getByRole('textbox', { name: 'ノートのタイトル' });
+  const titleBox = await titleInput.boundingBox();
+  const pinBox = await pin.boundingBox();
+  expect(Math.abs((pinBox?.x ?? 0) - ((titleBox?.x ?? 0) + (titleBox?.width ?? 0)))).toBeLessThan(12);
+  await titleInput.fill('古いメモ（とても長い名前にしたもの）');
+  await expect
+    .poll(async () => (await pin.boundingBox())?.x ?? 0)
+    .toBeGreaterThan((pinBox?.x ?? 0) + 40);
+  await titleInput.fill('古いメモ');
+  await titleInput.press('Enter');
   await pin.click();
   await expect(pin).toHaveAttribute('aria-pressed', 'false');
   await openAllNotes();
