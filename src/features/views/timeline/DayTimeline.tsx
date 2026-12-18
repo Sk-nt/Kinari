@@ -211,7 +211,7 @@ export function DayTimeline({
                       <button
                         type="button"
                         data-task-opener={block.task.id}
-                        aria-label={`${title}、${time}`}
+                        // 名前は中身の文字から決める（見えている文字と食い違わないよう aria-label は付けない）
                         title={`${title} ${time}`}
                         onClick={() => {
                           onOpen(block.task.id);
@@ -225,11 +225,17 @@ export function DayTimeline({
                         <span className="block h-4 w-full min-w-0 shrink-0 truncate font-medium">
                           {title}
                         </span>
-                        {height >= 36 && (
-                          <span className="h-4 w-full min-w-0 shrink-0 truncate tabular-nums opacity-80">
-                            {time}
-                          </span>
-                        )}
+                        <span className="sr-only">、</span>
+                        {/* 短い帯では時刻を見せず、読み上げにだけ入れる */}
+                        <span
+                          className={
+                            height >= 36
+                              ? 'h-4 w-full min-w-0 shrink-0 truncate tabular-nums opacity-80'
+                              : 'sr-only'
+                          }
+                        >
+                          {time}
+                        </span>
                       </button>
                     </TaskContextMenu>
                   </li>

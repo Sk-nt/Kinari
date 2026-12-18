@@ -172,6 +172,9 @@ test('日表示では短い時刻付きタスクにもタスク名が表示さ�
   await expect(title).toBeVisible();
   const bounds = await title.boundingBox();
   expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(16);
+  // 時刻は見せなくても、名前（読み上げ）には入る
+  await expect(task).toHaveAccessibleName(/^見積もり\s*、\s*09:00〜09:30$/);
+  await expect(task.getByText('09:00〜09:30')).toBeHidden();
 });
 
 test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({
