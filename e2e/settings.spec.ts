@@ -149,7 +149,7 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
   ).toBeVisible();
 });
 
-/** 通知のテストで、ページより先に動かす偽物（ただの JavaScript） */
+/** 通知のテストで、ページの中で動かす偽物（ただの JavaScript） */
 const NOTIFICATION_STUB = `(() => {
   window.shownNotifications = [];
   window.initErrors = [];
@@ -183,15 +183,16 @@ const NOTIFICATION_STUB = `(() => {
 })();`;
 
 test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
-  // 通知の許可と、通知を出す所を、記録する偽物に差し替える。
-  // 本物の Notification の「許可の状態」と「許可を求める」だけを差し替え、通知は Service Worker の側で記録する。
-  // 関数で渡すと TypeScript の変換で補助の呼び出しが混ざり、ブラウザの中で最初の行から動かないことがあるので、
-  // 変換されない、ただの JavaScript の文字列で渡す
-  await page.addInitScript({ content: NOTIFICATION_STUB });
   await page.goto('./#/settings/notifications');
   const onOff = page.getByRole('checkbox', { name: '通知を使う' });
   await expect(onOff).not.toBeChecked();
   await expect(page.getByRole('combobox', { name: '時刻のある予定・期限は' })).toBeDisabled();
+
+  // 通知の許可と、通知を出す所を、記録する偽物に差し替える（本物の Notification の「許可の状態」と
+  // 「許可を求める」だけを差し替え、通知は Service Worker の側で記録する）。
+  // ページより先に仕込む addInitScript は CI で動かなかったので、開いたあと・押す前にページの中で差し替える
+  // （アプリは「通知を使う」を押したときに、許可の状態を読み直す）
+  await page.evaluate(NOTIFICATION_STUB);
 
   // オンになるのは許可を確かめたあとなので、押してから待って確かめる
   await onOff.click();
