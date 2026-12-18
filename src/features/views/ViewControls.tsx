@@ -1,15 +1,11 @@
-import {
-  CalendarDotsIcon as CalendarDays,
-  CardsIcon as Columns3,
-  AlignLeftIcon as ChartGantt,
-} from '../../components/icons';
 import { cx } from '../../lib/cx';
 import type { TaskLayout } from '../../state/displayPrefsSchema';
 
-const LAYOUTS: { value: TaskLayout; label: string; icon: typeof Columns3 }[] = [
-  { value: 'board', label: 'ボード', icon: Columns3 },
-  { value: 'calendar', label: 'カレンダー', icon: CalendarDays },
-  { value: 'timeline', label: 'タイムライン', icon: ChartGantt },
+// 文字だけで並べる（2026-12-18 の依頼でアイコンを外した）
+const LAYOUTS: { value: TaskLayout; label: string }[] = [
+  { value: 'board', label: 'ボード' },
+  { value: 'calendar', label: 'カレンダー' },
+  { value: 'timeline', label: 'タイムライン' },
 ];
 
 /**
@@ -32,7 +28,7 @@ export function LayoutSwitcher({
         aria-label="表示形式"
         className="inline-flex shrink-0 gap-0.5 rounded-lg bg-paper-sunken p-0.5 ring-1 ring-line"
       >
-        {LAYOUTS.map(({ value: layout, label, icon: Icon }) => {
+        {LAYOUTS.map(({ value: layout, label }) => {
           const selected = value === layout;
           return (
             <button
@@ -43,13 +39,12 @@ export function LayoutSwitcher({
                 onChange(layout);
               }}
               className={cx(
-                'inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
+                'inline-flex min-h-8 shrink-0 items-center rounded-md px-3 text-sm transition-colors',
                 selected
                   ? 'bg-paper-raised font-medium text-ink shadow-sm ring-1 ring-line'
                   : 'text-ink-muted hover:bg-paper-raised/60 hover:text-ink',
               )}
             >
-              <Icon aria-hidden="true" className="size-4" />
               {label}
             </button>
           );
