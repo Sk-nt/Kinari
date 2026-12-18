@@ -111,7 +111,10 @@ export function MonthGrid({
           const now = event.timeStamp;
           if (now < state.until) return;
           // 向きが変わったら数え直す
-          state.total = Math.sign(state.total) === Math.sign(event.deltaY) ? state.total + event.deltaY : event.deltaY;
+          state.total =
+            Math.sign(state.total) === Math.sign(event.deltaY)
+              ? state.total + event.deltaY
+              : event.deltaY;
           if (Math.abs(state.total) < WHEEL_THRESHOLD) return;
           state.total = 0;
           state.until = now + WHEEL_COOLDOWN_MS;
