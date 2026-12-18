@@ -133,6 +133,8 @@ export type NotePatch = Partial<{
   folderId: ID | null;
   taskIds: ID[];
   pinned: boolean;
+  /** ページを別のノートへ移す（2026-12-18。親はふつうのノートだけ。ページを持つノートはページにできない） */
+  parentId: ID | null;
 }>;
 
 export interface NoteRepository {

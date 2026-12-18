@@ -79,6 +79,20 @@ export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRe
       return db.transaction('rw', db.notes, async () => {
         const current = await db.notes.get(id);
         if (!current) throw new DomainError('not-found', 'ノートが見つかりません');
+        if (patch.parentId != null && patch.parentId !== current.parentId) {
+          // 移す先は、ゴミ箱にないふつうのノート。ページを持つノートは、ページにできない
+          const parent = await db.notes.get(patch.parentId);
+          if (!parent || parent.deletedAt != null) {
+            throw new DomainError('not-found', '親のノートが見つかりません');
+          }
+          if (parent.parentId != null || parent.id === id) {
+            throw new DomainError('validation', 'ページの中にはページを作れません');
+          }
+          const hasPages = await db.notes.filter((other) => other.parentId === id).count();
+          if (hasPages > 0) {
+            throw new DomainError('validation', 'ページを持つノートは、ページにできません');
+          }
+        }
         const next = mergeDefined<Note>(current, patch);
         if (patch.taskIds !== undefined) next.taskIds = uniqueIds(patch.taskIds);
         next.updatedAt = timestamp(deps);

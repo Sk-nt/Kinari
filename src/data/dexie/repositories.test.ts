@@ -699,6 +699,16 @@ describe('ノートのページと写真・PDF', () => {
     expect(await repos.notes.listDeleted()).toEqual([]);
   });
 
+  it('ページは別のノートへ移せ、ページの中やページを持つノートへは移せない', async () => {
+    const a = await repos.notes.create({ title: 'A' });
+    const b = await repos.notes.create({ title: 'B' });
+    const page = await repos.notes.create({ title: '持ち物', parentId: a.id });
+    expect((await repos.notes.update(page.id, { parentId: b.id })).parentId).toBe(b.id);
+    await expectDomainError(repos.notes.update(a.id, { parentId: page.id }), 'validation');
+    await expectDomainError(repos.notes.update(b.id, { parentId: a.id }), 'validation');
+    await expectDomainError(repos.notes.update(page.id, { parentId: 'gone' }), 'not-found');
+  });
+
   it('ページだけを消すと、親のノートは残る', async () => {
     const root = await repos.notes.create({ title: '旅行' });
     const page = await repos.notes.create({ title: '持ち物', parentId: root.id });
