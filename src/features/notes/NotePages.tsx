@@ -24,7 +24,16 @@ import { reportActionError } from '../tasks/taskActions';
  * ページのコピー・切り取り（アプリの中だけ。2026-12-18）。貼り付けると、開いているノートのページとして
  * 複製を作る（コピー）か、そのノートへ移す（切り取り）。ほかのノートのページも移せる
  */
-let pageClipboard: { mode: 'copy' | 'cut'; ids: string[] } | null = null;
+type PageClipboard = { mode: 'copy' | 'cut'; ids: string[] } | null;
+let pageClipboard: PageClipboard = null;
+
+/**
+ * クリップボードの入れ替えは、部品の外のこの関数だけで行う
+ * （部品の中で外の変数を書き換えると、React の決まり（react-hooks/globals）に反するため）
+ */
+function setPageClipboard(next: PageClipboard): void {
+  pageClipboard = next;
+}
 
 function copyTitle(title: string): string {
   return title.trim() === '' ? '' : `${title}（コピー）`;
@@ -125,7 +134,7 @@ export function NotePages({
     if (sources.length === 0) return;
     const count = `${String(sources.length)} 件のページ`;
     if (clip.mode === 'cut') {
-      pageClipboard = null;
+      setPageClipboard(null);
       const moving = sources.filter((page) => page.parentId !== root.id);
       Promise.all(moving.map((page) => repositories.notes.update(page.id, { parentId: root.id })))
         .then(() => {
@@ -175,7 +184,10 @@ export function NotePages({
     } else if (mod && (key === 'c' || key === 'x')) {
       if (targets.length === 0 || (window.getSelection()?.toString() ?? '') !== '') return;
       event.preventDefault();
-      pageClipboard = { mode: key === 'c' ? 'copy' : 'cut', ids: targets.map((page) => page.id) };
+      setPageClipboard({
+        mode: key === 'c' ? 'copy' : 'cut',
+        ids: targets.map((page) => page.id),
+      });
       const count = `${String(targets.length)} 件のページ`;
       showToast({
         message:
