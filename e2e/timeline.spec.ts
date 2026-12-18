@@ -174,7 +174,8 @@ test('日表示では短い時刻付きタスクにもタスク名が表示さ�
   expect(bounds?.height ?? 0).toBeGreaterThanOrEqual(16);
   // 時刻は見せなくても、名前（読み上げ）には入る
   await expect(task).toHaveAccessibleName(/^見積もり\s*、\s*09:00〜09:30$/);
-  await expect(task.getByText('09:00〜09:30')).toBeHidden();
+  // 短い帯では、時刻は読み上げ用の見えない文字（sr-only。Playwright は見えていると判定する）
+  await expect(task.getByText('09:00〜09:30')).toHaveClass(/\bsr-only\b/);
 });
 
 test('プロジェクトのページの 1 か月は、週ごとの行に分けたカレンダーの形になる', async ({
