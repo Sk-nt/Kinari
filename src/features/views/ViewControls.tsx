@@ -12,7 +12,10 @@ const LAYOUTS: { value: TaskLayout; label: string; icon: typeof Columns3 }[] = [
   { value: 'timeline', label: 'タイムライン', icon: ChartGantt },
 ];
 
-/** 表示形式（ボード／カレンダー／タイムライン）の切り替え。画面上部のタブ */
+/**
+ * 表示形式（ボード／カレンダー／タイムライン）の切り替え。画面上部のセグメンテッドコントロール
+ * （2026-12-18 の依頼で、下線のタブから変えた）。くぼんだ台の上に、選んでいる 1 つだけ白い札を浮かせる
+ */
 export function LayoutSwitcher({
   value,
   onChange,
@@ -21,30 +24,37 @@ export function LayoutSwitcher({
   onChange: (layout: TaskLayout) => void;
 }) {
   return (
-    <div
-      role="group"
-      aria-label="表示形式"
-      className="-mb-px flex w-full justify-[safe_center] gap-1 overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-    >
-      {LAYOUTS.map(({ value: layout, label, icon: Icon }) => (
-        <button
-          key={layout}
-          type="button"
-          aria-pressed={value === layout}
-          onClick={() => {
-            onChange(layout);
-          }}
-          className={cx(
-            '-mb-px inline-flex min-h-9 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm transition-colors',
-            value === layout
-              ? 'border-ai font-medium text-ink'
-              : 'border-transparent text-ink-muted hover:border-line hover:text-ink',
-          )}
-        >
-          <Icon aria-hidden="true" className="size-4" />
-          {label}
-        </button>
-      ))}
+    // 狭い画面ではみ出したら、横にスクロールできる（スクロールバーは出さない）。
+    // 枠の線とフォーカスの輪が切れないよう、まわりに少し余白をとる
+    <div className="flex w-full justify-[safe_center] overflow-x-auto px-1 py-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div
+        role="group"
+        aria-label="表示形式"
+        className="inline-flex shrink-0 gap-0.5 rounded-lg bg-paper-sunken p-0.5 ring-1 ring-line"
+      >
+        {LAYOUTS.map(({ value: layout, label, icon: Icon }) => {
+          const selected = value === layout;
+          return (
+            <button
+              key={layout}
+              type="button"
+              aria-pressed={selected}
+              onClick={() => {
+                onChange(layout);
+              }}
+              className={cx(
+                'inline-flex min-h-8 shrink-0 items-center gap-1.5 rounded-md px-3 text-sm transition-colors',
+                selected
+                  ? 'bg-paper-raised font-medium text-ink shadow-sm ring-1 ring-line'
+                  : 'text-ink-muted hover:bg-paper-raised/60 hover:text-ink',
+              )}
+            >
+              <Icon aria-hidden="true" className="size-4" />
+              {label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
