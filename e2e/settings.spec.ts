@@ -149,45 +149,45 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
   ).toBeVisible();
 });
 
+/** 通知のテストで、ページより先に動かす偽物（ただの JavaScript） */
+const NOTIFICATION_STUB = `(() => {
+  window.shownNotifications = [];
+  window.initErrors = [];
+  let permission = 'default';
+  try {
+    Object.defineProperty(Notification, 'permission', {
+      configurable: true,
+      get: () => permission,
+    });
+    Object.defineProperty(Notification, 'requestPermission', {
+      configurable: true,
+      writable: true,
+      value: () => {
+        permission = 'granted';
+        return Promise.resolve(permission);
+      },
+    });
+    Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
+      configurable: true,
+      value: () =>
+        Promise.resolve({
+          showNotification: (title, options) => {
+            window.shownNotifications.push({ title, body: (options && options.body) || '' });
+            return Promise.resolve();
+          },
+        }),
+    });
+  } catch (error) {
+    window.initErrors.push(String(error));
+  }
+})();`;
+
 test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
   // 通知の許可と、通知を出す所を、記録する偽物に差し替える。
-  // window.Notification をまるごと置き換えても効かない（ヘッドレスのブラウザの本物が残り、許可は denied）ので、
-  // 本物の Notification の「許可の状態」と「許可を求める」だけを差し替え、通知は Service Worker の側で記録する
-  await page.addInitScript(() => {
-    const record = window as unknown as {
-      shownNotifications: { title: string; body: string }[];
-      initErrors: string[];
-    };
-    record.shownNotifications = [];
-    record.initErrors = [];
-    let permission: NotificationPermission = 'default';
-    try {
-      Object.defineProperty(Notification, 'permission', {
-        configurable: true,
-        get: () => permission,
-      });
-      Object.defineProperty(Notification, 'requestPermission', {
-        configurable: true,
-        writable: true,
-        value: () => {
-          permission = 'granted';
-          return Promise.resolve(permission);
-        },
-      });
-      Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
-        configurable: true,
-        value: () =>
-          Promise.resolve({
-            showNotification(title: string, options?: NotificationOptions) {
-              record.shownNotifications.push({ title, body: options?.body ?? '' });
-              return Promise.resolve();
-            },
-          }),
-      });
-    } catch (error) {
-      record.initErrors.push(String(error));
-    }
-  });
+  // 本物の Notification の「許可の状態」と「許可を求める」だけを差し替え、通知は Service Worker の側で記録する。
+  // 関数で渡すと TypeScript の変換で補助の呼び出しが混ざり、ブラウザの中で最初の行から動かないことがあるので、
+  // 変換されない、ただの JavaScript の文字列で渡す
+  await page.addInitScript({ content: NOTIFICATION_STUB });
   await page.goto('./#/settings/notifications');
   const onOff = page.getByRole('checkbox', { name: '通知を使う' });
   await expect(onOff).not.toBeChecked();
