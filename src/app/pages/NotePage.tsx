@@ -311,24 +311,32 @@ function NoteEditor({
                 </Button>
               </div>
             )}
-            {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ */}
-            {!parent && (
-              <Button
-                aria-pressed={note.pinned === true}
-                onClick={() => {
-                  toggleNotePinned(repositories, note);
-                }}
-                className={cx(note.pinned === true && 'border-ai bg-ai-soft text-ink')}
-              >
-                <Pin aria-hidden="true" className="size-4" />
-                一覧の先頭にピン留め
-              </Button>
-            )}
-
             <section aria-labelledby="note-place-heading" className="space-y-2">
-              <h2 id="note-place-heading" className="text-sm font-medium text-ink">
-                フォルダ
-              </h2>
+              <div className="flex items-center justify-between gap-2">
+                <h2 id="note-place-heading" className="text-sm font-medium text-ink">
+                  フォルダ
+                </h2>
+                {/* ピン留めはノートの一覧の並び。ページは一覧に出ないので、ふつうのノートだけ。
+                    「フォルダ」の見出しの右端に、アイコンだけのボタンで置く（2026-12-18 の依頼） */}
+                {!parent && (
+                  <Button
+                    variant="ghost"
+                    aria-label="一覧の先頭にピン留め"
+                    title={note.pinned === true ? 'ピン留めを外す' : '一覧の先頭にピン留め'}
+                    aria-pressed={note.pinned === true}
+                    onClick={() => {
+                      toggleNotePinned(repositories, note);
+                    }}
+                    className={cx('-my-1 px-2', note.pinned === true && 'text-ai')}
+                  >
+                    <Pin
+                      aria-hidden="true"
+                      className="size-4"
+                      fill={note.pinned === true ? 'currentColor' : 'none'}
+                    />
+                  </Button>
+                )}
+              </div>
               <nav aria-label="ノートの場所" className="text-xs text-ink-muted">
                 <ol className="flex flex-wrap items-center gap-1">
                   <li className="flex items-center gap-1">
