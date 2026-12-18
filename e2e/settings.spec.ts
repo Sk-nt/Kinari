@@ -150,27 +150,19 @@ test('設定の「アカウント」で、使えるかどうかとログイン�
 });
 
 test('設定の「通知」でオンにでき、試しの通知が出る', async ({ page }) => {
-  // 端末の通知は、記録だけする偽物に差し替える（Service Worker からは出さない）
+  // ブラウザには通知を許可しておき、通知を出す所だけを、記録する偽物に差し替える
+  await page.context().grantPermissions(['notifications']);
   await page.addInitScript(() => {
     const shown: { title: string; body: string }[] = [];
     (window as unknown as { shownNotifications: typeof shown }).shownNotifications = shown;
-    class FakeNotification {
-      static permission: NotificationPermission = 'default';
-      static requestPermission(): Promise<NotificationPermission> {
-        FakeNotification.permission = 'granted';
-        return Promise.resolve('granted');
-      }
-      onclick: (() => void) | null = null;
-      constructor(title: string, options?: NotificationOptions) {
+    const fakeRegistration = {
+      showNotification(title: string, options?: NotificationOptions) {
         shown.push({ title, body: options?.body ?? '' });
-      }
-      close() {
-        // 記録だけの偽物なので、閉じるときは何もしない
-      }
-    }
-    Object.defineProperty(window, 'Notification', { value: FakeNotification });
+        return Promise.resolve();
+      },
+    };
     Object.defineProperty(navigator.serviceWorker, 'getRegistration', {
-      value: () => Promise.resolve(undefined),
+      value: () => Promise.resolve(fakeRegistration),
     });
   });
   await page.goto('./#/settings/notifications');
@@ -178,7 +170,7 @@ test('設定の「通知」でオンにでき、試しの通知が出る', async
   await expect(onOff).not.toBeChecked();
   await expect(page.getByRole('combobox', { name: '時刻のある予定・期限は' })).toBeDisabled();
 
-  // 許可を待ってからオンになるので、check（押した直後に変わるのを確かめる）ではなく click で押す
+  // オンになるのは許可を確かめたあとなので、押してから待って確かめる
   await onOff.click();
   await expect(onOff).toBeChecked();
   const lead = page.getByRole('combobox', { name: '時刻のある予定・期限は' });
