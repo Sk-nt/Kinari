@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { menu } from './menu';
-import { editTask, expectTaskShown } from './taskBoard';
+import { closeTask, editTask, expectTaskShown } from './taskBoard';
 
 test.use({ viewport: { width: 1280, height: 800 } });
 
