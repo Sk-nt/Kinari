@@ -46,6 +46,7 @@ export function createEventRepository(db: KinariDB, deps: RepositoryDeps): Calen
         recurrence: input.recurrence ? validateRecurrence(input.recurrence) : null,
         recurrenceUntil: input.recurrenceUntil ?? null,
         dateRule: input.dateRule ? validateDateRule(input.dateRule) : null,
+        groupId: input.groupId ?? null,
         createdAt: now,
         updatedAt: now,
       };

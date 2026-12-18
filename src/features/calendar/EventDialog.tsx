@@ -3,8 +3,10 @@ import { useId, useState, type SubmitEvent } from 'react';
 import { Button } from '../../components/ui/Button';
 import { daysBetween, shiftDate } from './eventCopy';
 import { MultiDatePicker } from './MultiDatePicker';
+import { requestRemoveEvent } from './eventDelete';
+import { createId } from '../../lib/id';
+import { CaretDownIcon as CaretDown, PlusIcon as Plus } from '../../components/icons';
 import { isDomainError } from '../../domain/errors';
-import { eventTitle } from '../../domain/events';
 import {
   describeRecurrence,
   presetOf,
@@ -33,7 +35,6 @@ import {
   type RuleKind,
 } from './ruleDraft';
 import { useRepositories } from '../../state/repositoriesContext';
-import { showUndoToast } from '../../state/toastStore';
 import {
   EDIT_DIALOG_CLASS,
   EDIT_DIALOG_FOOTER_CLASS,
@@ -148,7 +149,9 @@ export function EventDialog() {
 
 function EventForm({ initial, editing }: { initial: FormValues; editing: CalendarEvent | null }) {
   const repositories = useRepositories();
+  const events = useEvents();
   const [values, setValues] = useState(initial);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const listsLive = useCalendarLists();
   const lists = listsLive.status === 'ready' ? listsLive.data : [MAIN_LIST];
   // 自動の色は予定の ID で決まる（作る前の予定は、保存したときに決まる）
@@ -191,17 +194,22 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
       // 保存できたことは、カレンダーに出ることで分かるので通知は出さない
       if (editing) await repositories.events.update(editing.id, input);
       else {
-        await repositories.events.create(input);
-        if (canAddDates) {
+        const dates = canAddDates
+          ? [...new Set(extraDates)].filter((date) => date !== input.startDate)
+          : [];
+        // ほかの日にも作るときは、全部に同じ組の ID を付けてつなげる（消すときに「すべて」を選べる）
+        const groupId = dates.length > 0 ? createId() : null;
+        await repositories.events.create({ ...input, groupId });
+        if (dates.length > 0) {
           // ほかの日の分は、日数（何日かにまたがる長さ）を保って開始日だけを変える
           const length = daysBetween(input.startDate, input.endDate);
-          const dates = [...new Set(extraDates)].filter((date) => date !== input.startDate);
           await Promise.all(
             dates.map((date) =>
               repositories.events.create({
                 ...input,
                 startDate: date,
                 endDate: shiftDate(date, length),
+                groupId,
               }),
             ),
           );
@@ -218,18 +226,15 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
 
   function remove() {
     if (!editing) return;
-    const removed = editing;
-    repositories.events
-      .remove(removed.id)
-      .then(() => {
-        close();
-        showUndoToast(`予定「${eventTitle(removed)}」を削除しました`, () =>
-          repositories.events.restore([removed]),
-        );
-      })
-      .catch(() => {
-        setError('削除できませんでした。もう一度お試しください');
-      });
+    // 一緒に作った予定があれば、「この予定だけ／すべて」を選ぶ小窓を出す（消したらこの小窓も閉じる）
+    requestRemoveEvent(
+      repositories.events,
+      editing,
+      events.status === 'ready' ? events.data : [editing],
+      close,
+    ).catch(() => {
+      setError('削除できませんでした。もう一度お試しください');
+    });
   }
 
   return (
@@ -327,12 +332,33 @@ function EventForm({ initial, editing }: { initial: FormValues; editing: Calenda
           <fieldset className="space-y-1.5">
             <legend className={labelClass}>ほかの日にも作成</legend>
             {/* カレンダーで押した日をまとめて選ぶ（もう一度押すと外す。2026-12-17 の依頼で、1 日ずつ足す形から変更） */}
-            <MultiDatePicker
-              base={values.startDate}
-              selected={extraDates}
-              onChange={setExtraDates}
-            />
-            <p aria-live="polite" className="text-xs text-ink-muted">
+            {/* カレンダーは「日付を追加」を押したときだけ出す（2026-12-18 の依頼） */}
+            <Button
+              variant="ghost"
+              aria-expanded={pickerOpen}
+              aria-controls={`${ids}-picker`}
+              onClick={() => {
+                setPickerOpen((open) => !open);
+              }}
+              className="px-2"
+            >
+              {pickerOpen ? (
+                <CaretDown aria-hidden="true" className="size-4 rotate-180" />
+              ) : (
+                <Plus aria-hidden="true" className="size-4" />
+              )}
+              {pickerOpen ? 'カレンダーを閉じる' : '日付を追加'}
+            </Button>
+            {pickerOpen && (
+              <div id={`${ids}-picker`}>
+                <MultiDatePicker
+                  base={values.startDate}
+                  selected={extraDates}
+                  onChange={setExtraDates}
+                />
+              </div>
+            )}
+            <p aria-live="polite" className={cx('text-xs text-ink-muted', !pickerOpen && extraDates.length === 0 && 'sr-only')}>
               {extraDates.filter((d) => d !== values.startDate).length === 0
                 ? '選んだ日はありません'
                 : `ほかに ${String(extraDates.filter((d) => d !== values.startDate).length)} 日：${extraDates

@@ -196,6 +196,11 @@ export interface CalendarEvent {
    * 2026-12-16 に足したので、前のデータにはない（ないときは null と同じ）
    */
   dateRule?: DateRule | null;
+  /**
+   * 「ほかの日にも作成」で一緒に作った予定の組（2026-12-18 に追加。同じ値の予定どうしがつながる）。
+   * 消すときに、この予定だけか、組の全部かを選べる。ないか null なら組はない
+   */
+  groupId?: ID | null;
   createdAt: Timestamp;
   updatedAt: Timestamp;
 }

@@ -16,9 +16,11 @@ import { cx } from '../../lib/cx';
 import { openEvent } from '../../state/eventDialog';
 import { useMediaQuery } from '../../state/media';
 import { useRepositories } from '../../state/repositoriesContext';
-import { showToast, showUndoToast } from '../../state/toastStore';
+import { showToast } from '../../state/toastStore';
 import { reportActionError } from '../tasks/taskActions';
 import { eventClipboard } from './eventCopy';
+import { requestRemoveEvent } from './eventDelete';
+import { useEvents } from '../../state/liveData';
 
 const CONTENT_CLASS = 'z-[60] min-w-48 rounded-lg bg-paper-raised p-1 shadow-xl ring-1 ring-line';
 const ITEM_CLASS =
@@ -27,6 +29,7 @@ const ITEM_CLASS =
 /** メニューの中身。開いたときだけ作る */
 function MenuItems({ event }: { event: CalendarEvent }) {
   const repositories = useRepositories();
+  const events = useEvents();
   const title = eventTitle(event);
   const autoColor = autoColorOf(event.id);
 
@@ -62,14 +65,14 @@ function MenuItems({ event }: { event: CalendarEvent }) {
   }
 
   function remove() {
-    repositories.events
-      .remove(event.id)
-      .then(() => {
-        showUndoToast(`予定「${title}」を削除しました`, () => repositories.events.restore([event]));
-      })
-      .catch((error: unknown) => {
-        reportActionError(error, '予定を削除できませんでした。もう一度お試しください');
-      });
+    // 一緒に作った予定があれば、「この予定だけ／すべて」を選ぶ小窓を出す
+    requestRemoveEvent(
+      repositories.events,
+      event,
+      events.status === 'ready' ? events.data : [event],
+    ).catch((error: unknown) => {
+      reportActionError(error, '予定を削除できませんでした。もう一度お試しください');
+    });
   }
 
   const colorItem = (value: ColorToken | null, label: string) => {

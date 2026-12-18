@@ -34,6 +34,7 @@ import { useEventDialog } from '../state/eventDialog';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { HeaderSlotProvider } from './headerSlot';
 import { useRememberPage } from '../state/lastPlaces';
+import { EventDeleteDialog } from '../features/calendar/EventDeleteDialog';
 
 // 予定の小窓は、開くときにだけ読み込む（検索やサイドパネルから、どの画面でも開ける）
 const EventDialog = lazy(() =>
@@ -278,6 +279,8 @@ export function AppLayout() {
         </Suspense>
       )}
       <TaskRenameDialog />
+      {/* 一緒に作った予定を消すときの「この予定だけ／すべて」（右クリックからも開くので常に置く） */}
+      <EventDeleteDialog />
       {eventDialogOpen && (
         <Suspense fallback={null}>
           <EventDialog />

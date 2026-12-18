@@ -155,6 +155,7 @@ const eventSchema = z.object({
   recurrence: recurrenceSchema.nullable(),
   recurrenceUntil: dateOnly.nullable(),
   dateRule: dateRuleSchema.nullable().optional(),
+  groupId: id.nullable().optional(),
   createdAt: timestamp,
   updatedAt: timestamp,
 });

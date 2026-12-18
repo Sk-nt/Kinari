@@ -195,6 +195,8 @@ export interface CalendarEventInput {
   recurrence?: Recurrence | null;
   recurrenceUntil?: DateOnly | null;
   dateRule?: DateRule | null;
+  /** 一緒に作った予定の組（「ほかの日にも作成」） */
+  groupId?: ID | null;
 }
 export type CalendarEventPatch = Partial<Omit<CalendarEvent, 'id' | 'createdAt' | 'updatedAt'>>;
 

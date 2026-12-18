@@ -494,8 +494,14 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
   await dialog(page).getByRole('textbox', { name: 'タイトル' }).fill('朝会');
   await dialog(page).getByLabel('開始日').fill(iso(0));
   await dialog(page).getByLabel('終了日').fill(iso(0));
-  // カレンダーで日を押してまとめて選ぶ（もう一度押すと外れる）
+  // カレンダーは「日付を追加」を押すと出る。日を押してまとめて選ぶ（もう一度押すと外れる）
   const picker = dialog(page).getByRole('group', { name: 'ほかの日を選ぶカレンダー' });
+  await expect(picker).toHaveCount(0);
+  await dialog(page).getByRole('button', { name: '日付を追加' }).click();
+  await expect(dialog(page).getByRole('button', { name: 'カレンダーを閉じる' })).toHaveAttribute(
+    'aria-expanded',
+    'true',
+  );
   const dayButton = (offset: number) => {
     const date = new Date();
     date.setDate(date.getDate() + offset);
@@ -516,9 +522,31 @@ test('予定の作成の窓で日付を何日か選ぶと、日ごとに同じ�
   await expect(dialog(page)).toBeHidden();
 
   await setView(page, '月');
+  const chip = (offset: number) => monthCell(page, offset).getByRole('button', { name: /朝会\s*、/ });
   for (const offset of [0, other, other * 2]) {
-    await expect(monthCell(page, offset).getByRole('button', { name: /朝会\s*、/ })).toBeVisible();
+    await expect(chip(offset)).toBeVisible();
   }
+
+  // 一緒に作った予定は、消すときに「この予定だけ」か「すべて」かを選べる
+  const confirm = page.getByRole('alertdialog', { name: '予定「朝会」を削除' });
+  await chip(other * 2).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: '削除' }).click();
+  await expect(confirm.getByText(/一緒に作った 3 件/)).toBeVisible();
+  await expectAccessible(page, '一緒に作った予定の削除');
+  await confirm.getByRole('button', { name: 'この予定だけ削除' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(chip(other * 2)).toHaveCount(0);
+  await expect(chip(0)).toBeVisible();
+  await expect(chip(other)).toBeVisible();
+
+  // 予定の小窓の「削除」からでも選べる。「すべて」で残りの 2 件を消す
+  await chip(0).click();
+  await dialog(page).getByRole('button', { name: '削除' }).click();
+  await confirm.getByRole('button', { name: '2 件すべて削除' }).click();
+  await expect(confirm).toBeHidden();
+  await expect(dialog(page)).toBeHidden();
+  await expect(chip(0)).toHaveCount(0);
+  await expect(chip(other)).toHaveCount(0);
 });
 
 test('月の表示で予定をドラッグすると移動し、右クリックのコピーで別の日に貼り付けられる', async ({
