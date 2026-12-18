@@ -42,7 +42,8 @@ export function NotificationSettings() {
   return (
     <div className="space-y-5 text-sm">
       <p className="text-ink-muted">
-        Ledger を開いている間（裏のタブ・アプリとして開いているときも）、予定の始まりとタスクの期限を、この端末の通知でお知らせします。閉じている間は届きません。
+        Ledger
+        を開いている間（裏のタブ・アプリとして開いているときも）、予定の始まりとタスクの期限を、この端末の通知でお知らせします。閉じている間は届きません。
       </p>
 
       {permission === 'unsupported' ? (
@@ -68,7 +69,10 @@ export function NotificationSettings() {
             </p>
           )}
 
-          <fieldset disabled={!prefs.enabled || permission !== 'granted'} className="space-y-4 disabled:opacity-60">
+          <fieldset
+            disabled={!prefs.enabled || permission !== 'granted'}
+            className="space-y-4 disabled:opacity-60"
+          >
             <legend className="sr-only">通知の内容</legend>
             <div className="space-y-2">
               <label className="flex items-center gap-2">

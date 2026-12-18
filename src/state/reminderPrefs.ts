@@ -23,7 +23,8 @@ const prefsSchema = z.object({
   events: z.boolean(),
   tasks: z.boolean(),
   leadMinutes: z.custom<ReminderLead>(
-    (value) => typeof value === 'number' && (REMINDER_LEAD_OPTIONS as readonly number[]).includes(value),
+    (value) =>
+      typeof value === 'number' && (REMINDER_LEAD_OPTIONS as readonly number[]).includes(value),
   ),
   allDayTime: z.string().regex(/^\d{2}:\d{2}$/),
 });

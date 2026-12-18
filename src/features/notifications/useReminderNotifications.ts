@@ -1,11 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { remindersBetween } from '../../domain/reminders';
-import {
-  useCalendarSettings,
-  useEvents,
-  useStatuses,
-  useTasks,
-} from '../../state/liveData';
+import { useCalendarSettings, useEvents, useStatuses, useTasks } from '../../state/liveData';
 import { claimReminder, useReminderPrefs } from '../../state/reminderPrefs';
 import { notificationsSupported, showNotification } from './notify';
 
