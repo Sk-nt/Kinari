@@ -138,7 +138,10 @@ export function createNoteRepository(db: KinariDB, deps: RepositoryDeps): NoteRe
           const parent = note.parentId == null ? undefined : byId.get(note.parentId);
           if (parent?.deletedAt != null) restoring.add(parent.id);
         }
-        await db.notes.where('id').anyOf([...restoring]).modify({ deletedAt: null });
+        await db.notes
+          .where('id')
+          .anyOf([...restoring])
+          .modify({ deletedAt: null });
       });
     },
 

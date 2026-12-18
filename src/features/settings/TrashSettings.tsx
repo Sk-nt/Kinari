@@ -38,7 +38,10 @@ interface NoteTrashEntry {
  * ゴミ箱のノートを、1 行ずつの項目にまとめる。親のノートと一緒に入ったページは親の行に含め、
  * ページだけを消したものは「○○ のページ」として 1 行にする
  */
-function groupNoteTrash(deleted: readonly Note[], live: ReadonlyMap<string, Note>): NoteTrashEntry[] {
+function groupNoteTrash(
+  deleted: readonly Note[],
+  live: ReadonlyMap<string, Note>,
+): NoteTrashEntry[] {
   const byId = new Map(deleted.map((note) => [note.id, note]));
   const entries: NoteTrashEntry[] = [];
   for (const note of deleted) {
@@ -124,53 +127,56 @@ export function TrashSettings() {
       )}
       {entries.length > 0 && (
         <>
-        <h3 className="mt-4 mb-1 text-xs font-semibold text-ink">タスク</h3>
-        <ul aria-label="ゴミ箱のタスク" className="divide-y divide-line border-y border-line">
-          {entries.map((entry) => {
-            const title = titleOf(entry);
-            const deletedAt = entry.task.deletedAt ?? '';
-            const subtasks = entry.descendantIds.length;
-            return (
-              <li key={entry.task.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <div className="min-w-40 flex-1">
-                  <p className="text-sm text-ink">
-                    {title}
-                    {subtasks > 0 && (
-                      <span className="ml-2 text-xs text-ink-muted">
-                        サブタスク {String(subtasks)} 件を含む
-                      </span>
-                    )}
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {format(new Date(deletedAt), 'M月d日 H:mm')} に削除・あと{' '}
-                    {String(daysUntilPurge(deletedAt, now))} 日で完全に削除
-                  </p>
-                </div>
-                <Button
-                  variant="ghost"
-                  aria-label={`「${title}」を元に戻す`}
-                  onClick={() => {
-                    restore(entry);
-                  }}
+          <h3 className="mt-4 mb-1 text-xs font-semibold text-ink">タスク</h3>
+          <ul aria-label="ゴミ箱のタスク" className="divide-y divide-line border-y border-line">
+            {entries.map((entry) => {
+              const title = titleOf(entry);
+              const deletedAt = entry.task.deletedAt ?? '';
+              const subtasks = entry.descendantIds.length;
+              return (
+                <li
+                  key={entry.task.id}
+                  className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2"
                 >
-                  <RotateCcw aria-hidden="true" className="size-4" />
-                  元に戻す
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="hover:text-red-700"
-                  aria-label={`「${title}」を完全に削除`}
-                  onClick={() => {
-                    setPurging(entry);
-                  }}
-                >
-                  <Trash2 aria-hidden="true" className="size-4" />
-                  完全に削除
-                </Button>
-              </li>
-            );
-          })}
-        </ul>
+                  <div className="min-w-40 flex-1">
+                    <p className="text-sm text-ink">
+                      {title}
+                      {subtasks > 0 && (
+                        <span className="ml-2 text-xs text-ink-muted">
+                          サブタスク {String(subtasks)} 件を含む
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {format(new Date(deletedAt), 'M月d日 H:mm')} に削除・あと{' '}
+                      {String(daysUntilPurge(deletedAt, now))} 日で完全に削除
+                    </p>
+                  </div>
+                  <Button
+                    variant="ghost"
+                    aria-label={`「${title}」を元に戻す`}
+                    onClick={() => {
+                      restore(entry);
+                    }}
+                  >
+                    <RotateCcw aria-hidden="true" className="size-4" />
+                    元に戻す
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="hover:text-red-700"
+                    aria-label={`「${title}」を完全に削除`}
+                    onClick={() => {
+                      setPurging(entry);
+                    }}
+                  >
+                    <Trash2 aria-hidden="true" className="size-4" />
+                    完全に削除
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
       {noteEntries.length > 0 && (

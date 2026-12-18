@@ -629,7 +629,10 @@ test('消したノートはゴミ箱に入り、ページごと元に戻せる',
   await page.keyboard.type('買い物');
   await page.keyboard.press('Enter');
   const settings = page.getByRole('complementary', { name: 'ノートの設定' });
-  await settings.getByRole('region', { name: 'ページ' }).getByRole('button', { name: 'ページを追加' }).click();
+  await settings
+    .getByRole('region', { name: 'ページ' })
+    .getByRole('button', { name: 'ページを追加' })
+    .click();
   await expect(titleBox).toBeFocused();
   await page.keyboard.type('食材');
   await page.keyboard.press('Enter');
@@ -656,7 +659,10 @@ test('消したノートはゴミ箱に入り、ページごと元に戻せる',
 
   // 一覧に戻り、ページも戻っている
   await (await menu(page, 'notes')).getByRole('link', { name: /^すべてのノート/ }).click();
-  await page.getByRole('main').getByRole('link', { name: /^買い物/ }).dblclick();
+  await page
+    .getByRole('main')
+    .getByRole('link', { name: /^買い物/ })
+    .dblclick();
   await expect(titleBox).toHaveValue('買い物');
   await expect(
     settings.getByRole('region', { name: 'ページ' }).getByRole('link', { name: /^食材/ }),
