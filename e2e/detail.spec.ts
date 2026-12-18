@@ -49,8 +49,7 @@ test('カードをダブルクリックすると詳細が小窓で開き、URL �
   await expect(panel(page)).toBeHidden();
   await openPanel(page, '企画書を書く');
   await expect(page).toHaveURL(/[?&]task=/);
-  // 鉛筆で編集に切り替えると、
-項目・メモ・サブタスクなどを 1 列にすべて並べる（開け閉めするパネルはない）
+  // 鉛筆で編集に切り替えると、項目・メモ・サブタスクなどを 1 列にすべて並べる（開け閉めするパネルはない）
   await expect(
     panel(page)
       .getByRole('region', { name: 'タスクの設定' })
