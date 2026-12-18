@@ -557,3 +557,63 @@ test('開いたフォルダの名前を、見出しの欄でその場で変え�
   await expect(page.getByText('フォルダの名前は空にできません')).toBeVisible();
   await expect(name).toHaveValue('夏の旅行');
 });
+
+test('ページは本文の下の ‹ › で移れ、右のパネルの右クリックで名前の変更・削除ができる', async ({
+  page,
+}) => {
+  await page
+    .getByRole('navigation', { name: 'メインメニュー' })
+    .getByRole('link', { name: 'ノート', exact: true })
+    .click();
+  await page.getByRole('button', { name: '新しいノート' }).first().click();
+  const titleBox = page.getByRole('textbox', { name: 'ノートのタイトル' });
+  await expect(titleBox).toBeFocused();
+  await page.keyboard.type('議事録');
+  await page.keyboard.press('Enter');
+  const settings = page.getByRole('complementary', { name: 'ノートの設定' });
+  const pages = settings.getByRole('region', { name: 'ページ' });
+  for (const name of ['1 回目', '2 回目']) {
+    await pages.getByRole('button', { name: 'ページを追加' }).click();
+    await expect(titleBox).toBeFocused();
+    await page.keyboard.type(name);
+    await page.keyboard.press('Enter');
+    await expect(pages.getByRole('link', { name: new RegExp(`^${name}`) })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+  }
+
+  // 本文の下の中央の ‹ ›（いまは 3 ページのうちの 3 つ目）
+  const pager = page.getByRole('navigation', { name: 'ページの移動' });
+  await expect(pager.getByText('3 / 3')).toBeVisible();
+  await expect(pager.getByRole('button', { name: '次のページ' })).toBeDisabled();
+  await pager.getByRole('button', { name: '前のページ「1 回目」' }).click();
+  await expect(titleBox).toHaveValue('1 回目');
+  await expect(pager.getByText('2 / 3')).toBeVisible();
+  await pager.getByRole('button', { name: '前のページ「議事録」' }).click();
+  await expect(titleBox).toHaveValue('議事録');
+  await expect(pager.getByRole('button', { name: '前のページ' })).toBeDisabled();
+
+  // 削除のボタンはパネルの下に固定（ページの一覧だけがスクロールする）
+  await expect(settings.getByRole('button', { name: 'このノートを削除' })).toBeInViewport();
+
+  // 右クリックで名前を変える
+  await pages.getByRole('link', { name: /^2 回目/ }).click({ button: 'right' });
+  const pageMenu = page.getByRole('menu', { name: 'ページ「2 回目」の操作' });
+  await expect(pageMenu).toBeVisible();
+  await pageMenu.getByRole('menuitem', { name: '名前を変更' }).click();
+  const rename = page.getByRole('dialog', { name: 'ページの名前を変更' });
+  await rename.getByLabel('ページ名').fill('2 回目（済）');
+  await rename.getByRole('button', { name: '変更する' }).click();
+  await expect(pages.getByRole('link', { name: /^2 回目（済）/ })).toBeVisible();
+
+  // 右クリックで削除する（開いていないページなので、いまのノートのまま）
+  await pages.getByRole('link', { name: /^2 回目（済）/ }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'ページを削除' }).click();
+  const confirm = page.getByRole('alertdialog', { name: 'ページ「2 回目（済）」を削除' });
+  await confirm.getByRole('button', { name: '削除する' }).click();
+  await expect(pages.getByRole('link', { name: /^2 回目/ })).toHaveCount(0);
+  await expect(titleBox).toHaveValue('議事録');
+  await expect(pager.getByText('1 / 2')).toBeVisible();
+  await expectAccessible(page, 'ページの移動のあるノート');
+});

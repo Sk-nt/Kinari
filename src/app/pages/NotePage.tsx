@@ -2,6 +2,8 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
   ArrowLeftIcon as ArrowLeft,
+  CaretLeftIcon as ChevronLeft,
+  CaretRightIcon as ChevronRight,
   NoteIcon as Notebook,
   PinIcon as Pin,
   SidebarSimpleIcon as SidebarSimple,
@@ -11,7 +13,7 @@ import {
 import { Button } from '../../components/ui/Button';
 import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { EmptyState, ErrorState, LoadingState } from '../../components/ui/States';
-import { folderPath, noteTitle } from '../../domain/notes';
+import { folderPath, noteTitle, pagesOf } from '../../domain/notes';
 import { isTaskDone } from '../../domain/task';
 import type { Note, NoteFolder, StatusDef, Task } from '../../domain/types';
 import { cx } from '../../lib/cx';
@@ -38,6 +40,9 @@ function taskName(task: Task): string {
 }
 
 /** ノートを 1 件開いて編集する画面 */
+const PAGE_NAV_CLASS =
+  'inline-flex size-9 items-center justify-center rounded-full text-ink-muted ring-1 ring-line hover:bg-paper-sunken hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent';
+
 export function NotePage() {
   const { noteId } = useParams();
   const notes = useNotes();
@@ -111,6 +116,11 @@ function NoteEditor({
   // ページなら親のノート（親が見つからなければ、このノートをふつうのノートとして扱う）
   const parent = note.parentId == null ? undefined : notes.find((n) => n.id === note.parentId);
   const root = parent ?? note;
+  // 親のノートと、その中のページの並び（右パネルの「ページ」と同じ順）
+  const sequence = [root, ...pagesOf(root.id, notes)];
+  const pageIndex = sequence.findIndex((n) => n.id === note.id);
+  const prevPage = pageIndex > 0 ? sequence[pageIndex - 1] : undefined;
+  const nextPage = sequence[pageIndex + 1];
   const path = root.folderId === null ? [] : folderPath(root.folderId, folders);
   // 閉じると一つ上へ戻る（ページなら親のノート、ノートなら入っているフォルダ・すべてのノート）
   const closeTo = parent
@@ -229,6 +239,38 @@ function NoteEditor({
           onSave={(body) => repositories.notes.update(note.id, { body })}
           onAddFile={addFile}
         />
+        {/* 前後のページへ移るボタン（本文の下の中央。2026-12-18 の依頼）。ページがあるノートだけ */}
+        {sequence.length > 1 && (
+          <nav aria-label="ページの移動" className="flex shrink-0 items-center justify-center gap-3">
+            <button
+              type="button"
+              disabled={prevPage === undefined}
+              aria-label={prevPage === undefined ? '前のページ' : `前のページ「${noteTitle(prevPage)}」`}
+              title={prevPage === undefined ? undefined : noteTitle(prevPage)}
+              onClick={() => {
+                if (prevPage) void navigate(`/notes/${prevPage.id}`);
+              }}
+              className={PAGE_NAV_CLASS}
+            >
+              <ChevronLeft aria-hidden="true" className="size-5" />
+            </button>
+            <span className="min-w-12 text-center text-xs text-ink-muted tabular-nums">
+              {`${String(pageIndex + 1)} / ${String(sequence.length)}`}
+            </span>
+            <button
+              type="button"
+              disabled={nextPage === undefined}
+              aria-label={nextPage === undefined ? '次のページ' : `次のページ「${noteTitle(nextPage)}」`}
+              title={nextPage === undefined ? undefined : noteTitle(nextPage)}
+              onClick={() => {
+                if (nextPage) void navigate(`/notes/${nextPage.id}`);
+              }}
+              className={PAGE_NAV_CLASS}
+            >
+              <ChevronRight aria-hidden="true" className="size-5" />
+            </button>
+          </nav>
+        )}
       </div>
 
       {showPanel && (
@@ -241,10 +283,13 @@ function NoteEditor({
             }
           }}
           className={cx(
-            'w-80 shrink-0 space-y-6 overflow-y-auto border-l border-line bg-paper px-4 py-4',
+            // 上の設定・ページの一覧・下の削除ボタンを縦に並べ、ページの一覧だけをスクロールする（2026-12-18 の依頼）
+            'flex w-80 shrink-0 flex-col gap-6 overflow-hidden border-l border-line bg-paper px-4 py-4',
             !wideScreen && 'fixed inset-y-0 right-0 z-30 max-w-[85vw] shadow-xl',
           )}
         >
+          {/* 上の設定。ふだんはスクロールしないが、画面が低くて入りきらないときだけこの中でスクロールする */}
+          <div className="max-h-[60%] shrink-0 space-y-6 overflow-y-auto">
           {!wideScreen && (
             <div className="flex justify-end">
               <Button
@@ -325,9 +370,12 @@ function NoteEditor({
             }}
           />
 
+          </div>
+
           <NotePages root={root} current={note} notes={notes} />
 
-          <div className="space-y-3 border-t border-line pt-4">
+          {/* 下に固定 */}
+          <div className="shrink-0 space-y-3 border-t border-line pt-4">
             <p className="text-xs text-ink-muted">{`更新 ${formatUpdatedAt(note.updatedAt)}`}</p>
             <Button
               className="text-red-700"
