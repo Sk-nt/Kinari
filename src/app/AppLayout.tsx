@@ -6,7 +6,7 @@ import {
   XIcon as X,
 } from '../components/icons';
 import { lazy, Suspense, useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
+import { Link, Outlet, useLocation } from 'react-router';
 import { Button } from '../components/ui/Button';
 import { ErrorState } from '../components/ui/States';
 import { Toaster } from '../components/ui/Toaster';
@@ -20,9 +20,7 @@ import { areaOf } from '../features/sidebar/area';
 import { WelcomeRedirect } from './WelcomeRedirect';
 import { QuickCalendar } from '../features/quick-calendar/QuickCalendar';
 import { QuickAddDialog } from '../features/tasks/QuickAddDialog';
-import { LayoutSwitcher } from '../features/views/ViewControls';
 import { useQuickAddShortcut } from '../features/tasks/useQuickAddShortcut';
-import { useDisplayPrefs } from '../state/displayPrefs';
 import { useApplyTheme } from '../state/themeStore';
 import { useReminderNotifications } from '../features/notifications/useReminderNotifications';
 import { useMediaQuery } from '../state/media';
@@ -56,23 +54,11 @@ const ShortcutsDialog = lazy(() =>
 /** クイックカレンダーを出す横幅（一覧の幅を確保するため、広い画面だけ） */
 const QUICK_CALENDAR_QUERY = '(min-width: 1440px)';
 
-/** タスクの一覧を表示する画面か（すべてのタスク・期限切れ・プロジェクト） */
-function showsTaskCollection(pathname: string): boolean {
-  return (
-    pathname === '/' ||
-    pathname === '/overdue' ||
-    pathname === '/done' ||
-    pathname.startsWith('/projects/')
-  );
-}
-
 /**
- * 画面上部のバー（どの画面でも同じ）。左に画面ごとの差し込み口（スマホではその前にメニューとロゴ）、
- * 中央に表示形式のタブ、右に検索窓（スマホでは設定も。PC では左のサイドバーにある）。表示形式を一覧のない画面（設定など）で選ぶと、
- * その形式で「すべてのタスク」を開く。ノートの画面ではタブを出さない
+ * 画面上部のバー。左に画面ごとの差し込み口（スマホではその前にメニューとロゴ）、右に検索・設定（スマホだけ。
+ * PC では左のサイドバーにある）。表示形式の切り替えは、2026-12-18 の依頼で各タスクの画面の見出しの右（＋の左）へ移した
  */
 function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => void }) {
-  const prefs = useDisplayPrefs();
   const location = useLocation();
   // メニューは、中のリンクやボタンで別の画面へ移るときに閉じる（Sidebar の onNavigate）。
   // 画面が移っただけで閉じると、メニューの中で開いた確認の小窓と同時に消えて、画面が操作できなくなることがある
@@ -83,22 +69,16 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
     if (next) openedFromRef.current = location.pathname;
     setOpenState(next);
   };
-  const navigate = useNavigate();
-  const onCollection = showsTaskCollection(location.pathname);
   const onNotes = location.pathname.startsWith('/notes');
-  // 表示形式のタブは、タスクの画面だけに出す（ノート・カレンダー・設定では出さない。設定は 2026-12-17 の依頼）
-  const noTabs =
-    onNotes ||
-    location.pathname.startsWith('/calendar') ||
-    location.pathname.startsWith('/settings');
-  // パソコンの幅で、上のバーに何も出さない画面（ノートの一覧・カレンダー・設定）は、バーごと隠す。
-  // 中身のない帯が見出しの上の空白に見えるため（2026-12-17 の依頼）。ノートの編集はタイトルを出すので残す
+  // パソコンの幅では、上のバーに出すものがないので、バーごと隠す（中身のない帯が見出しの上の空白に見えるため。
+  // 2026-12-17 の依頼。2026-12-18 から表示形式の切り替えも見出しへ移したので、タスクの画面も同じ）。
+  // ノートの編集はタイトルを出すので残す
   const editingNote = /^\/notes\/(?!folders\/)[^/]+$/.test(location.pathname);
   return (
     <header
       className={cx(
         'z-20 shrink-0 border-b border-line bg-paper/95 backdrop-blur',
-        noTabs && !editingNote && 'md:hidden',
+        !editingNote && 'md:hidden',
       )}
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 sm:px-5">
@@ -155,22 +135,8 @@ function AppHeader({ onSlot }: { onSlot: (element: HTMLDivElement | null) => voi
           {/* ノートを開いているときは、ここにタイトルが入る */}
           <div ref={onSlot} className="flex min-w-0 flex-1 items-center gap-2 empty:hidden" />
         </div>
-        {!noTabs && (
-          <div className="order-last w-full min-w-0 md:order-none md:w-auto">
-            <LayoutSwitcher
-              value={prefs.layout ?? 'board'}
-              onChange={(layout) => {
-                prefs.setLayout(layout);
-                if (!onCollection) void navigate('/');
-              }}
-            />
-          </div>
-        )}
         <div
-          className={cx(
-            'flex items-center justify-end gap-1',
-            noTabs ? 'shrink-0' : 'flex-1 basis-0',
-          )}
+          className="flex shrink-0 items-center justify-end gap-1"
         >
           <button
             type="button"

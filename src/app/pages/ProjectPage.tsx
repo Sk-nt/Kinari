@@ -15,6 +15,7 @@ import { EMPTY_QUERY, type TaskQuery } from '../../domain/query';
 import type { Project } from '../../domain/types';
 import { ProjectDialog } from '../../features/projects/ProjectDialog';
 import { AddTaskButton } from '../../features/tasks/AddTaskButton';
+import { TaskLayoutSwitcher } from '../../features/views/ViewControls';
 import { reportActionError } from '../../features/tasks/taskActions';
 import { TaskCollection } from '../../features/views/TaskCollection';
 import { ViewToolbar } from '../../features/views/ViewToolbar';
@@ -123,6 +124,7 @@ function ProjectEditor({ project }: { project: Project }) {
               <Trash2 aria-hidden="true" className="size-4" />
               削除
             </Button>
+            <TaskLayoutSwitcher />
             <AddTaskButton round />
           </>
         }

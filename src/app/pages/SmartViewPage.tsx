@@ -8,6 +8,7 @@ import { EmptyState } from '../../components/ui/States';
 import { EMPTY_QUERY } from '../../domain/query';
 import { SMART_VIEW_LABELS, SMART_VIEW_SELECTORS, type SmartViewId } from '../../domain/smartViews';
 import { AddTaskButton } from '../../features/tasks/AddTaskButton';
+import { TaskLayoutSwitcher } from '../../features/views/ViewControls';
 import { TaskCollection } from '../../features/views/TaskCollection';
 import type { ViewSettings } from '../../features/views/viewSettings';
 import { useDisplayPrefs } from '../../state/displayPrefs';
@@ -47,7 +48,12 @@ export function SmartViewPage({ view }: { view: SmartViewId }) {
       <PageHeader
         title={label}
         description={DESCRIPTIONS[view]}
-        actions={<AddTaskButton round />}
+        actions={
+          <>
+            <TaskLayoutSwitcher />
+            <AddTaskButton round />
+          </>
+        }
       />
       <TaskCollection
         settings={settings}

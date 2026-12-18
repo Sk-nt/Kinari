@@ -1,5 +1,6 @@
 import { PageHeader } from '../../components/PageHeader';
 import { AddTaskButton } from '../../features/tasks/AddTaskButton';
+import { TaskLayoutSwitcher } from '../../features/views/ViewControls';
 import { TaskCollection } from '../../features/views/TaskCollection';
 import { DoneTaskList } from '../../features/views/board/DoneTaskList';
 import { ViewToolbar } from '../../features/views/ViewToolbar';
@@ -24,7 +25,15 @@ export function AllTasksPage() {
 
   return (
     <PageContainer fill>
-      <PageHeader title={LABEL} actions={<AddTaskButton round />} />
+      <PageHeader
+        title={LABEL}
+        actions={
+          <>
+            <TaskLayoutSwitcher />
+            <AddTaskButton round />
+          </>
+        }
+      />
       <ViewToolbar settings={settings} onChange={update} />
       {settings.layout === 'board' ? (
         // ボードは上 3 分の 2 に固定し、下 3 分の 1 に完了したタスクの簡単な一覧を出す（2026-12-17 の依頼）
