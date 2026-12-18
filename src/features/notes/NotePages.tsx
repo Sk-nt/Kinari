@@ -122,7 +122,7 @@ export function NotePages({
     if (clip === null) return;
     const sources = clip.ids
       .map((id) => notes.find((note) => note.id === id))
-      .filter((note): note is Note => note !== undefined && note.parentId != null);
+      .filter((note): note is Note => note?.parentId != null);
     if (sources.length === 0) return;
     const count = `${String(sources.length)} 件のページ`;
     if (clip.mode === 'cut') {
