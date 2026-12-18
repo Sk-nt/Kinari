@@ -178,7 +178,8 @@ test('設定の「通知」でオンにでき、試しの通知が出る', async
   await expect(onOff).not.toBeChecked();
   await expect(page.getByRole('combobox', { name: '時刻のある予定・期限は' })).toBeDisabled();
 
-  await onOff.check();
+  // 許可を待ってからオンになるので、check（押した直後に変わるのを確かめる）ではなく click で押す
+  await onOff.click();
   await expect(onOff).toBeChecked();
   const lead = page.getByRole('combobox', { name: '時刻のある予定・期限は' });
   await expect(lead).toBeEnabled();
